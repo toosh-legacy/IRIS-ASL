@@ -106,7 +106,10 @@ export class PeerCall extends Store<CallState> {
         this.set({ remoteMedia: { mic: payload.mic, camera: payload.camera } });
         return this.expectOffer();
       case "bye":
-        return this.drop("waiting");
+        this.drop("waiting");
+        // They may only have closed one of two tabs. If another is still here, it answers.
+        this.send({ kind: "ready" });
+        return;
       case "candidate":
         if (!this.pc?.remoteDescription) return;
         try {

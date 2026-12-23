@@ -191,3 +191,11 @@ it("says goodbye and closes on leave", async () => {
   expect(client.peers[0].close).toHaveBeenCalled();
   expect(client.call.get()).toMatchObject({ status: "closed", remote: null });
 });
+
+it("asks whether another tab is still here after a goodbye", async () => {
+  const therapist = person("therapist");
+  therapist.call.open([]);
+  await therapist.call.handle({ kind: "bye" });
+  expect(therapist.sent.at(-1)).toEqual({ kind: "ready" });
+  expect(therapist.call.get().status).toBe("waiting");
+});
