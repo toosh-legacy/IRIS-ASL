@@ -29,7 +29,7 @@ export function PageShell({ title, children }: { title: string; children: (ident
         Skip to content
       </a>
       <header className="border-b border-paper-line">
-        <div className="mx-auto flex min-h-16 max-w-[84rem] flex-wrap items-center gap-x-6 px-4 sm:px-8">
+        <div className="mx-auto flex min-h-16 max-w-[84rem] flex-wrap items-center gap-x-3 px-4 sm:gap-x-6 sm:px-8">
           <Link href="/portal" className={`inline-flex min-h-11 items-center text-lg font-semibold ${focusRing}`}>
             SignMind
           </Link>
