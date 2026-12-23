@@ -58,7 +58,8 @@ Read or sign this to the signer, and wait for a clear yes to each part:
 > you, say what they said.)*
 >
 > The English text may be wrong. It is saved only if you turn on saving and confirm a line, and you can
-> correct or delete it.
+> correct or delete it. *(If this server makes backups:)* A deleted line can stay in our backups for up
+> to a week.
 >
 > You can press **Stop processing** at any time, or just wave, and we stop. You don't need a reason.
 > Either of us can stop it. If your computer loses contact with our server but can still reach
