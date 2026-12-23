@@ -13,12 +13,24 @@ def sentences():
     for n, line in enumerate((HERE / "corpus.txt").read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
             continue
-        category, topic, text, labels = (part.strip() for part in line.split(" | ", 3)) if (
-            line.count(" | ") >= 3
-        ) else [part.strip() for part in line.rstrip("| ").split(" | ", 2)] + [""]
-        row = {"id": f"s{n:03}", "category": category, "topic": topic, "text": text,
-               "feelings": [], "optional": [], "others": [], "goal": [], "action": [],
-               "thought": [], "clarify": False}
+        category, topic, text, labels = (
+            (part.strip() for part in line.split(" | ", 3))
+            if (line.count(" | ") >= 3)
+            else [part.strip() for part in line.rstrip("| ").split(" | ", 2)] + [""]
+        )
+        row = {
+            "id": f"s{n:03}",
+            "category": category,
+            "topic": topic,
+            "text": text,
+            "feelings": [],
+            "optional": [],
+            "others": [],
+            "goal": [],
+            "action": [],
+            "thought": [],
+            "clarify": False,
+        }
         for label in filter(None, (part.strip() for part in labels.split(";"))):
             code, _, value = label.partition(" ")
             if code == "C":
@@ -64,7 +76,7 @@ def halves(rows, rng):
 
 
 if __name__ == "__main__":
-    rng = random.Random(20261222)
+    rng = random.Random(20261222)  # noqa: S311 - a fixed split, not a secret
     text, found = halves(sentences(), rng), halves(cases(), rng)
     for i, name in enumerate(("tune", "locked")):
         data = {"sentences": text[i], "retrieval": found[i]}

@@ -15,7 +15,7 @@ from app.models.contracts import (
 )
 from app.pipeline.extract import client_feelings
 from app.pipeline.feelings import find_feelings
-from app.pipeline.lexicon import DIRECTION, concepts, words
+from app.pipeline.lexicon import DIRECTION, PEOPLE, concepts, words
 from app.providers import embedding
 
 TOPIC_WEIGHT = 0.4
@@ -23,6 +23,8 @@ THRESHOLD = 0.35  # one shared idea in a short query, or the same topic; tune wi
 RELATIVE_CUTOFF = 0.6  # drop results far weaker than the best one
 VECTOR_WEIGHT = 0.6
 VECTOR_FLOOR = 0.3  # cosine below this says nothing about relatedness
+PERSON_WEIGHT = 0.3  # "my manager" alone does not make two lines about the same matter
+UNSEEN_WEIGHT = 2.5  # a query idea no record has; fixed, so a long history does not inflate it
 MAX_ROWS = 5000
 MAX_RELATED_LINES = 100  # the pairwise pass is quadratic
 
@@ -125,9 +127,12 @@ def rank(text: str, topic: str | None, records: Sequence[Record]) -> list[Match]
     query = concepts(text)
     owned = [concepts(r.text) for r in records]
     # Ideas that few records share say more about a match than ones they all share.
-    weight = {
-        k: 1 + math.log((len(records) + 1) / (1 + sum(k in own for own in owned))) for k in query
-    }
+    weight = {}
+    for k, word in query.items():
+        holders = sum(k in own for own in owned)
+        weight[k] = 1 + math.log((len(records) + 1) / (1 + holders)) if holders else UNSEEN_WEIGHT
+        if word in PEOPLE:
+            weight[k] *= PERSON_WEIGHT
     total = sum(weight.values()) or 1
     matches: list[Match] = []
     seen = {" ".join(words(text))}

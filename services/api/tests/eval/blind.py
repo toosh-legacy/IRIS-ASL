@@ -90,7 +90,9 @@ def score_sentences(rows: list[dict[str, Any]]) -> tuple[Counter[str], list[str]
                 if not hit:
                     problems.append(f"no {key}: {phrase}")
         if problems:
-            notes.append(f"{row['id']} {row['category']}: {row['text']}\n      {'; '.join(problems)}")
+            notes.append(
+                f"{row['id']} {row['category']}: {row['text']}\n      {'; '.join(problems)}"
+            )
     return n, notes
 
 

@@ -245,9 +245,18 @@ _ACTIONS = "|".join(
     "stopped started asked told left went avoided attended joined skipped shared emailed messaged "
     "texted called talked spoke decided tried cancelled canceled kept quit wrote explained "
     "requested practiced practised moved stayed met visited signed waited walked arrived missed "
-    "booked bought finished applied planned learned turned closed sent invited helped".split()
+    "booked bought finished applied learned turned closed sent invited helped took made gave ran "
+    "drove read sat stood brought paid began chose broke cried".split()
 )
-_ACTION = re.compile(rf"{_LEAD}((?:{_ACTIONS})\b.*?){_END}")
+# Regular past forms count too, except those that name a state, a wish or an opinion.
+_STATES = "|".join(
+    "need want seem hope wish plan like love hate enjoy worri panick us fear dread believ think "
+    "wonder assum expect realiz realis look sound appear exist belong matter doubt suppos agre "
+    "guess prefer deserv sign".split()
+)
+_REGULAR = rf"(?!(?:{_STATES})e?d\b)[a-z]{{3,}}ed"
+_SAID = r"said (?:no|yes|sorry|goodbye)"
+_ACTION = re.compile(rf"{_LEAD}((?:{_ACTIONS}|{_REGULAR}|{_SAID})\b.*?){_END}")
 _PLANNING = re.compile(
     rf"\bI(?:\s+am|['’]m)\s+((?:planning|preparing|practicing|learning)\b.*?){_END}"
 )
@@ -259,7 +268,17 @@ _THOUGHT = re.compile(
 _GOAL = re.compile(
     r"\bI(?:\s+(?:really|still|also|just))*"
     r"(?:\s+(?:want|hope|would like|would love)|['’]d (?:like|love))"
-    rf"\s+(to\b.*?){_END}"
+    rf"\s+((?:(?!to\b)\w+\s+){{0,3}}to\b.*?){_END}"
+)
+_PLAN = re.compile(
+    r"(?:\bI(?:\s+(?:really|still|also|just))*\s+(?:plan|intend|aim)"
+    r"|\bI(?:\s+am|['’]m)\s+(?:trying|hoping|determined)"
+    rf"|\b[Mm]y\s+(?:\w+\s+)?(?:goal|aim|plan)\s+is)\s+(to\b.*?){_END}"
+)
+# "I feel like nobody listens" states an opinion; "I felt like an outsider" does not get here.
+_OPINION = re.compile(
+    rf"{_LEAD}(?:feel|felt)\s+(?:like|that)\s+"
+    rf"((?:he|she|they|we|it|nobody|no one|everyone|everybody|people|my|the)\s+\w+.*?){_END}"
 )
 _ABILITY = re.compile(
     r"\bI\s+((?:could|can)(?:\s*not|n['’]t|)\s+(?:\w+\s+)?"
@@ -299,9 +318,11 @@ def _statements(body: str) -> list[Candidate]:
     tense: TimeContext = "today" if today else "past" if _PAST_TENSE.search(body) else "unknown"
     patterns: list[tuple[ContextKind, re.Pattern[str], TimeContext]] = [
         ("reported_thought", _THOUGHT, tense),
+        ("reported_thought", _OPINION, tense),
         ("reported_action", _ACTION, "today" if today else "past"),
         ("reported_action", _PLANNING, "current"),
         ("patient_goal", _GOAL, "current"),
+        ("patient_goal", _PLAN, "current"),
         ("situation", _ABILITY, tense),
         ("reported_sensation", _BODY, tense),
         ("reported_sensation", _BODILY, tense),
