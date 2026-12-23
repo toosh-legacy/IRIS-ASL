@@ -65,8 +65,7 @@ TAKEN_OVER = 4409  # the same person opened this call somewhere else
 
 STATUS_MESSAGES = {
     "disconnected": "Captions stopped because the speaker's connection was lost.",
-    "script_finished": "The simulated conversation has finished. For another run, choose"
-    " Start over with a fresh demo on the first page.",
+    "script_finished": "The simulated conversation has finished.",
     "provider_failed": "Captions stopped because of a provider problem. You can start them again.",
 }
 

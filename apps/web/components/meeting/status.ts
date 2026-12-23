@@ -8,6 +8,8 @@ export interface CaptionStatus {
   label: string;
   /** What is going on and what to do about it. Null when captions are simply running. */
   detail: string | null;
+  /** Left out on small screens, where the captions need the room. */
+  more?: string;
 }
 
 export const personOf = (session: SessionState, role: Role) =>
@@ -86,7 +88,7 @@ export function captionStatus(
       detail: `Captions stopped working for ${other}. The call is still on.`,
     };
   const finished = [own, streams[otherRole]].find((stream) => stream.code === "script_finished");
-  if (finished) return { tone: "off", label: "Demo finished", detail: finished.message };
+  if (finished) return { tone: "off", label: "Demo finished", detail: finished.message, more: "To play it again, choose Start over with a fresh demo on the first page." };
   return { tone: "off", label: "Captions off", detail: null };
 }
 

@@ -141,11 +141,12 @@ export function StatusDetail({ status }: { status: CaptionStatus }) {
   return (
     <p
       role={status.tone === "error" ? "alert" : "status"}
-      className={`shrink-0 border-b border-line bg-panel-2 px-4 py-2.5 text-[0.9375rem] sm:px-5 ${
+      className={`shrink-0 border-b border-line bg-panel-2 px-4 py-1.5 text-[0.9375rem] sm:px-5 sm:py-2.5 ${
         status.tone === "error" ? "text-stop" : status.tone === "busy" ? "text-amber" : "text-paper"
       }`}
     >
       {status.detail}
+      {status.more ? <span className="max-sm:hidden short:hidden"> {status.more}</span> : null}
     </p>
   );
 }
