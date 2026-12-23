@@ -55,6 +55,10 @@
   summary {
     cursor: pointer;
   }
+  /* Browsers keep these as wide as their longest word unless told otherwise. */
+  fieldset {
+    min-width: 0;
+  }
   :disabled {
     cursor: not-allowed;
   }
@@ -81,6 +85,24 @@
   h2,
   h3 {
     text-wrap: balance;
+  }
+}
+
+/* High contrast themes drop our colours, so what they said is said again with the theme's own. */
+@media (forced-colors: active) {
+  mark {
+    background: Mark !important;
+    color: MarkText !important;
+  }
+  [aria-pressed="true"],
+  [role="tab"][data-state="active"] {
+    forced-color-adjust: none;
+    background: Highlight !important;
+    color: HighlightText !important;
+  }
+  td button:not(:focus-visible) {
+    outline: 1px solid ButtonText;
+    outline-offset: -1px;
   }
 }
 

@@ -66,7 +66,7 @@ interface Props {
 export function Controls({ mic, camera, captions, processing, quiet, onInsights, onLeave }: Props) {
   return (
     <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-line px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:px-4 md:flex-row md:items-center md:justify-between short:flex-row short:items-center short:justify-between short:px-2 short:pt-1.5 short:pb-[max(0.375rem,env(safe-area-inset-bottom))]">
-      <div role="group" aria-label="Your call" className="flex items-center gap-2">
+      <div role="group" aria-label="Your call" className="flex flex-wrap items-center gap-2">
         <MediaButton
           icon={mic.on ? MicrophoneIcon : MicrophoneSlashIcon}
           label={mic.on ? "Mute microphone" : "Unmute microphone"}

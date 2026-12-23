@@ -119,7 +119,7 @@ export function Entrance() {
                 second tab and choose the other person.
               </p>
               <p className="-ml-4 flex flex-wrap">
-                <Button variant="ghost" disabled={busy} onClick={() => demo(true)}>
+                <Button variant="ghost" className="shrink! text-left whitespace-normal!" disabled={busy} onClick={() => demo(true)}>
                   Start over with a fresh demo
                 </Button>
                 <Link href="/login" className="inline-flex min-h-11 items-center px-4 text-[0.9375rem] font-medium underline-offset-4 hover:underline">

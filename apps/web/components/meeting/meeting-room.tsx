@@ -194,9 +194,9 @@ export function MeetingRoom({
           Connection to SignMind lost. Trying again. New captions won&apos;t show until it&apos;s back.
         </p>
       )}
-      <div className={`grid min-h-0 flex-1 ${insights && wide ? "grid-cols-[minmax(0,68fr)_minmax(0,32fr)]" : ""}`}>
+      <div className={`grid min-h-0 flex-1 ${insights && wide ? "grid-cols-[minmax(0,68fr)_minmax(0,32fr)]" : "grid-cols-[minmax(0,1fr)]"}`}>
         <main
-          className={`grid min-h-0 min-w-0 ${
+          className={`grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] ${
             shown
               ? "grid-rows-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1.35fr)_minmax(0,1fr)] short:grid-cols-2 short:grid-rows-[minmax(0,1fr)] tiny:grid-rows-[12rem_16rem]"
               : "grid-rows-[minmax(0,1fr)_auto] tiny:grid-rows-[12rem_auto]"

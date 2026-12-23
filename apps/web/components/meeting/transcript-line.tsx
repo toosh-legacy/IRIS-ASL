@@ -100,7 +100,8 @@ export function TranscriptLine({
           className={`min-w-0 flex-1 basis-64 py-1 lg:flex-initial lg:basis-auto leading-snug break-words ${retracted ? "text-mist" : ""} ${
             settled || retracted ? "" : "underline decoration-amber decoration-dashed decoration-1 underline-offset-4"
           }`}
-          style={{ fontSize: size }}
+          // In rem, so captions also follow the text size set in the browser.
+          style={{ fontSize: `${size / 16}rem` }}
         >
           {retracted
             ? own

@@ -104,7 +104,7 @@ export function Patterns({ meetings, evidence, name }: { meetings: Meeting[]; ev
                         points={points}
                         fill="none"
                         strokeWidth="2"
-                        className="stroke-mint-deep"
+                        className="stroke-mint-deep forced-colors:stroke-[CanvasText]"
                         vectorEffect="non-scaling-stroke"
                       />
                     ))}
@@ -130,7 +130,7 @@ export function Patterns({ meetings, evidence, name }: { meetings: Meeting[]; ev
               </td>
             </tr>
             {rows.map((row, index) => (
-              <tr key={row.value} className={index ? "" : "border-t-8 border-white"}>
+              <tr key={row.value} className={index ? "" : "border-t-8 border-white forced-colors:border-t-0"}>
                 <th scope="row" className="sticky left-0 z-10 border-t border-paper-line bg-white pr-3 text-left text-[0.9375rem] font-medium">
                   {row.value}
                 </th>

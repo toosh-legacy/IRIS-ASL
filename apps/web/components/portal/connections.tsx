@@ -115,7 +115,7 @@ export function Connections({ records, evidence }: { records: PatientRecord[]; e
                 >
                   {feeling}
                   <span className="sr-only">
-                    , said about {from.map((link) => `${link.topic} ${link.count} times`).join(", ")}
+                    , said about {from.map((link) => `${link.topic} ${link.count === 1 ? "once" : `${link.count} times`}`).join(", ")}
                   </span>
                 </li>
               );
