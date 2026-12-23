@@ -91,6 +91,8 @@ export const meeting = {
   end: async (page: Page) => {
     await page.getByRole("button", { name: "Leave", exact: true }).click();
     await page.getByRole("dialog").getByRole("button", { name: "End session" }).click();
+    // Leaving this page earlier could cancel the request that ends it.
+    await expect(page).toHaveURL(/\/review\//);
   },
   remoteVideo: (page: Page) => page.getByLabel("Remote video"),
   line: (page: Page, text: string | RegExp) => page.locator("[data-utterance-id]").filter({ hasText: text }),

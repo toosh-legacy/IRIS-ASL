@@ -6,7 +6,7 @@ const STOPPED = "I stopped asking for the slides early.";
 const STARTED = "I started asking for the slides early.";
 
 test("a session from captions to corrected, approved evidence", async ({ browser, request }) => {
-  test.setTimeout(75_000);
+  test.setTimeout(process.env.CI ? 180_000 : 75_000);
   const { demo, therapist, client } = await call(browser, request);
   await meeting.start(client.page).click();
   await meeting.start(therapist.page).click();

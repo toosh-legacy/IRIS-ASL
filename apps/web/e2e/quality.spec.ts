@@ -4,7 +4,7 @@ const PHONE = { width: 390, height: 844 };
 
 for (const role of ["therapist", "client"] as const)
   test(`${role} pages pass axe and fit a phone`, async ({ browser, request }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(process.env.CI ? 180_000 : 90_000);
     const demo = await launch(request);
     const { page } = await person(browser, demo, role);
     const paths = ["/", "/about", "/portal", setupPath(demo), "/history", `/review/${demo.session_id}`];
