@@ -161,6 +161,24 @@ it("gives up after bounded restarts and says so", async () => {
   expect(client.peers[0].close).toHaveBeenCalled();
 });
 
+it("reports a browser that can't make a connection, on both sides", async () => {
+  const client = new PeerCall("client", () => true, () => {
+    throw new ReferenceError("RTCPeerConnection is not defined");
+  });
+  client.open([]);
+  await client.handle({ kind: "ready" });
+  expect(client.get().status).toBe("failed");
+
+  const therapist = person("therapist");
+  therapist.call.open([]);
+  await therapist.call.handle({ kind: "ready" });
+  await vi.advanceTimersByTimeAsync(20_000);
+  expect(therapist.call.get().status).toBe("failed");
+  // It still answers if the other person turns up later in a browser that can.
+  await therapist.call.handle({ kind: "description", description: { type: "offer", sdp: "o=- 999 2" } });
+  expect(therapist.peers).toHaveLength(1);
+});
+
 it("says goodbye and closes on leave", async () => {
   const client = person("client");
   client.call.open([]);

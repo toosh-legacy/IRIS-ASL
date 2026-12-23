@@ -84,6 +84,8 @@ export class PeerCall extends Store<CallState> {
       .then(() => this.receive(payload))
       .catch(() => {
         if (this.pc) this.recover(this.pc);
+        // No connection could even be made, for example with WebRTC switched off in the browser.
+        else if (this.active) this.drop("failed");
       });
     return this.queue;
   }
@@ -93,7 +95,11 @@ export class PeerCall extends Store<CallState> {
     switch (payload.kind) {
       case "ready":
         this.restarts = 0;
-        if (this.polite) this.send({ kind: "ready" });
+        if (this.polite) {
+          this.send({ kind: "ready" });
+          // They are here, so an offer should follow. If their browser can't make one, say so.
+          if (!this.pc) this.watch();
+        }
         else this.answerReady();
         this.sendMedia();
         return;
