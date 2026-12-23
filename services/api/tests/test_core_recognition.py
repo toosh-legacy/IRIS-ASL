@@ -289,3 +289,31 @@ async def test_real_fixture_runs_end_to_end(demo) -> None:
     graph = (await demo.therapist.get(f"/sessions/{demo.session_id}/graph")).json()
     assert graph["evidence"][wrong.utterance_id]["text"].startswith("I started")
     assert registry.get(demo.session_id) is demo.live
+
+
+async def test_a_line_cut_off_by_stop_gets_its_insight_after_resuming(demo, provider) -> None:
+    therapist = await demo.therapist.connect()
+    await begin(demo)
+    await provider.say("client", FELT, key="a")
+    await stop(demo.client)
+    await therapist.drain()
+    assert not demo.live.contexts and not demo.live.jobs
+    assert (await start(demo.client)).status_code == 200
+    ready = await therapist.until("context.updated", status="ready")
+    assert any(i["kind"] == "reported_feeling" for i in ready["context"]["items"])
+
+
+async def test_captions_started_with_nobody_connected_stop_themselves(
+    demo, provider, monkeypatch
+) -> None:
+    monkeypatch.setattr(live_module, "OWNER_GRACE_S", 0.1)
+    await begin(demo)
+    await asyncio.sleep(0.3)
+    assert demo.live.view().streams["client"].state == "paused"
+    assert len(provider.stopped) == 1
+
+    # A page that connects in time keeps its captions.
+    assert (await start(demo.client)).status_code == 200
+    await demo.client.connect()
+    await asyncio.sleep(0.3)
+    assert demo.live.view().streams["client"].state == "active"

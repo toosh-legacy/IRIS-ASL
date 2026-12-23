@@ -263,9 +263,12 @@ class LiveSession:
         self.broadcast_state()
         stream = self.streams.get(user.role)
         if stream and stream.owner_id == user.id:
-            if waiting := self.orphans.pop(user.id, None):
-                waiting.cancel()
-            self.orphans[user.id] = spawn(self._end_orphan(stream))
+            self._watch_orphan(stream)
+
+    def _watch_orphan(self, stream: Stream) -> None:
+        if waiting := self.orphans.pop(stream.owner_id, None):
+            waiting.cancel()
+        self.orphans[stream.owner_id] = spawn(self._end_orphan(stream))
 
     async def _end_orphan(self, stream: Stream) -> None:
         await asyncio.sleep(OWNER_GRACE_S)
@@ -308,6 +311,8 @@ class LiveSession:
         stream = Stream(stream_id, user.role, user.id, reducer)
         self.streams[user.role] = stream
         self._set_status(user.role, "starting")
+        if not any(c.user.id == user.id for c in self.connections):
+            self._watch_orphan(stream)  # nobody is there to see or stop it
 
         async def emit(update: providers.ProviderUpdate) -> None:
             self.apply_update(stream, update)
@@ -333,6 +338,7 @@ class LiveSession:
             raise ApiException(409, "stopped", "Processing was stopped before it began.")
         if credentials is None and self.statuses[user.role].state == "starting":
             self._set_status(user.role, "active")
+        self._catch_up()
         return RecognitionStart(mode=self.mode, stream_id=stream_id, credentials=credentials)
 
     def owned_stream(self, user: AuthUser, stream_id: str) -> Stream | None:
@@ -538,6 +544,15 @@ class LiveSession:
             order = self.job_order = self.job_order + 1
         task = spawn(self._derive(line, context, order))
         self.jobs[line.utterance_id] = Job(order, task)
+
+    def _catch_up(self) -> None:
+        """Lines that a stop cut off before their context was ready get it once both allow it."""
+        for line in self.ordered_transcripts():
+            uid = line.utterance_id
+            if line.state in ("settled", "corrected") and not (
+                uid in self.contexts or uid in self.jobs
+            ):
+                self.derive(line)
 
     def refresh_context(self, context: UtteranceContext) -> None:
         """Same words, new verification. Retrieval stays on whichever line is newest."""
