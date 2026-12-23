@@ -538,7 +538,7 @@ class RecordBody(Body):
     kind: RecordKind
     title: Title
     body: RecordText
-    publish: bool = False
+    publish: StrictBool = False
     meeting_id: Id | None = None
     session_id: Id | None = None
 
@@ -546,7 +546,7 @@ class RecordBody(Body):
 class RecordPatch(Body):
     title: Title | None = None
     body: RecordText | None = None
-    publish: bool | None = None
+    publish: StrictBool | None = None
 
 
 class Meeting(Wire):

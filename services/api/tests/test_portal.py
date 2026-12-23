@@ -162,3 +162,13 @@ async def test_a_session_started_directly_is_on_the_calendar(demo):
     made = (await demo.therapist.post("/sessions", {"client_id": demo.client_id})).json()
     [entry] = await meetings(demo.client, session_id=made["id"])
     assert entry["status"] == "open" and entry["joinable"]
+
+
+async def test_a_record_is_only_shared_by_a_real_true(demo):
+    path = f"/clients/{demo.client_id}/records"
+    body = {"kind": "plan", "title": "Draft", "body": "Not ready"}
+    made = (await demo.therapist.post(path, body)).json()
+    for value in ("yes", "true", 1):
+        sent = await demo.therapist.post(path, {**body, "publish": value})
+        edited = await demo.therapist.patch(f"/records/{made['id']}", {"publish": value})
+        assert sent.status_code == edited.status_code == 422
