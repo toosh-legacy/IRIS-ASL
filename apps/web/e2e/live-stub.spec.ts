@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect, test, type Page } from "@playwright/test";
-import { join, launch, meeting, person, type Person } from "./helpers";
+import { API, join, launch, meeting, person, type Person } from "./helpers";
 
 /**
  * The browser half of live captions against a stand-in for the provider. No request reaches
@@ -145,4 +145,63 @@ test("a live failure is shown and never replaced by simulated lines", async ({ b
   await meeting.start(client.page).click();
   await expect(client.page.getByRole("alert").filter({ hasText: "out of credits" })).toBeVisible();
   await expect(client.page.locator("[data-utterance-id]")).toHaveCount(0);
+});
+
+/** Video bytes the provider has received so far. */
+const received = (page: Page) =>
+  page.evaluate(async () => {
+    const { pc } = window as unknown as { pc: RTCPeerConnection };
+    const reports = [...(await pc.getStats()).values()] as { type: string; kind?: string; bytesReceived?: number }[];
+    return reports.find((r) => r.type === "inbound-rtp" && r.kind === "video")?.bytesReceived ?? 0;
+  });
+
+/** Lets packets already on their way land, then expects nothing more. The provider never hangs up here. */
+async function expectNoMoreVideo(page: Page) {
+  await page.waitForTimeout(500);
+  const before = await received(page);
+  await page.waitForTimeout(1_500);
+  expect(await received(page)).toBe(before);
+}
+
+test("the therapist's stop cuts the signer's video even in the provider's waiting room", async ({ browser, request }) => {
+  const demo = await launch(request);
+  const client = await person(browser, demo, "client");
+  await join(client, demo);
+  const stub = await provider(client);
+  await meeting.start(client.page).click();
+  await stub.emit({ type: "session.waiting", queue_position: 1 });
+  await expect(client.page.getByText("You're number 1 in line.").first()).toBeVisible();
+  await expect.poll(() => received(stub.page)).toBeGreaterThan(0);
+  const stopped = await request.post(`${API}/api/sessions/${demo.session_id}/recognition/stop`, {
+    headers: { Authorization: `Bearer ${demo.therapist.token}` },
+    data: {},
+  });
+  expect(stopped.ok()).toBe(true);
+  await expect.poll(() => stub.calls).toContain("DELETE /calls/call_1");
+  await expectNoMoreVideo(stub.page);
+});
+
+test("the signer's video stops by itself after 20 s without our server", async ({ browser, request }) => {
+  const demo = await launch(request);
+  const client = await person(browser, demo, "client");
+  await client.page.clock.install();
+  let down = false;
+  const cut: (() => Promise<void>)[] = [];
+  await client.page.routeWebSocket(/\/events$/, (socket) => {
+    if (down) return void socket.close({ code: 1011 });
+    socket.connectToServer();
+    cut.push(() => socket.close({ code: 1011 }));
+  });
+  await join(client, demo);
+  const stub = await provider(client);
+  await meeting.start(client.page).click();
+  await stub.emit({ type: "session.admitted" });
+  await expect.poll(() => received(stub.page)).toBeGreaterThan(0);
+  down = true;
+  await Promise.all(cut.map((close) => close()));
+  await client.page.clock.runFor(10_000);
+  expect(stub.calls).not.toContain("DELETE /calls/call_1");
+  await client.page.clock.runFor(11_000);
+  await expect.poll(() => stub.calls).toContain("DELETE /calls/call_1");
+  await expectNoMoreVideo(stub.page);
 });
