@@ -55,5 +55,5 @@ against a fake provider, never the real service.
   started in about 60 s on Windows.
 - Scripted two-tab walkthrough at normal speed on that clean copy: consent, call, captions, sourced
   feeling, confirm, correct, stop, end, review, graph, history. No browser errors, and no new lines
-  in the 8 s after stop. Images are in [screenshots/](screenshots/). The green picture is Chromium's
+  in the 8 s after stop. Images in [screenshots/](screenshots/) are newer: `e2e/rehearsal.spec.ts` follows DEMO.md step by step and takes them. The green picture is Chromium's
   fake camera.

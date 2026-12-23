@@ -11,6 +11,12 @@ any line, and the correction flows through to everything derived from it. Either
 infer emotion from a face, body or signing pace. Captions supplement a qualified interpreter; they do
 not replace one. Never enter real patient information.
 
+![The therapist's home page: the open call, a list of patients with their check-ins, and the calendar](docs/screenshots/03-therapist-home.png)
+
+![A call: captions under the video, and beside them the feeling the signer stated with its source](docs/screenshots/05-call-therapist.png)
+
+The green picture is the test browser's stand-in for a camera. Everyone shown is fictional.
+
 ## Run it
 
 Needs Python 3.12+ and Node 22+. No Docker, no database install, no API keys.
@@ -32,6 +38,7 @@ busy it uses the next free one).
 | `python scripts/sm.py simulate` | Replay `fixtures/mock_sessions.txt` through the app and rewrite the sample data |
 | `python scripts/sm.py database` | Check the database connection and count what is in it |
 | `python scripts/sm.py test` | Every check, in parallel. Add names to run some |
+| `python scripts/sm.py set-password --email …` | Replace a forgotten password |
 | `python scripts/sm.py reset-demo` | Delete demo data only |
 | `python scripts/sm.py status` / `stop` | See or stop what it started |
 
@@ -46,6 +53,7 @@ calendar of every meeting.
   therapist chose to publish. Also their own saved words, to correct or delete.
 - **Therapist:** a list of patients. Each opens to patterns over time, published records, personal
   records, and transcripts with a search assistant that cites its sources and gives no opinion.
+  **Add a patient** makes a one-time link that lets that person in.
 
 To see both sides, open the address in two tabs and choose one door in each.
 

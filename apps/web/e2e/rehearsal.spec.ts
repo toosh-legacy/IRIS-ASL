@@ -1,0 +1,83 @@
+import path from "node:path";
+import type { Page } from "@playwright/test";
+import { expect, meeting, setup, test } from "./helpers";
+
+/**
+ * docs/DEMO.md, step by step, through the buttons it names. If this fails, the demo script is wrong.
+ * With DEMO_SHOTS=<folder> it also takes the pictures in docs/screenshots.
+ */
+const folder = process.env.DEMO_SHOTS;
+const shot = async (page: Page, name: string) => {
+  if (!folder) return;
+  await page.waitForTimeout(600); // let a fade finish
+  await page.screenshot({ path: path.join(folder, `${name}.png`) });
+};
+
+test("the demo script works as it is written", async ({ page: patient, context }) => {
+  test.setTimeout(150_000);
+  const problems: string[] = [];
+  context.on("weberror", (error) => problems.push(error.error().message));
+
+  // Before recording.
+  await patient.goto("/");
+  await shot(patient, "01-entrance");
+  await patient.getByRole("radio", { name: "I'm a patient" }).check();
+  await patient.getByRole("button", { name: "Start over with a fresh demo" }).click();
+  await expect(patient).toHaveURL(/\/portal$/);
+  const opened = context.waitForEvent("page");
+  await patient.getByRole("button", { name: /Open Dr\. Mara Ellison.s side in a new tab/ }).click();
+  const therapist = await opened;
+  await expect(therapist.getByRole("heading", { name: "Hello, Dr. Mara Ellison" })).toBeVisible();
+  await therapist.getByRole("link", { name: /Jordan Vale/ }).waitFor();
+  await shot(patient, "02-patient-home");
+  await shot(therapist, "03-therapist-home");
+
+  // Join call in both, and choose what is allowed.
+  for (const [page, count] of [[patient, 3], [therapist, 2]] as const) {
+    await page.getByRole("region", { name: "Next call" }).getByRole("button", { name: /Join call/ }).click();
+    const switches = page.getByRole("switch");
+    await expect(switches).toHaveCount(count);
+    for (const one of await switches.all()) await one.click();
+    if (page === patient) await shot(page, "04-setup");
+    await setup.join(page).click();
+  }
+
+  // Captions, the reported feeling and the correction.
+  await meeting.start(patient).click();
+  const side = meeting.insights(therapist);
+  await expect(side.getByRole("region", { name: "Reported feeling" })).toContainText("Relieved", { timeout: 30_000 });
+  await expect(side.getByRole("region", { name: "Related experiences" })).toContainText(/slides|meeting/);
+  await shot(therapist, "05-call-therapist");
+  const wrong = meeting.settled(patient, "I stopped asking");
+  await wrong.waitFor({ timeout: 40_000 });
+  await wrong.getByRole("button", { name: /^correct/i }).click();
+  await patient.getByRole("button", { name: /suggestion/i }).click();
+  await patient.getByRole("button", { name: /save correction/i }).click();
+  await expect(meeting.line(therapist, "I started asking")).toBeVisible();
+  await shot(patient, "06-call-patient-corrected");
+
+  // The patient stops, and only the patient can start again.
+  await meeting.stop(patient).click();
+  await expect(meeting.start(therapist)).toBeHidden();
+  await shot(patient, "07-stopped");
+
+  // Note, publish, leave, end.
+  await side.getByRole("textbox").first().fill("Ask for the slides early.");
+  await side.getByRole("button", { name: /^(save|add) note/i }).click();
+  await side.getByRole("button", { name: "Publish to patient" }).click();
+  await expect(side.getByText("Published to patient")).toBeVisible();
+  await meeting.end(therapist);
+  await patient.getByRole("link", { name: "Back to your home page" }).click();
+  await expect(patient.getByRole("region", { name: "Shared by your therapist" })).toContainText("Ask for the slides early.");
+
+  // The therapist's patient page.
+  await therapist.goto("/portal");
+  await therapist.getByRole("link", { name: /Jordan Vale/ }).click();
+  await expect(therapist.getByRole("heading", { name: "How it has been going" })).toBeVisible();
+  await expect(therapist.getByRole("heading", { name: "What connects" })).toBeVisible();
+  await shot(therapist, "08-patterns");
+  await therapist.getByRole("link", { name: "Open every line in EvidenceChain" }).click();
+  await expect(therapist.getByRole("button", { name: /fit/i })).toBeVisible();
+  await shot(therapist, "09-graph");
+  expect(problems).toEqual([]);
+});

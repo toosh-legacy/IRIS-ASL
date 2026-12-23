@@ -173,7 +173,7 @@ function PatientRow({ client, waiting, meetings }: { client: ClientRef; waiting:
             {[last && `Last met ${dayName(last.starts_at)}`, next && `next ${dayName(next.starts_at)}`]
               .filter(Boolean)
               .join(", ") || "No meetings yet"}
-            {waiting ? ", not signed up yet" : ""}
+            {waiting ? ". Not signed up yet" : ""}
           </span>
         </span>
         <CheckInTrail ratings={ratings} />

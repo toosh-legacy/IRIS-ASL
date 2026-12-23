@@ -15,7 +15,7 @@ python scripts/sm.py test e2e        # one suite; logs are in .local/run/test/
 | pytest | API, pipeline and provider tests on throwaway databases | 357 passed |
 | vitest | browser logic: call signalling, recognition, reducer, search capture | 61 passed |
 | build | production build, then a scan of the bundle for secret names and values | pass |
-| e2e | Playwright against the production build and a real API | 44 passed |
+| e2e | Playwright against the production build and a real API | 45 passed |
 
 The six suites were run in two parts on the final code.
 
@@ -36,6 +36,9 @@ Two separate browser contexts with fake cameras, one per role:
 - The portal: two tabs enter by one door each and meet in the same call; a record reaches the patient
   only while it is published; a planned meeting appears for the patient, who checks in and joins;
   leaving ends captions at once; earlier sessions stay hidden until the signer allows them.
+- The demo script in DEMO.md is followed step by step by a test, so it cannot drift from the app.
+- Two tabs of one person: the newest holds the call and the older one can take it back.
+- A therapist adds a patient, whose link works once and whose code appears in no address.
 - axe found no WCAG 2.2 A/AA violation on any page at desktop or 390 px width, and no page scrolls
   sideways at 390 px. Automated checks find only part of accessibility problems.
 

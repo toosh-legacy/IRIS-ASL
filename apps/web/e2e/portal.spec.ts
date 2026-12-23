@@ -189,7 +189,7 @@ test("a therapist adds a patient, and the link lets that person in once", async 
   await page.getByRole("textbox", { name: "Name" }).fill("Ravi Example");
   await page.getByRole("button", { name: "Add and get a link" }).click();
   const link = await page.getByRole("textbox", { name: "Invitation link for Ravi Example" }).inputValue();
-  await expect(page.getByRole("link", { name: /Ravi Example.*not signed up yet/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Ravi Example.*Not signed up yet/ })).toBeVisible();
 
   const visitor = await (await browser.newContext()).newPage();
   const requested: string[] = [];
