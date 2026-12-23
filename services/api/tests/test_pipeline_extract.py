@@ -376,3 +376,14 @@ def test_topic_phrases_need_the_phrase():
     assert rules("I found a new flat.").topic == "Housing"
     assert rules("I had a flat tyre.").topic is None
     assert rules("We make plans together.").topic is None
+
+
+@pytest.mark.parametrize("cause", ["Nobody", "No one", "Nothing", "Nobody ever"])
+def test_an_absent_cause_is_not_a_stated_feeling(cause):
+    result = rules(f"{cause} made me feel excluded this time.")
+    assert not [i for i in result.items if "feeling" in i.kind]
+
+
+def test_a_real_cause_with_a_negative_word_is_still_heard():
+    items = rules("Doing nothing made me feel excluded.").items
+    assert [i.value for i in items if "feeling" in i.kind] == ["Excluded"]

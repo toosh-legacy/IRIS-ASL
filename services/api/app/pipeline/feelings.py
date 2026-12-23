@@ -368,7 +368,8 @@ class _Sentence:
         def result(verdict: Verdict, reason: str | None = None) -> Feeling:
             return Feeling(verdict, label, time, *span, reason)
 
-        if negated:
+        absent = self._absent_cause(head)
+        if negated or absent == "negated":
             return result("negated")
         if self.t[i].quoted:
             if head.subject == "client" and self._quote_speaker(i) == "other":
@@ -378,6 +379,8 @@ class _Sentence:
             return result("other")
         if head.subject != "client":
             return result("unclear", GROUP)
+        if absent:
+            return result("unclear", UNSURE)
         if SARCASM.search(self.lower):
             return result("unclear", NOT_LITERAL)
         before = [t.word for t in self.t[max(0, head.before - 7) : head.before + 1]]
@@ -408,6 +411,20 @@ class _Sentence:
         if surface == "afraid" and after.isalpha() and after not in AFRAID_OF:
             return result("unclear", NOT_LITERAL)
         return result("client")
+
+    def _absent_cause(self, head: _Head) -> Verdict | None:
+        """ "Nobody made me feel left out" denies it. "Nobody calling made me sad" may not."""
+        if head.verb != "made":
+            return None
+        cause: list[str] = []
+        k = head.before
+        while k >= 0 and self.t[k].word not in BOUNDARY | {".", "?", "!", "\n"}:
+            cause.insert(0, self.t[k].word)
+            k -= 1
+        size = 2 if cause[:2] == ["no", "one"] else 1
+        if size == 1 and cause[:1] not in (["nobody"], ["nothing"], ["no-one"], ["none"]):
+            return None
+        return "negated" if all(w in ADVERBS for w in cause[size:]) else "unclear"
 
     def _second_hand(self, before: list[str]) -> bool:
         """True for "She thought I was angry", false for "I told her I was angry"."""
