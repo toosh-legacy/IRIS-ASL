@@ -8,16 +8,18 @@ import { MOODS } from "./moods";
 /** One tap, optional, and the patient can take it back. Nothing else in the app guesses a mood. */
 export function CheckIn({ meeting, onChanged }: { meeting: Meeting; onChanged: () => void }) {
   const [chosen, setChosen] = useState(meeting.checkin);
+  /** What the server has. "Shared" is only said once it is true. */
+  const [saved, setSaved] = useState(meeting.checkin);
   const [problem, setProblem] = useState<string | null>(null);
   async function choose(rating: number | null) {
-    const before = chosen;
     setChosen(rating);
     setProblem(null);
     try {
       await api(`/meetings/${meeting.id}/checkin`, { body: { rating } });
+      setSaved(rating);
       onChanged();
     } catch (cause) {
-      setChosen(before);
+      setChosen(saved);
       setProblem(cause instanceof RequestError ? cause.message : "That was not saved. Try again.");
     }
   }
@@ -49,7 +51,7 @@ export function CheckIn({ meeting, onChanged }: { meeting: Meeting; onChanged: (
         })}
       </div>
       <p role="status" className="mt-2 text-[0.9375rem] text-ink-2">
-        {problem ?? (chosen ? "Shared with your therapist." : "")}
+        {problem ?? (chosen && chosen === saved ? "Shared with your therapist." : "")}
       </p>
     </section>
   );

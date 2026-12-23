@@ -162,3 +162,21 @@ test("a note written during the call can be published to the patient", async ({ 
   await client.page.getByRole("link", { name: "Back to your home page" }).click();
   await expect(client.page.getByRole("region", { name: "Shared by your therapist" })).toContainText("Ask for the slides early.");
 });
+
+test("a check-in is only called shared once it is saved", async ({ browser, request }) => {
+  const demo = await launch(request);
+  const { page } = await person(browser, demo, "client");
+  await page.goto("/portal");
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/checkin", async (route) => {
+    await held;
+    await route.continue();
+  });
+  const good = page.getByRole("button", { name: "Good", exact: true });
+  await good.click();
+  await expect(good).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Shared with your therapist.")).toHaveCount(0);
+  answer();
+  await expect(page.getByText("Shared with your therapist.")).toBeVisible();
+});
