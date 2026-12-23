@@ -1,0 +1,65 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { Button, buttonClass } from "@/components/ui/button";
+import { NoticePage } from "@/components/ui/notice-page";
+import { useIdentity } from "@/lib/session-store";
+import { MeetingRoom } from "./meeting-room";
+import { usePrefs } from "./prefs";
+
+export function MeetingPage({ sessionId }: { sessionId: string }) {
+  const identity = useIdentity();
+  const prefs = usePrefs();
+  const [left, setLeft] = useState(false);
+
+  if (identity === undefined) return <NoticePage dark busy title="Opening the session" />;
+  if (identity === null)
+    return (
+      <NoticePage
+        dark
+        title="This tab isn't signed in"
+        actions={
+          <Link href="/" className={buttonClass("primary")}>
+            Go to the start page
+          </Link>
+        }
+      >
+        <p>Each tab holds its own sign-in. Start a demo or sign in from the start page.</p>
+      </NoticePage>
+    );
+  if (!prefs)
+    return (
+      <NoticePage
+        dark
+        title="Set up before you join"
+        actions={
+          <Link href={`/setup?session=${encodeURIComponent(sessionId)}`} className={buttonClass("primary")}>
+            Go to setup
+          </Link>
+        }
+      >
+        <p>Check your camera and choose what you allow first. It takes a moment.</p>
+      </NoticePage>
+    );
+  if (left)
+    return (
+      <NoticePage
+        dark
+        title="You left the session"
+        actions={
+          <>
+            <Button variant="primary" onClick={() => setLeft(false)}>
+              Join again
+            </Button>
+            <Link href="/history" className={buttonClass()}>
+              Open session history
+            </Link>
+          </>
+        }
+      >
+        <p>Your camera and microphone are off. The session is still open for the other person.</p>
+      </NoticePage>
+    );
+  return <MeetingRoom sessionId={sessionId} identity={identity} prefs={prefs} onLeave={() => setLeft(true)} />;
+}

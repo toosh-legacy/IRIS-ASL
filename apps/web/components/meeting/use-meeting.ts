@@ -1,0 +1,84 @@
+import { useEffect, useState } from "react";
+import { api, type Identity } from "@/lib/api";
+import { Recognition } from "@/lib/recognition";
+import { PeerCall } from "@/lib/rtc";
+import { SessionStore, useStore } from "@/lib/session-store";
+import { LocalMedia } from "./local-media";
+import type { Prefs } from "./prefs";
+
+const loadIce = () =>
+  api<{ ice_servers: RTCIceServer[] }>("/config").then(
+    (config) => config.ice_servers,
+    // Host candidates still connect two people on one network.
+    () => [],
+  );
+
+function create(sessionId: string, identity: Identity) {
+  const store = new SessionStore(sessionId);
+  const media = new LocalMedia();
+  const call = new PeerCall(identity.user.role, (payload) => store.send({ type: "signal", payload }));
+  const recognition = new Recognition(sessionId, (event) => store.send(event));
+  store.onSignal = (payload) => void call.handle(payload);
+  return { store, media, call, recognition };
+}
+
+/** Owns everything with a lifetime: socket, camera, call and captions. Unmounting releases it all. */
+export function useMeeting(sessionId: string, identity: Identity, prefs: Prefs) {
+  const [parts] = useState(() => create(sessionId, identity));
+  const { token } = identity;
+  const { role } = identity.user;
+  const [start] = useState(prefs);
+
+  useEffect(() => {
+    const { store, media, call, recognition } = parts;
+    let mounted = true;
+    let ice: Promise<RTCIceServer[]> | null = null;
+    const release = () => {
+      recognition.leave();
+      call.close();
+      media.dispose();
+    };
+    const pass = () => {
+      const { camera, mic } = media.get();
+      call.setTracks({ audio: mic.track, video: camera.track });
+      recognition.setTrack(role === "client" ? camera.track : mic.track);
+    };
+    const follow = () => {
+      const { session } = store.get().view;
+      if (!session) return;
+      recognition.follow(session.streams[role].state);
+      if (session.state === "ended" && call.get().status !== "closed") release();
+    };
+    const ready = () => {
+      if (store.get().view.session?.state === "ended") return;
+      ice ??= loadIce();
+      void ice.then((servers) => {
+        if (mounted) call.open(servers);
+      });
+    };
+    const unsubscribe = [media.subscribe(pass), store.subscribe(follow), store.onReady(ready)];
+    const disconnect = store.start(token);
+    if (start.camera) void media.turnOn("camera", start.cameraId);
+    if (start.mic) void media.turnOn("mic", start.micId);
+    window.addEventListener("pagehide", release);
+    navigator.mediaDevices?.addEventListener("devicechange", media.refreshDevices);
+
+    return () => {
+      mounted = false;
+      window.removeEventListener("pagehide", release);
+      navigator.mediaDevices?.removeEventListener("devicechange", media.refreshDevices);
+      for (const stop of unsubscribe) stop();
+      release();
+      disconnect();
+    };
+  }, [parts, token, role, start]);
+
+  return {
+    ...parts,
+    socket: useStore(parts.store),
+    local: useStore(parts.media),
+    remote: useStore(parts.call),
+    captions: useStore(parts.recognition),
+  };
+}
+export type Meeting = ReturnType<typeof useMeeting>;

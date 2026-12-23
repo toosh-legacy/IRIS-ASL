@@ -1,0 +1,165 @@
+.source-drawer[data-state="open"] {
+  animation: source-drawer-in 280ms var(--ease-drawer);
+}
+.source-drawer[data-state="closed"] {
+  animation: source-drawer-out 200ms var(--ease-drawer) forwards;
+}
+@keyframes source-drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes source-drawer-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes source-drawer-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .source-drawer[data-state="open"],
+  .source-drawer[data-state="closed"] {
+    animation-name: source-drawer-fade;
+  }
+}
+
+.evidence-flow {
+  --xy-background-color: transparent;
+  --xy-controls-button-background-color: var(--color-paper);
+  --xy-controls-button-background-color-hover: var(--color-paper-2);
+  --xy-controls-button-color: var(--color-ink);
+  --xy-controls-button-color-hover: var(--color-ink);
+  --xy-controls-button-border-color: var(--color-paper-line);
+}
+.evidence-flow .react-flow__controls {
+  border: 1px solid var(--color-paper-line);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+  box-shadow: none;
+}
+.evidence-flow .react-flow__controls-button {
+  width: 44px;
+  height: 44px;
+}
+.evidence-flow .react-flow__handle {
+  opacity: 0;
+  pointer-events: none;
+}
+.evidence-flow .react-flow__edge {
+  cursor: pointer;
+}
+.evidence-flow .react-flow__edge:focus-visible {
+  outline: none;
+}
+.evidence-edge {
+  fill: none;
+  stroke: #8fa09c;
+  stroke-width: 1.5;
+}
+.evidence-edge-related {
+  stroke: var(--color-mint-deep);
+  stroke-width: 2;
+}
+.evidence-edge-candidate {
+  stroke-dasharray: 5 4;
+}
+.react-flow__edge:focus-visible .evidence-edge {
+  stroke: var(--color-mint-deep);
+  stroke-width: 4;
+}
+@media (hover: hover) {
+  .react-flow__edge:hover .evidence-edge {
+    stroke: var(--color-mint-deep);
+    stroke-width: 3;
+  }
+  .evidence-node:hover .evidence-shape {
+    stroke-width: 2.5;
+  }
+}
+.evidence-node:focus-visible {
+  outline-offset: 4px;
+}
+
+/* Node colours by kind. Shape, icon and text carry the same information without them. */
+.evidence-kind {
+  --node-fill: #ffffff;
+  --node-line: #8fa09c;
+  --node-text: var(--color-ink);
+  --node-soft: var(--color-ink-2);
+}
+.evidence-kind[data-kind="session"] {
+  --node-fill: var(--color-panel);
+  --node-line: var(--color-panel);
+  --node-text: var(--color-paper);
+  --node-soft: var(--color-mist);
+}
+.evidence-kind[data-kind="topic"] {
+  --node-fill: var(--color-mint);
+  --node-line: var(--color-mint-deep);
+  --node-text: var(--color-slate);
+  --node-soft: #1d4a45;
+}
+.evidence-kind[data-kind="reported_feeling"] {
+  --node-fill: #f5ead2;
+  --node-line: #a07a35;
+  --node-soft: #6a4c14;
+}
+.evidence-kind[data-kind="reported_action"] {
+  --node-fill: #dce8ec;
+  --node-line: #587684;
+}
+.evidence-kind[data-kind="reported_thought"],
+.evidence-kind[data-kind="reported_sensation"] {
+  --node-fill: #e8edea;
+}
+[data-tone="dark"] .evidence-kind {
+  --node-fill: var(--color-panel);
+  --node-line: var(--color-line-strong);
+  --node-text: var(--color-paper);
+  --node-soft: var(--color-mist);
+}
+[data-tone="dark"] .evidence-kind[data-kind="session"] {
+  --node-fill: var(--color-paper);
+  --node-line: var(--color-paper);
+  --node-text: var(--color-ink);
+  --node-soft: var(--color-ink-2);
+}
+[data-tone="dark"] .evidence-kind[data-kind="topic"] {
+  --node-fill: var(--color-mint);
+  --node-line: var(--color-mint);
+  --node-text: var(--color-slate);
+  --node-soft: #1d4a45;
+}
+[data-tone="dark"] .evidence-kind[data-kind="reported_feeling"] {
+  --node-line: var(--color-amber);
+  --node-soft: var(--color-amber);
+}
+[data-tone="dark"].evidence-flow {
+  --xy-controls-button-background-color: var(--color-panel);
+  --xy-controls-button-background-color-hover: var(--color-line);
+  --xy-controls-button-color: var(--color-paper);
+  --xy-controls-button-color-hover: var(--color-paper);
+  --xy-controls-button-border-color: var(--color-line);
+}
+[data-tone="dark"] .evidence-edge {
+  stroke: var(--color-line-strong);
+}
+[data-tone="dark"] .evidence-edge-related,
+[data-tone="dark"] .react-flow__edge:focus-visible .evidence-edge,
+[data-tone="dark"] .react-flow__edge:hover .evidence-edge {
+  stroke: var(--color-mint);
+}
+
+/* The library's own attribution link is too faint to read. */
+.evidence-flow .react-flow__attribution {
+  background: transparent;
+}
+.evidence-flow .react-flow__attribution a {
+  color: var(--color-ink-2);
+}
+[data-tone="dark"].evidence-flow .react-flow__attribution a {
+  color: var(--color-mist);
+}

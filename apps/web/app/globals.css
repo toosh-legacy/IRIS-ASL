@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+@theme {
+  --color-slate: #121c22;
+  --color-panel: #202d35;
+  --color-panel-2: #1a262d;
+  --color-line: #31434d;
+  --color-line-strong: #6b838f;
+  --color-mint: #75ccc1;
+  --color-mint-deep: #17655c;
+  --color-paper: #f5f7f5;
+  --color-paper-2: #e8edea;
+  --color-paper-line: #cdd6d2;
+  --color-ink: #17242b;
+  --color-ink-2: #4a5b64;
+  --color-mist: #b4c3ca;
+  --color-amber: #d5b57c;
+  --color-amber-deep: #7a5617;
+  --color-stop: #e5786d;
+  --color-stop-deep: #b3372c;
+
+  --font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --radius-control: 8px;
+  --radius-panel: 10px;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+  button,
+  [role="button"],
+  select,
+  summary {
+    cursor: pointer;
+  }
+  :disabled {
+    cursor: not-allowed;
+  }
+  ::selection {
+    background: var(--color-mint);
+    color: var(--color-slate);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-mint-deep);
+    outline-offset: 2px;
+  }
+  .dark-surface :focus-visible {
+    outline-color: var(--color-mint);
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-property: opacity, color, background-color, border-color !important;
+    scroll-behavior: auto !important;
+  }
+}

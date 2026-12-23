@@ -1,0 +1,283 @@
+/** Wire types shared with the API. docs/CONTRACT.md is the authority; change both together. */
+
+export type Role = "therapist" | "client";
+export type Mode = "fixture" | "live";
+export type Scope =
+  | "live_processing"
+  | "transcript_persistence"
+  | "clip_retention"
+  | "memory_retrieval";
+export type TranscriptState = "provisional" | "finalizing" | "settled" | "corrected" | "retracted";
+export type Verification = "unreviewed" | "confirmed" | "rejected";
+
+export interface User {
+  id: string;
+  display_name: string;
+  role: Role;
+}
+export interface ClientRef {
+  id: string;
+  display_name: string;
+}
+
+export interface Transcript {
+  session_id: string;
+  stream_id: string;
+  utterance_id: string;
+  revision: number;
+  speaker: Role;
+  speaker_name: string;
+  source_language: "ase" | "en";
+  translation_language: "en";
+  t_start_ms: number;
+  t_end_ms: number;
+  text: string;
+  state: TranscriptState;
+  verification: Verification;
+  provider: "iris5" | "asr1" | "fixture";
+  source_clip_available: boolean;
+  /** Therapist asked the speaker to re-check this line. */
+  clarification_requested: boolean;
+  /** True once saved to approved history. */
+  persisted: boolean;
+}
+
+export type ContextKind =
+  | "situation"
+  | "reported_feeling"
+  | "reported_thought"
+  | "reported_action"
+  | "reported_sensation"
+  | "patient_goal";
+export type TimeContext = "current" | "today" | "past" | "future" | "hypothetical" | "unknown";
+
+export interface ContextItem {
+  id: string;
+  kind: ContextKind;
+  value: string;
+  subject: "client" | "other" | "unknown";
+  time_context: TimeContext;
+  source_span: string;
+  origin: "fixture" | "rules" | "model";
+  verification: "candidate" | "confirmed";
+}
+export interface UtteranceContext {
+  utterance_id: string;
+  source_revision: number;
+  topic: string | null;
+  items: ContextItem[];
+  needs_clarification: boolean;
+  clarification_reason: string | null;
+}
+
+export interface RelatedRecord {
+  utterance_id: string;
+  session_id: string;
+  session_label: string;
+  occurred_at: string;
+  t_start_ms: number;
+  quote: string;
+  topic: string | null;
+  verification: "confirmed";
+  reason: string;
+  matched_terms: string[];
+  /** Reported feeling differs in direction from the current one; shown as contrast, not as change. */
+  contrast: boolean;
+  feelings: { value: string; time_context: TimeContext; source_span: string }[];
+}
+export interface Retrieval {
+  for_utterance_id: string | null;
+  source_revision: number | null;
+  ranking_mode: "lexical" | "hybrid_vector";
+  results: RelatedRecord[];
+}
+
+export type NodeKind =
+  | "session"
+  | "utterance"
+  | "topic"
+  | "experience"
+  | "reported_feeling"
+  | "reported_action"
+  | "reported_thought"
+  | "reported_sensation"
+  | "patient_goal"
+  | "clinician_observation";
+export type EdgeKind =
+  | "mentioned_in"
+  | "has_topic"
+  | "reports_feeling"
+  | "reports_action"
+  | "describes_experience"
+  | "related_topic"
+  | "chronologically_precedes"
+  | "references_goal";
+export interface GraphNode {
+  id: string;
+  kind: NodeKind;
+  label: string;
+  session_id: string | null;
+  occurred_at: string | null;
+  source_utterance_ids: string[];
+  status: "candidate" | "confirmed";
+}
+export interface GraphEdge {
+  id: string;
+  source: string;
+  target: string;
+  kind: EdgeKind;
+  source_utterance_ids: string[];
+  origin: "evidence" | "candidate" | "clinician";
+  status: "candidate" | "confirmed";
+  revision: number;
+}
+export interface Evidence {
+  utterance_id: string;
+  session_id: string;
+  session_label: string;
+  occurred_at: string;
+  t_start_ms: number;
+  speaker: Role;
+  text: string;
+  revision: number;
+  topic: string | null;
+  verification: Verification;
+  corrected: boolean;
+  source_clip_available: boolean;
+  items: ContextItem[];
+}
+export interface Graph {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  /** Every utterance any node or edge cites, keyed by utterance id. */
+  evidence: Record<string, Evidence>;
+}
+
+export interface Annotation {
+  id: string;
+  session_id: string;
+  utterance_id: string | null;
+  kind: "note" | "observation";
+  body: string;
+  status: "active" | "source_withdrawn";
+  author_name: string;
+  created_at: string;
+  updated_at: string;
+}
+export interface SummaryItem {
+  id: string;
+  text: string;
+  source_utterance_ids: string[];
+  origin: "evidence" | "clinician";
+}
+export interface Summary {
+  session_id: string;
+  items: SummaryItem[];
+  status: "draft" | "approved";
+  revision: number;
+  updated_at: string;
+}
+
+export interface ConsentState {
+  participant_id: string;
+  role: Role;
+  scopes: Record<Scope, boolean>;
+  version: number;
+}
+export interface Participant {
+  user_id: string;
+  display_name: string;
+  role: Role;
+  online: boolean;
+}
+export type ProcessingState = "idle" | "starting" | "active" | "paused" | "error";
+export interface ProviderStatus {
+  stream: Role;
+  provider: "iris5" | "asr1" | "fixture";
+  state: ProcessingState;
+  activity: "signing" | "idle" | null;
+  code: string | null;
+  message: string | null;
+}
+export interface SessionState {
+  id: string;
+  label: string;
+  mode: Mode;
+  state: "open" | "ended";
+  started_at: string;
+  client: ClientRef;
+  participants: Participant[];
+  consents: ConsentState[];
+  streams: Record<Role, ProviderStatus>;
+  /** Set when someone stopped processing. Only that person can allow it again. */
+  processing_hold: { user_id: string; role: Role } | null;
+}
+
+export interface SessionSummary {
+  id: string;
+  label: string;
+  state: "open" | "ended";
+  mode: Mode;
+  started_at: string;
+  ended_at: string | null;
+  topics: string[];
+  feelings: string[];
+  approved_count: number;
+  note_count: number;
+}
+
+export interface LiveCredentials {
+  client_secret: string;
+  expires_at: number | string;
+  ice_servers: RTCIceServer[];
+  calls_url: string;
+  modality: "slr" | "asr";
+}
+export interface RecognitionStart {
+  mode: Mode;
+  stream_id: string;
+  /** Present only in live mode. */
+  credentials: LiveCredentials | null;
+}
+
+/** Server to browser. Every envelope carries schema_version, session_id and sequence. */
+export type ServerEvent = {
+  schema_version: 1;
+  session_id: string;
+  sequence: number;
+} & (
+  | { type: "snapshot"; session: SessionState; transcripts: Transcript[]; therapist: TherapistSnapshot | null }
+  | { type: "session.state"; session: SessionState }
+  | { type: "consent.updated"; consents: ConsentState[] }
+  | { type: "transcript.updated"; transcript: Transcript }
+  | { type: "transcript.removed"; utterance_id: string }
+  | { type: "provider.status"; status: ProviderStatus }
+  | { type: "context.updated"; status: "loading" | "ready" | "error" | "removed"; utterance_id: string; context: UtteranceContext | null }
+  | { type: "retrieval.updated"; retrieval: Retrieval }
+  | { type: "graph.updated" }
+  | { type: "signal"; from: Role; payload: SignalPayload }
+  | { type: "error"; code: string; message: string }
+  | { type: "pong" }
+);
+export interface TherapistSnapshot {
+  contexts: UtteranceContext[];
+  retrieval: Retrieval | null;
+}
+export type SignalPayload =
+  | { kind: "ready" }
+  | { kind: "description"; description: RTCSessionDescriptionInit }
+  | { kind: "candidate"; candidate: RTCIceCandidateInit | null }
+  | { kind: "media"; mic: boolean; camera: boolean }
+  | { kind: "bye" };
+
+/** Browser to server. The first frame must be auth; the token never goes in the URL. */
+export type ClientEvent =
+  | { type: "auth"; token: string }
+  | { type: "signal"; payload: SignalPayload }
+  | { type: "provider.event"; stream_id: string; event: unknown }
+  | { type: "provider.failed"; stream_id: string; code: string }
+  | { type: "ping" };
+
+export interface ApiError {
+  error: { code: string; message: string };
+}

@@ -1,0 +1,14 @@
+/* The page's one moment: the caption reaches its earlier sources. */
+.landing-links {
+  animation: landing-links 900ms 250ms var(--ease-out) backwards;
+}
+@keyframes landing-links {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-links {
+    animation: none;
+  }
+}
