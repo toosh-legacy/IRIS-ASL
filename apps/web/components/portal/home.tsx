@@ -17,7 +17,7 @@ import { useFresh, useMeetings } from "./use-meetings";
 import { dayName } from "./when";
 
 /** Content on the left, the calendar on the right. On a phone the calendar follows the call. */
-export const portalGrid = "grid items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_23rem]";
+export const portalGrid = "grid grid-cols-[minmax(0,1fr)] items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_23rem]";
 
 const FEW = 5;
 
@@ -26,6 +26,15 @@ export function PortalHome() {
     <PageShell title="Home">
       {({ user }) => (user.role === "client" ? <PatientHome user={user} /> : <TherapistHome user={user} />)}
     </PageShell>
+  );
+}
+
+/** As tall as the card it becomes, so nothing below jumps when the call arrives. */
+function NextCallLoading() {
+  return (
+    <div className="min-h-68 rounded-panel bg-paper-2 p-6 sm:min-h-48">
+      <Skeleton rows={1} label="Loading your next call" />
+    </div>
   );
 }
 
@@ -45,7 +54,7 @@ function PatientHome({ user }: { user: User }) {
     <div className={portalGrid}>
       <div className="space-y-10">
         <h1 className="text-3xl font-semibold">Hello, {user.display_name.split(" ")[0]}</h1>
-        {calendar.loading ? <Skeleton rows={1} label="Loading your next call" /> : null}
+        {calendar.loading ? <NextCallLoading /> : null}
         {calendar.data ? <NextCall meetings={meetings} role="client" /> : null}
         {today ? <CheckIn key={next.id} meeting={next} onChanged={calendar.reload} /> : null}
         <section aria-labelledby="shared-title">
@@ -92,7 +101,7 @@ function TherapistHome({ user }: { user: User }) {
     <div className={portalGrid}>
       <div className="space-y-10">
         <h1 className="text-3xl font-semibold">Hello, {user.display_name}</h1>
-        {calendar.loading ? <Skeleton rows={1} label="Loading your next call" /> : null}
+        {calendar.loading ? <NextCallLoading /> : null}
         {calendar.data ? <NextCall meetings={meetings} role="therapist" /> : null}
         <section aria-labelledby="patients-title">
           <h2 id="patients-title" className="text-xl font-semibold">
