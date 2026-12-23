@@ -57,6 +57,9 @@ async def set_consent(session_id: str, body: ConsentBody, found: Reached) -> Con
                 live.transcripts[uid] = line.model_copy(update={"persisted": False})
                 live.broadcast(TranscriptEvent(transcript=live.transcripts[uid]))
         hidden = previous["memory_retrieval"] and not state.scopes["memory_retrieval"]
+        switched = previous["memory_retrieval"] != state.scopes["memory_retrieval"]
         if purged or hidden:
             registry.withdraw(live.client.id, purged, session_id if hidden else None)
+        if switched:
+            live.memory_changed()
     return state

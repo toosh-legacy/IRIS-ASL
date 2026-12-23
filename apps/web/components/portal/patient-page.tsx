@@ -193,7 +193,7 @@ function Records({
       </h2>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="max-w-prose text-ink-2">
-          {published ? `${name} can read these.` : `Only you can read these. ${name} is not told they exist.`}
+          {published ? `${name} can read these.` : `Your own working notes. Only you can read these until you publish one.`}
         </p>
         {writing ? null : (
           <Button variant="solid" onClick={() => setWriting(true)}>

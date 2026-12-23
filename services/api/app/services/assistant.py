@@ -58,6 +58,9 @@ LOOKUPS = (
     rf"(show|find|list|search|look for|look up|open|give) {_MOD}{_THING}{_ABOUT}",
     rf"{_ASK} {_HAS} {_WHO}( ever)? ({_SAY}|{_TELL}|{_FEEL}( FEELING)?){_ABOUT}",
     rf"{_ASK} {_HAS} {_WHO}( ever)? {_FEEL} FEELING about",
+    rf"{_ASK} {_HAS} {_WHO}( ever)? {_SAY} FEELING",
+    rf"what (was|has been) {_SAY}{_ABOUT}",
+    r"when (did|do) (we|i) (last |next )?(meet|talk)( last| next)?",
     rf"{_ASK} {_HAS} {_WHO}( ever)? (mention|mentioned) {_TAIL}",
     rf"how (did|has) {_WHO} {_FEEL}{_ABOUT}",
     rf"{_HAS} {_WHO}( ever)? ({_SAY}|{_TELL}|{_FEEL} FEELING)( (anything|something))?{_ABOUT}",
@@ -225,9 +228,15 @@ async def _find(
             limit=LIMIT,
         )
     ).results
-    if not lines and topic:
-        same = [e for e in reversed(own) if e.topic == topic]
-        lines = [_line(e, f"Same topic: {topic}.") for e in same[:LIMIT]]
+    more = ""
+    if topic:
+        # A question about a topic gets every line on it, not only the ones that share its words.
+        shown = {line.utterance_id for line in lines}
+        same = [e for e in reversed(own) if e.topic == topic and e.utterance_id not in shown]
+        room = LIMIT - len(lines)
+        lines += [_line(e, f"Same topic: {topic}.") for e in same[:room]]
+        if len(same) > room:
+            more = f" {_count(len(same) - room, 'more line')} on this topic not shown."
     by_id = {r.id: r for r in records}
     notes = [
         by_id[m.record.id]
@@ -242,7 +251,7 @@ async def _find(
         )
     parts = [_count(len(lines), "approved line")] if lines else []
     parts += [_count(len(notes), "record")] if notes else []
-    return AskAnswer(text=f"I found {' and '.join(parts)}.", lines=lines, records=notes)
+    return AskAnswer(text=f"I found {' and '.join(parts)}.{more}", lines=lines, records=notes)
 
 
 def _meeting_answer(asked: set[str], meetings: Sequence[Meeting]) -> AskAnswer:

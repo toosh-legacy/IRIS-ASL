@@ -279,6 +279,7 @@ class SessionSummary(Wire):
     feelings: list[str] = Field(default_factory=list)
     approved_count: int = 0
     note_count: int = 0
+    memory_allowed: bool = False
 
 
 class LiveCredentials(Wire):

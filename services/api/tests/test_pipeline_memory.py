@@ -64,6 +64,31 @@ async def test_related_records_explain_themselves(demo, provider):
     assert stopped["contrast"] is False
 
 
+async def test_earlier_sessions_need_this_sessions_permission(demo, provider):
+    """What the switch says at setup: without it, the therapist sees nothing from before."""
+    await demo.client.consent(live_processing=True, transcript_persistence=True)
+    await demo.client.post(f"/sessions/{demo.session_id}/recognition/start")
+    await provider.say("client", C1)
+
+    async def settle() -> None:
+        async with asyncio.timeout(5):
+            while not demo.live.contexts or demo.live.jobs:
+                await asyncio.sleep(0.01)
+
+    async def shown() -> tuple[int, int, int]:
+        await settle()
+        line = demo.live.ordered_transcripts()[0].model_dump()
+        graph = await ok(await demo.therapist.get(f"/sessions/{demo.session_id}/graph"))
+        live = demo.live.retrieval.results if demo.live.retrieval else []
+        return len(live), len((await related(demo, line))["results"]), len(graph["evidence"])
+
+    assert await shown() == (0, 0, 1)
+    await demo.client.consent(memory_retrieval=True)
+    assert await shown() == (3, 3, 4)
+    await demo.client.consent(memory_retrieval=False)
+    assert await shown() == (0, 0, 1)
+
+
 async def test_unrelated_lines_show_nothing(demo, provider):
     [line] = await ready(demo, provider, "I bought a new bicycle.")
     assert (await related(demo, line))["results"] == []

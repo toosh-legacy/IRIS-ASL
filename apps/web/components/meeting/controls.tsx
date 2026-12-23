@@ -52,6 +52,8 @@ interface Props {
     /** Set when someone else holds processing stopped. */
     blockedBy: string | null;
     stopping: boolean;
+    /** For a moment after Start, so a double-click cannot also stop. */
+    justStarted: boolean;
     start: () => void;
     stop: () => void;
   };
@@ -103,7 +105,7 @@ export function Controls({ mic, camera, captions, processing, quiet, onInsights,
           </Button>
         )}
         {processing.canStop && (
-          <Button variant="stop" className="max-md:flex-1 max-md:px-3 max-[22.5rem]:px-1 max-[22.5rem]:text-sm" onClick={processing.stop} disabled={processing.stopping}>
+          <Button variant="stop" className="max-md:flex-1 max-md:px-3 max-[22.5rem]:px-1 max-[22.5rem]:text-sm" onClick={processing.stop} disabled={processing.stopping || processing.justStarted}>
             <StopCircleIcon aria-hidden size={20} className="max-sm:hidden short:max-md:hidden" />
             {processing.stopping ? "Stopping" : "Stop processing"}
           </Button>

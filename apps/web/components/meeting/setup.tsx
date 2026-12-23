@@ -156,7 +156,7 @@ function SetupForm({ role, name, session }: { role: Role; name: string; session:
         <header className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
           <h1 className="text-[1.75rem] leading-tight font-semibold">Set up before you join</h1>
           <p className="text-ink-2">
-            {session.label}, joining as {name} ({signer ? "client" : "therapist"})
+            {session.label}, joining as {name} ({signer ? "patient" : "therapist"})
           </p>
         </header>
         {fixture && (
@@ -202,7 +202,7 @@ function SetupForm({ role, name, session }: { role: Role; name: string; session:
                   </Choice>
                 ))}
               </div>
-              <p className="mt-3 text-[0.9375rem] text-ink-2">{languageNote(signer, prefs.language)}</p>
+              <p className="mt-3 text-[0.9375rem] text-ink-2">{fixture ? "In this demo the captions are simulated, whichever you choose." : languageNote(signer, prefs.language)}</p>
             </fieldset>
             <fieldset>
               <legend className="text-lg font-semibold">Caption size</legend>
@@ -294,7 +294,7 @@ function languageNote(signer: boolean, language: Prefs["language"]) {
       ? "Captions are made from your signing. Your microphone starts off."
       : "Your microphone starts on, but in this build your captions are made from signing only.";
   return language === "en"
-    ? "Captions are made from your speech, so the client can read what you say."
+    ? "Captions are made from your speech, so the patient can read what you say."
     : "Your microphone starts off. In this build a therapist's captions are made from speech only.";
 }
 

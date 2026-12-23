@@ -173,6 +173,9 @@ LOOKUPS = [
     "How did Jordan feel in meetings?",
     "personal notes",
     "What did Jordan feel worried about?",
+    "What was said about team meetings?",
+    "When did Jordan say excluded?",
+    "When did we last meet?",
 ]
 
 

@@ -224,6 +224,8 @@ export interface SessionSummary {
   feelings: string[];
   approved_count: number;
   note_count: number;
+  /** The patient lets the therapist look back at this session's lines. */
+  memory_allowed: boolean;
 }
 
 export interface LiveCredentials {

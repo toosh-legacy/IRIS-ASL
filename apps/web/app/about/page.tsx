@@ -24,7 +24,7 @@ const SOURCING = [
   ],
   [
     "One person's history",
-    "Search covers this client's approved lines. Records from other clients are never searched or compared.",
+    "Search covers this patient's approved lines. Records from other patients are never searched or compared.",
   ],
   [
     "Stated feelings",
@@ -40,7 +40,7 @@ const CONTROL = [
     "Yes. Only the person who stopped it can allow it again",
     "Yes. Only the person who stopped it can allow it again",
   ],
-  ["See earlier lines", "Every line of theirs that was saved", "Approved lines, while the signer allows memory search"],
+  ["See earlier lines", "Every line of theirs that was saved", "Approved lines, from sessions where the signer allows it"],
   ["Write notes and a summary", "No", "Yes, and each drafted line cites its source"],
 ];
 const MODES = [

@@ -20,7 +20,8 @@ interfaces in `apps/web/lib/types.ts`; the API mirrors them in `app/models/contr
   clarification, dismiss a relationship, annotate and summarise.
 - **Live captions stay in memory.** A row reaches `utterances` only when the speaker confirms it and
   has `transcript_persistence`. It is retrievable only while that session's client also has
-  `memory_retrieval` granted.
+  `memory_retrieval` granted. During a session, related lines and the session graph also need the grant of
+  that session. The client can change either for a past session.
 - **Stop is sticky.** Whoever stops processing holds it; only that person can lift the hold.
   If both people stop, each lifts their own hold; the API reports one at a time.
 - **Corrections** drop summary items citing the old text and return the summary to draft. Linked notes

@@ -56,7 +56,7 @@ export function MeetingPage({ sessionId }: { sessionId: string }) {
           </>
         }
       >
-        <p>Your camera and microphone are off. The session is still open for the other person.</p>
+        <p>Your camera, microphone and captions are off. Until the session is ended, you can join it again.</p>
       </NoticePage>
     );
   return (

@@ -134,13 +134,18 @@ async def client_sessions(
           (SELECT count(*) FROM utterances t WHERE t.session_id = s.id AND v.visible)
             AS approved_count,
           (SELECT count(*) FROM annotations a WHERE a.session_id = s.id AND $4 = 'therapist')
-            AS note_count
+            AS note_count,
+          v.memory_allowed
         FROM sessions s
         CROSS JOIN LATERAL (
           SELECT $4 = 'client' OR coalesce((
             SELECT granted FROM consents k
             WHERE k.session_id = s.id AND k.participant_id = $3 AND k.scope = 'memory_retrieval'
-            ORDER BY version DESC LIMIT 1), false) AS visible) v
+            ORDER BY version DESC LIMIT 1), false) AS visible,
+            coalesce((
+            SELECT granted FROM consents k
+            WHERE k.session_id = s.id AND k.participant_id = $3 AND k.scope = 'memory_retrieval'
+            ORDER BY version DESC LIMIT 1), false) AS memory_allowed) v
         WHERE s.org_id = $1 AND s.client_id = $2
           AND ($5::timestamptz IS NULL OR (s.started_at, s.id) < ($5, $6))
         ORDER BY s.started_at DESC, s.id DESC LIMIT $7

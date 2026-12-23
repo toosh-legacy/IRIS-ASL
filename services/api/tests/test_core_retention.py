@@ -215,7 +215,7 @@ async def test_reload_from_database_does_not_resurrect(demo, provider) -> None:
 
 async def test_purge_reaches_other_live_sessions(demo, provider) -> None:
     """A record on screen in the current session disappears when it is purged elsewhere."""
-    await begin(demo)
+    await begin(demo, memory_retrieval=True)
     await say(demo, provider)
     await idle(demo)
     old = next(r for r in demo.live.retrieval.results if "excluded" in r.quote)
@@ -237,10 +237,11 @@ async def test_purge_during_retrieval_is_not_published(demo, provider, monkeypat
 
     monkeypatch.setattr(live_module, "retrieve", slow)
     therapist = await demo.therapist.connect()
-    await begin(demo)
+    await begin(demo, memory_retrieval=True)
     await say(demo, provider)
-    while not calls:
-        await asyncio.sleep(0.005)
+    async with asyncio.timeout(5):
+        while not calls:
+            await asyncio.sleep(0.005)
     victim = next(iter(calls[0]))
     await demo.client.delete(f"/utterances/{victim}")
     gate.set()
@@ -251,7 +252,7 @@ async def test_purge_during_retrieval_is_not_published(demo, provider, monkeypat
 
 
 async def test_revoking_memory_retrieval_hides_that_session(demo, provider) -> None:
-    await begin(demo)
+    await begin(demo, memory_retrieval=True)
     await say(demo, provider)
     await idle(demo)
     old = next(r for r in demo.live.retrieval.results if "excluded" in r.quote)

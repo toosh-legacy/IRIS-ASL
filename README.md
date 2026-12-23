@@ -19,8 +19,10 @@ Needs Python 3.12+ and Node 22+. No Docker, no database install, no API keys.
 python scripts/sm.py demo
 ```
 
-The first run installs dependencies. It then starts an embedded PostgreSQL with pgvector, the API and
-the web app, and prints the address (normally http://localhost:3000).
+Clone the repository and run it from its folder. The first run installs dependencies, which takes a few
+minutes and prints npm peer-dependency warnings that are harmless. It then starts an embedded PostgreSQL with pgvector, the API and
+the web app, and prints the address (normally http://localhost:3000; if a port is
+busy it uses the next free one).
 
 | Command | What it does |
 |---|---|
@@ -76,11 +78,14 @@ that provider, so cover it in the consent you ask for.
 
 ## Privacy by design
 
-- Nothing is captured before consent. Four separate choices; only live processing is needed for captions.
+- Nothing is captured before consent. Captions, saving and memory search are separate
+  choices, and only the first is needed for captions.
 - Unconfirmed captions stay in memory. A line is saved only when its speaker confirms it and has
   allowed saving. No video or audio is ever stored.
-- Deleting a line, or withdrawing consent, removes its context, vector, graph links and summary lines,
+- Deleting a line, or turning off saving, removes its context, vector, graph links and summary lines,
   and blanks notes attached to it.
+- Memory search is off until the signer turns it on. Without it the therapist sees no earlier lines during
+  that session, and cannot look back at that session later. The signer can change it for any past session.
 - The server decides who sees what. Therapist-only data is never sent to the client's connection.
 
 These are prototype safeguards. No compliance claim is made.

@@ -137,6 +137,8 @@ async def test_the_assistant_finds_and_cites(demo):
     assert [x["quote"] for x in said["lines"]] == [
         "I felt worried at the clinic because the nurse spoke too fast."
     ]
+    said = await ask(demo, "What did Jordan say about family?")
+    assert len(said["lines"]) == 3
     felt = await ask(demo, "How did Jordan feel about family?")
     assert "Lonely (2), Happy (1)" in felt["text"] and len(felt["lines"]) == 3
     assert len((await ask(demo, "When was Jordan worried?"))["lines"]) == 2

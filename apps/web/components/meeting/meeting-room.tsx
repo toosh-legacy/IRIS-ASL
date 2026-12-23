@@ -25,6 +25,7 @@ import { StatusDetail, TranscriptPanel } from "./transcript-panel";
 import { useMeeting } from "./use-meeting";
 import { VideoStage } from "./video-stage";
 
+const DOUBLE_CLICK_MS = 600;
 const messageOf = (error: unknown, fallback: string) =>
   error instanceof RequestError && error.message ? error.message : fallback;
 
@@ -50,6 +51,7 @@ export function MeetingRoom({
   const [quiet, setQuiet] = useState(false);
   const [panel, setPanel] = useState<"consent" | "insights" | "leave" | null>(null);
   const [stopping, setStopping] = useState(false);
+  const [justStarted, setJustStarted] = useState(false);
   const [source, setSource] = useState<string | null>(null);
 
   if (socket.refusal)
@@ -89,13 +91,21 @@ export function MeetingRoom({
               Review the session
             </Link>
           ) : (
-            <Link href="/portal" className={buttonClass("primary")}>
-              Back to your home page
-            </Link>
+            <>
+              <Link href={`/review/${sessionId}`} className={buttonClass("primary")}>
+                Check your lines
+              </Link>
+              <Link href="/portal" className={buttonClass()}>
+                Back to your home page
+              </Link>
+            </>
           )
         }
       >
-        <p>Cameras, microphones and captions are off. Only lines that were confirmed and allowed to be saved are kept.</p>
+        <p>
+          Cameras, microphones and captions are off. Only lines that were confirmed and allowed to be saved are kept.
+          {therapist ? null : " You can still confirm or correct the others for a short time."}
+        </p>
       </NoticePage>
     );
 
@@ -113,6 +123,9 @@ export function MeetingRoom({
       setPanel("consent");
       return;
     }
+    // Stop appears where Start was, so the second half of a double-click would lock everyone out.
+    setJustStarted(true);
+    setTimeout(() => setJustStarted(false), DOUBLE_CLICK_MS);
     void recognition.start();
   };
   const stop = async () => {
@@ -243,6 +256,7 @@ export function MeetingRoom({
           canStop: isProcessing(session) || ownBusy,
           blockedBy: heldByOther ? personOf(session, hold.role) : null,
           stopping,
+          justStarted,
           start,
           stop,
         }}

@@ -85,6 +85,8 @@ export function captionStatus(
       label: "Captions unavailable",
       detail: `Captions stopped working for ${other}. The call is still on.`,
     };
+  const finished = [own, streams[otherRole]].find((stream) => stream.code === "script_finished");
+  if (finished) return { tone: "off", label: "Demo finished", detail: finished.message };
   return { tone: "off", label: "Captions off", detail: null };
 }
 

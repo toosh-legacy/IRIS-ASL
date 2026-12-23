@@ -38,7 +38,7 @@ function HistoryBody() {
       <>
         <h1 className="text-3xl font-semibold">Sessions</h1>
         <p className="mt-3 max-w-prose text-ink-2">
-          No client is linked to this account yet. The fictional demo comes with one and three earlier sessions.
+          No patient is linked to this account yet. The fictional demo comes with one and three earlier sessions.
         </p>
       </>
     );
@@ -49,8 +49,8 @@ function HistoryBody() {
         <div>
           <h1 className="text-3xl font-semibold">Your approved lines</h1>
           <p className="mt-3 max-w-prose text-ink-2">
-            These are the only words of yours that SignMind has kept. Your therapist can see them when you allow memory
-            search. Correct or delete any of them at any time.
+            These are the only words of yours that SignMind has kept. Your therapist can look back at a
+            session while its switch is on. Correct or delete any line at any time.
           </p>
         </div>
         <MemorySearch clientId={client.id} own />

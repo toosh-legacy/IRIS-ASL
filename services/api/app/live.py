@@ -64,6 +64,8 @@ MAX_SOCKETS_PER_USER = 5
 
 STATUS_MESSAGES = {
     "disconnected": "Captions stopped because the speaker's connection was lost.",
+    "script_finished": "The simulated conversation has finished. For another run, choose"
+    " Start over with a fresh demo on the first page.",
     "provider_failed": "Captions stopped because of a provider problem. You can start them again.",
 }
 
@@ -164,6 +166,12 @@ class LiveSession:
         consent = self.consents.get(self.client_user_id or "")
         granted = consent is not None and consent.scopes["live_processing"]
         return self.state == "open" and not self.holds and granted
+
+    @property
+    def memory_allowed(self) -> bool:
+        """Whether the client lets earlier sessions show up in this one."""
+        client = self.member_id("client")
+        return bool(client and self.consents[client].scopes["memory_retrieval"])
 
     def member_id(self, role: Role) -> str | None:
         return next((m.user_id for m in self.members.values() if m.role == role), None)
@@ -495,6 +503,16 @@ class LiveSession:
             self.broadcast(RetrievalEvent(retrieval=self.retrieval))
         self.broadcast(GraphEvent())
 
+    def memory_changed(self) -> None:
+        """The client switched memory on or off for this session: redo what is on screen."""
+        shown, self.retrieval = self.retrieval, None
+        if shown:
+            self.broadcast(RetrievalEvent(retrieval=Retrieval()))
+        self.broadcast(GraphEvent())
+        lines = [t for t in self.ordered_transcripts() if t.utterance_id in self.contexts]
+        if self.memory_allowed and lines:
+            self.derive(lines[-1], self.contexts[lines[-1].utterance_id])
+
     def _is_current(self, uid: str, revision: int) -> bool:
         line = self.transcripts.get(uid)
         return (
@@ -569,6 +587,8 @@ class LiveSession:
         therapist = self.member_id("therapist") or ""
         while True:
             epoch = registry.epochs.get(self.client.id, 0)
+            if not self.memory_allowed:
+                return Retrieval(for_utterance_id=line.utterance_id, source_revision=line.revision)
             async with pool().acquire() as conn:
                 result = await retrieve(
                     conn,

@@ -44,7 +44,7 @@ export function MemorySearch({ clientId, own }: { clientId: string; own: boolean
   return (
     <section aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`} className="text-xl font-semibold">
-        {own ? "Search your saved lines" : "Search this client's approved lines"}
+        {own ? "Search your saved lines" : "Search this patient's approved lines"}
       </h2>
       <form
         className="mt-4 flex flex-col gap-3 sm:flex-row"
