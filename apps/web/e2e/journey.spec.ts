@@ -144,7 +144,10 @@ test("after the session the signer can still check lines, and close a past sessi
   await meeting.settled(client.page, "relieved because").waitFor();
   await meeting.end(therapist.page);
   await client.page.getByRole("link", { name: "Check your lines" }).click();
+  // Leaving the page at once would cut the save off on a slow machine.
+  const saved = client.page.waitForResponse((r) => r.request().method() === "PATCH" && r.url().includes("/utterances/"));
   await client.page.getByRole("button", { name: /^Confirm/ }).first().click();
+  expect((await saved).ok()).toBe(true);
   await client.page.goto("/history");
   await expect(client.page.getByRole("main")).toContainText("I felt relieved because");
 
