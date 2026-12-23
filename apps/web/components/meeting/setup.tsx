@@ -271,7 +271,7 @@ function SetupForm({ role, name, session }: { role: Role; name: string; session:
                 {joining ? "Joining" : "Join session"}
               </Button>
               {!scopes.live_processing && (
-                <Button onClick={join} disabled={joining} className="flex-1 shrink! basis-52">
+                <Button onClick={join} disabled={joining} className="flex-1 shrink! basis-52 py-2 whitespace-normal!">
                   Join without captions
                 </Button>
               )}

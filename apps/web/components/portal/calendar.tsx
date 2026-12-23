@@ -44,7 +44,7 @@ export function Calendar({
 
   return (
     <section aria-labelledby="calendar-title" className="rounded-panel border border-paper-line bg-white p-4 sm:p-5">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between">
         <h2 id="calendar-title" className="text-xl font-semibold">
           Meetings
         </h2>

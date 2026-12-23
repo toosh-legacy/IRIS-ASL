@@ -56,16 +56,16 @@ export function Patterns({ meetings, evidence, name }: { meetings: Meeting[]; ev
         aria-label="Check-ins and feelings by meeting"
         tabIndex={0}
         // Positioned, so the hidden text for screen readers scrolls with it instead of widening the page.
-        className="relative overflow-x-auto overscroll-x-contain rounded-panel border border-paper-line bg-white p-4 sm:p-6"
+        className="relative overflow-x-auto overscroll-x-contain rounded-panel border border-paper-line bg-white py-4 pr-4 sm:py-6 sm:pr-6"
       >
-        <table className="w-full table-fixed" style={{ minWidth: `${7 + columns.length * 4.5}rem` }}>
+        <table className="w-full table-fixed" style={{ minWidth: `${8 + columns.length * 4.5}rem` }}>
           <caption className="sr-only">Check-ins and stated feelings by meeting</caption>
           <colgroup>
-            <col className="w-28" />
+            <col className="w-32 sm:w-34" />
           </colgroup>
           <thead>
             <tr>
-              <td />
+              <td className="sticky left-0 z-10 bg-white" />
               {columns.map((meeting) => (
                 <th key={meeting.id} scope="col" className="pb-3 text-[0.9375rem] font-medium">
                   {shortDate(meeting.starts_at)}
@@ -76,7 +76,7 @@ export function Patterns({ meetings, evidence, name }: { meetings: Meeting[]; ev
           </thead>
           <tbody>
             <tr>
-              <th scope="row" className="sticky left-0 z-10 bg-white pr-3 text-left align-top font-normal" style={{ height: LANE }}>
+              <th scope="row" className="sticky left-0 z-10 bg-white pr-3 pl-4 sm:pl-6 text-left align-top font-normal" style={{ height: LANE }}>
                 <span className="sr-only">Check-in</span>
                 <span aria-hidden className="flex h-full flex-col justify-around text-[0.8125rem] text-ink-2">
                   {MOODS.toReversed().map((mood) => (
@@ -131,7 +131,7 @@ export function Patterns({ meetings, evidence, name }: { meetings: Meeting[]; ev
             </tr>
             {rows.map((row, index) => (
               <tr key={row.value} className={index ? "" : "border-t-8 border-white forced-colors:border-t-0"}>
-                <th scope="row" className="sticky left-0 z-10 border-t border-paper-line bg-white pr-3 text-left text-[0.9375rem] font-medium">
+                <th scope="row" className="sticky left-0 z-10 border-t border-paper-line bg-white pr-3 pl-4 sm:pl-6 text-left text-[0.9375rem] font-medium">
                   {row.value}
                 </th>
                 {row.cells.map((cell, column) => {
