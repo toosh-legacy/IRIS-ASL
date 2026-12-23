@@ -1,0 +1,22 @@
+{
+  "notice": "Simulated recognition output. Typed text, not real ASL and not provider output.",
+  "query": { "partials": ["When did I", "When did I feel left out"], "text": "When did I feel left out of meetings?" },
+  "turns": [
+    { "key": "c1", "speaker": "client", "partials": ["Today I", "Today I felt relief", "Today I felt relieved because a colleague"],
+      "text": "Today I felt relieved because a colleague shared the slides ahead of time." },
+    { "key": "t1", "speaker": "therapist", "partials": ["What was", "What was different about"],
+      "text": "What was different about that meeting for you?" },
+    { "key": "c2", "speaker": "client", "partials": ["I could watch", "I could watch the interpreter and"],
+      "text": "I could watch the interpreter and still follow the materials." },
+    { "key": "c3", "speaker": "client", "partials": ["My colleague", "My colleague was nervous"],
+      "text": "My colleague was nervous about presenting, but I wasn't angry this time." },
+    { "key": "t2", "speaker": "therapist", "partials": ["What would you"],
+      "text": "What would you like to happen next?" },
+    { "key": "c4", "speaker": "client", "partials": ["I stopped", "I stopped asking for the slides"],
+      "text": "I stopped asking for the slides early.",
+      "note": "Deliberate simulated misrecognition. The signer meant: I started asking for the slides early.",
+      "suggested_correction": "I started asking for the slides early." },
+    { "key": "c5", "speaker": "client", "partials": ["I want to", "I want to keep attending"],
+      "text": "I want to keep attending the team meetings." }
+  ]
+}
