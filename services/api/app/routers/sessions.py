@@ -1,6 +1,6 @@
 import base64
 import binascii
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
@@ -103,8 +103,9 @@ def _decode_cursor(cursor: str) -> tuple[datetime, str]:
         parsed = datetime.fromisoformat(moment)
         if parsed.tzinfo is None or "\0" in session_id:
             raise ValueError
-        return parsed, session_id
-    except (ValueError, binascii.Error):
+        # The database needs UTC, and the first and last days may not exist there.
+        return parsed.astimezone(UTC), session_id
+    except (ValueError, OverflowError, binascii.Error):
         raise ApiException(422, "invalid_cursor", "That page is not available.") from None
 
 
