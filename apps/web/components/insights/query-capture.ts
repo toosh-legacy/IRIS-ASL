@@ -17,6 +17,7 @@ const POLL_MS = 500;
 export class QueryCapture extends Store<CaptureState> {
   /** Bumped by every begin and cancel. Work that finds a newer number cleans up and says nothing. */
   private run = 0;
+  private abort: AbortController | null = null;
   private active: { id: string; stop: () => Promise<void> } | null = null;
 
   constructor(private clientId: string) {
@@ -28,12 +29,14 @@ export class QueryCapture extends Store<CaptureState> {
 
   cancel = () => {
     this.run++;
+    this.abort?.abort();
     void this.release();
     this.set(IDLE);
   };
 
   begin = async () => {
     const run = ++this.run;
+    this.abort?.abort();
     void this.release();
     this.set({ ...IDLE, step: "starting" });
     try {
@@ -70,7 +73,9 @@ export class QueryCapture extends Store<CaptureState> {
   }
 
   private async runLive(run: number, credentials: LiveCredentials) {
+    const { signal } = (this.abort = new AbortController());
     const live = await startQueryCapture(credentials, {
+      signal,
       onText: (text) => {
         if (run === this.run) this.set({ text });
       },

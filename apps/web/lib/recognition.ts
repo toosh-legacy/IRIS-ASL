@@ -394,6 +394,8 @@ export async function startQueryCapture(
     onError: (message: string) => void;
     /** The provider's address for this call, so the server can hang up if this page can't. */
     onCall?: (callUrl: string) => void;
+    /** Cancel: camera off and call closed at once, however far setup had got. */
+    signal?: AbortSignal;
   },
 ): Promise<{ stop: () => Promise<void>; stream: MediaStream | null }> {
   const inert = { stop: async () => {}, stream: null };
@@ -411,6 +413,10 @@ export async function startQueryCapture(
     );
     return inert;
   }
+  if (handlers.signal?.aborted) {
+    stream.getTracks().forEach((track) => track.stop());
+    return inert;
+  }
 
   const query = new QueryText();
   let settled: (() => void) | null = null;
@@ -418,15 +424,19 @@ export async function startQueryCapture(
   const closing = () => call.close();
   const release = () => {
     clearTimeout(limit);
+    handlers.signal?.removeEventListener("abort", abandon);
     window.removeEventListener("pagehide", closing);
     stream.getTracks().forEach((track) => track.stop());
   };
-  const failed = (error: unknown) => {
-    if (over) return;
+  const abandon = () => {
     over = true;
     call.close();
     release();
     settled?.();
+  };
+  const failed = (error: unknown) => {
+    if (over) return;
+    abandon();
     handlers.onState?.("error");
     handlers.onError(isKnown(error) ? error.message : "The signed search couldn't start. Type your search instead.");
   };
@@ -447,6 +457,7 @@ export async function startQueryCapture(
     failed,
   });
   window.addEventListener("pagehide", closing);
+  handlers.signal?.addEventListener("abort", abandon);
   try {
     // On its own line: `onCall?.(await ...)` skips the call itself when nobody passed onCall.
     const callUrl = await call.open();

@@ -15,6 +15,8 @@ async function provider(who: Person, status = 201) {
   await page.goto("about:blank");
   const calls: string[] = [];
   const offers: string[] = [];
+  /** Offers are answered once this settles, so a test can hold a call in setup. */
+  const gate = { open: Promise.resolve() };
   const server = createServer(async (request, response) => {
     response.setHeader("access-control-allow-origin", "*");
     response.setHeader("access-control-allow-headers", "authorization, content-type");
@@ -28,6 +30,7 @@ async function provider(who: Person, status = 201) {
     if (status !== 201)
       return response.writeHead(status, { "content-type": "application/json" }).end(REFUSED);
     offers.push(body);
+    await gate.open;
     const sdp = await answer(page, body);
     response.writeHead(201, { "content-type": "application/sdp", location: "/calls/call_1" }).end(sdp);
   });
@@ -60,7 +63,7 @@ async function provider(who: Person, status = 201) {
       while (w.channel?.readyState !== "open") await new Promise((done) => setTimeout(done, 50));
       w.channel.send(text);
     }, JSON.stringify(event));
-  return { page, calls, offers, emit };
+  return { page, calls, offers, gate, emit };
 }
 
 const REFUSED = JSON.stringify({ error: { code: "insufficient_credits" } });
@@ -288,4 +291,45 @@ test("a signed search the provider never admits gives up with an error", async (
   await expect(page.getByRole("alert").filter({ hasText: "didn't answer" })).toBeVisible();
   expect(await cameras()).toBe(0);
   await expect.poll(() => stub.calls).toContain("DELETE /calls/call_1");
+});
+
+test("cancelling a signed search during call setup turns the camera off at once", async ({ browser, request }) => {
+  const { page, stub, cameras } = await searcher(browser, request);
+  let answerNow = () => {};
+  stub.gate.open = new Promise<void>((done) => (answerNow = done));
+  const toggle = page.getByRole("button", { name: "Sign a search" });
+  await toggle.click();
+  await page.getByRole("button", { name: "Agree and start" }).click();
+  await expect.poll(() => stub.offers.length).toBe(1);
+  expect(await cameras()).toBe(1);
+  await toggle.click(); // closes the panel
+  await expect.poll(cameras, { timeout: 1_000 }).toBe(0);
+  await expect(page.getByRole("alert").filter({ hasText: /search|service/ })).toHaveCount(0);
+  expect(stub.calls).not.toContain("DELETE /calls/call_1");
+  answerNow();
+  await expect.poll(() => stub.calls).toContain("DELETE /calls/call_1");
+  await expect(page.getByText("Waiting for signing")).toHaveCount(0);
+});
+
+test("a camera granted after a signed search was cancelled is released and never used", async ({ browser, request }) => {
+  const { page, stub, cameras } = await searcher(browser, request);
+  await page.evaluate(() => {
+    const devices = navigator.mediaDevices;
+    const open = devices.getUserMedia;
+    devices.getUserMedia = async (wanted) => {
+      await new Promise((grant) => Object.assign(window, { grant }));
+      const stream = await open(wanted);
+      Object.assign(window, { granted: true });
+      return stream;
+    };
+  });
+  await page.getByRole("button", { name: "Sign a search" }).click();
+  await page.getByRole("button", { name: "Agree and start" }).click();
+  await page.waitForFunction(() => "grant" in window);
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.evaluate(() => (window as unknown as { grant: (go: boolean) => void }).grant(true));
+  await page.waitForFunction(() => "granted" in window);
+  await expect.poll(cameras, { timeout: 1_000 }).toBe(0);
+  await page.waitForTimeout(500);
+  expect(stub.calls).toEqual([]);
 });
