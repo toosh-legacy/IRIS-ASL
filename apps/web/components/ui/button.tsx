@@ -11,7 +11,7 @@ const VARIANTS = {
 const SIZES = { sm: "min-h-9 px-3 text-sm", md: "min-h-11 px-4 text-[0.9375rem]", icon: "size-11" } as const;
 
 export function buttonClass(variant: keyof typeof VARIANTS = "quiet", size: keyof typeof SIZES = "md") {
-  return `inline-flex shrink-0 items-center justify-center gap-2 rounded-control font-medium whitespace-nowrap touch-manipulation select-none transition-[scale,background-color,border-color,opacity] duration-150 ease-out active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100 aria-disabled:opacity-50 ${VARIANTS[variant]} ${SIZES[size]}`;
+  return `inline-flex max-w-full shrink-0 items-center justify-center gap-2 rounded-control py-1.5 text-center font-medium touch-manipulation select-none transition-[scale,background-color,border-color,opacity] duration-150 ease-out active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100 aria-disabled:opacity-50 ${VARIANTS[variant]} ${SIZES[size]}`;
 }
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {

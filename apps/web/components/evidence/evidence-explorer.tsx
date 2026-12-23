@@ -140,7 +140,7 @@ export function EvidenceExplorer({
         ) : (
           <p className="text-[0.9375rem] md:pt-2.5">The same records, in date order.</p>
         )}
-        <div role="group" aria-label="View" className={`flex shrink-0 rounded-control border ${rule}`}>
+        <div role="group" aria-label="View" className={`flex max-w-full shrink-0 flex-wrap rounded-control border ${rule}`}>
           {toggle("graph", "Graph view", GraphIcon)}
           {toggle("list", "List view", ListBullets)}
         </div>

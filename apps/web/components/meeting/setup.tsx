@@ -213,7 +213,7 @@ function SetupForm({ role, name, session }: { role: Role; name: string; session:
             </fieldset>
             <fieldset>
               <legend className="text-lg font-semibold">Caption size</legend>
-              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3 sm:grid-cols-4">
                 {CAPTION_SIZES.map(({ px, label }) => (
                   <Choice
                     key={px}
@@ -335,7 +335,7 @@ function Choice({
         onChange={onChange}
         className="size-4 shrink-0 accent-mint-deep outline-none"
       />
-      {children}
+      <span className="min-w-0">{children}</span>
     </label>
   );
 }

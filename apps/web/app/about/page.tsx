@@ -89,7 +89,7 @@ export default function LandingPage() {
 
       <main id="content">
         <section className={`${wrap} pt-8 pb-20 sm:pt-12 lg:pb-28`}>
-          <div className="grid gap-x-20 gap-y-6 lg:grid-cols-2 lg:items-end">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-x-20 gap-y-6 [overflow-wrap:anywhere] lg:grid-cols-2 lg:items-end">
             <h1 className="max-w-[17ch] text-[2.375rem] leading-[1.08] font-semibold tracking-[-0.025em] sm:text-5xl lg:text-[3.5rem]">
               Captioned video calls for Deaf signers and therapists
             </h1>
@@ -110,7 +110,7 @@ export default function LandingPage() {
         </section>
 
         <section id="sources" aria-labelledby="sources-title" className="bg-paper-2">
-          <div className={`${wrap} grid gap-x-20 gap-y-12 py-20 lg:grid-cols-2 lg:py-28`}>
+          <div className={`${wrap} grid grid-cols-[minmax(0,1fr)] gap-x-20 gap-y-12 py-20 [overflow-wrap:anywhere] lg:grid-cols-2 lg:py-28`}>
             <div>
               <h2 id="sources-title" className={h2}>
                 Every insight opens the words it came from
@@ -157,7 +157,7 @@ export default function LandingPage() {
 
         <section
           aria-labelledby="limits-title"
-          className={`${wrap} grid gap-x-20 gap-y-10 py-20 lg:grid-cols-2 lg:py-28`}
+          className={`${wrap} grid grid-cols-[minmax(0,1fr)] gap-x-20 gap-y-10 py-20 lg:grid-cols-2 lg:py-28`}
         >
           <div>
             <h2 id="limits-title" className={h2}>

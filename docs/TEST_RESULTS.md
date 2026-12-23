@@ -36,11 +36,13 @@ Two separate browser contexts with fake cameras, one per role:
 - The portal: two tabs enter by one door each and meet in the same call; a record reaches the patient
   only while it is published; a planned meeting appears for the patient, who checks in and joins;
   leaving ends captions at once; earlier sessions stay hidden until the signer allows them.
+- The same suites pass on GitHub on Windows and Linux. One earlier Linux run lost its embedded database in
+  the middle of the API tests; the cause is not known, and CI now keeps the database log.
 - The demo script in DEMO.md is followed step by step by a test, so it cannot drift from the app.
 - Two tabs of one person: the newest holds the call and the older one can take it back.
 - A therapist adds a patient, whose link works once and whose code appears in no address.
 - axe found no WCAG 2.2 A/AA violation on any page at desktop or 390 px width, and no page scrolls
-  sideways at 390 px. Automated checks find only part of accessibility problems.
+  sideways at 390 px, also with text at twice the size. Automated checks find only part of accessibility problems.
 
 ## Attack and reliability runs
 

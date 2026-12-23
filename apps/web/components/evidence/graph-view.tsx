@@ -63,7 +63,7 @@ function GraphBody({ clientId }: { clientId: string }) {
     setTo("");
   };
 
-  const label = "grid min-w-0 gap-1 text-[0.9375rem] font-medium";
+  const label = "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 text-[0.9375rem] font-medium";
   return (
     <div className="space-y-16">
       <div>

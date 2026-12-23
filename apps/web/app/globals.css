@@ -50,6 +50,8 @@
     touch-action: manipulation;
   }
   body {
+  /* A word wider than the screen breaks instead of pushing the page sideways. */
+  overflow-wrap: break-word;
     background: var(--color-paper);
     color: var(--color-ink);
   }

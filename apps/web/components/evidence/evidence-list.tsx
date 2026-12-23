@@ -57,13 +57,13 @@ export function EvidenceList({
                     <div className="space-y-3 text-[0.9375rem]">
                       <dl className="space-y-1.5">
                         {line.topic ? (
-                          <div className="grid grid-cols-[8.5rem_1fr] gap-2">
+                          <div className="grid grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)] [overflow-wrap:anywhere] gap-2">
                             <dt className={soft}>Topic</dt>
                             <dd>{line.topic}</dd>
                           </div>
                         ) : null}
                         {line.items.map((item) => (
-                          <div key={item.id} className="grid grid-cols-[8.5rem_1fr] gap-2">
+                          <div key={item.id} className="grid grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)] [overflow-wrap:anywhere] gap-2">
                             <dt className={soft}>{KIND_LABEL[item.kind]}</dt>
                             <dd>
                               {item.value} <span className={soft}>({timeLabel(item.time_context)})</span>

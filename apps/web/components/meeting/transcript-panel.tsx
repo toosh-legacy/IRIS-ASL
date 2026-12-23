@@ -123,7 +123,7 @@ export function TranscriptPanel({
       {!following && editing === null && (
         <Button
           variant="primary"
-          className="absolute bottom-3 left-1/2 -translate-x-1/2 shadow-[0_6px_16px_-4px_rgb(0_0_0/0.5)]"
+          className="absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap shadow-[0_6px_16px_-4px_rgb(0_0_0/0.5)]"
           onClick={() => setFollowing(true)}
         >
           <ArrowDownIcon aria-hidden size={18} />

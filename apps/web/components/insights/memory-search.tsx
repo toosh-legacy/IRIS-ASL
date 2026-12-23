@@ -66,7 +66,7 @@ export function MemorySearch({ clientId, own }: { clientId: string; own: boolean
             className={inputClass}
           />
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <Button type="submit" variant="solid" disabled={!query.trim() || search.state === "busy"} className="flex-1">
             <MagnifyingGlass aria-hidden size={18} />
             {search.state === "busy" ? "Searching" : "Search"}

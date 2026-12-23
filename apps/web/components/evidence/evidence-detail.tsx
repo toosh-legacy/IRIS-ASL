@@ -62,13 +62,13 @@ export function EvidenceDetail({ evidence, dark = false }: { evidence: Evidence;
       {evidence.topic || evidence.items.length ? (
         <dl className={`divide-y border-y text-[0.9375rem] ${line} ${dark ? "divide-line" : "divide-paper-line"}`}>
           {evidence.topic ? (
-            <div className="grid grid-cols-[8.5rem_1fr] gap-3 py-3">
+            <div className="grid grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)] [overflow-wrap:anywhere] gap-3 py-3">
               <dt className={soft}>Topic</dt>
               <dd>{evidence.topic}</dd>
             </div>
           ) : null}
           {evidence.items.map((item) => (
-            <div key={item.id} className="grid grid-cols-[8.5rem_1fr] gap-3 py-3">
+            <div key={item.id} className="grid grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)] [overflow-wrap:anywhere] gap-3 py-3">
               <dt className={soft}>{KIND_LABEL[item.kind]}</dt>
               <dd className="min-w-0 [overflow-wrap:anywhere]">
                 {item.value}

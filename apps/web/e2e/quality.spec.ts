@@ -21,6 +21,9 @@ for (const role of ["therapist", "client"] as const)
         await page.setViewportSize(PHONE);
         await noOverflow(page);
         await axe(page);
+        // Text at twice the size, as someone with low vision sets it.
+        await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+        await noOverflow(page);
       });
   });
 
