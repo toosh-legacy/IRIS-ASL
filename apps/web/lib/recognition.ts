@@ -22,6 +22,7 @@ const MESSAGES: Record<string, string> = {
   no_camera: "Turn on your camera first. Captions are made from your signing.",
   no_microphone: "Turn on your microphone first. Captions are made from your speech.",
   connection_lost: "The connection to the caption service dropped.",
+  no_answer: "The caption service didn't answer. Try again, or type your search.",
 };
 /** Trying again soon will not change these. */
 const PERMANENT = new Set([
@@ -42,6 +43,8 @@ const PERMANENT = new Set([
   "no_microphone",
 ]);
 const MAX_RETRIES = 2;
+/** A signed search gives up if the provider has not let it in by then. */
+const ADMIT_LIMIT_MS = 30_000;
 const retryDelay = (attempt: number) => 1_000 * 3 ** attempt;
 
 export class RecognitionError extends Error {
@@ -414,6 +417,7 @@ export async function startQueryCapture(
   let over = false;
   const closing = () => call.close();
   const release = () => {
+    clearTimeout(limit);
     window.removeEventListener("pagehide", closing);
     stream.getTracks().forEach((track) => track.stop());
   };
@@ -426,9 +430,15 @@ export async function startQueryCapture(
     handlers.onState?.("error");
     handlers.onError(isKnown(error) ? error.message : "The signed search couldn't start. Type your search instead.");
   };
+  let refusal = "no_answer";
+  const limit = setTimeout(() => failed(new RecognitionError(refusal)), ADMIT_LIMIT_MS);
   const call = new ProviderCall(credentials, stream.getTracks()[0], {
     event: (event) => {
-      if (event.type === "session.admitted") handlers.onState?.("active");
+      if (event.type === "session.waiting") refusal = "waiting_timeout";
+      if (event.type === "session.admitted") {
+        clearTimeout(limit);
+        handlers.onState?.("active");
+      }
       const update = query.apply(event);
       if (!update) return;
       handlers.onText(update.text, update.settled);
@@ -438,7 +448,9 @@ export async function startQueryCapture(
   });
   window.addEventListener("pagehide", closing);
   try {
-    handlers.onCall?.(await call.open());
+    // On its own line: `onCall?.(await ...)` skips the call itself when nobody passed onCall.
+    const callUrl = await call.open();
+    handlers.onCall?.(callUrl);
   } catch (error) {
     failed(error);
     return inert;

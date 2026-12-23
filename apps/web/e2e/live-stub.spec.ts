@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Browser, type Page } from "@playwright/test";
 import { API, join, launch, meeting, person, type Person } from "./helpers";
 
 /**
@@ -48,6 +48,9 @@ async function provider(who: Person, status = 201) {
         return Response.json({ mode: "live", stream_id: "str_stub", credentials: live });
       }
       if (String(input).endsWith("/recognition/call")) return new Response(null, { status: 204 });
+      if (String(input).endsWith("/memory/query-captures"))
+        return Response.json({ capture_id: "cap_stub", mode: "live", credentials: live });
+      if (String(input).endsWith("/query-captures/cap_stub")) return new Response(null, { status: 204 });
       return real(input, init);
     };
   }, credentials);
@@ -204,4 +207,85 @@ test("the signer's video stops by itself after 20 s without our server", async (
   await client.page.clock.runFor(11_000);
   await expect.poll(() => stub.calls).toContain("DELETE /calls/call_1");
   await expectNoMoreVideo(stub.page);
+});
+
+/** A signer on their own page, ready to sign a search. `cameras` counts camera tracks still running. */
+async function searcher(browser: Browser, request: APIRequestContext) {
+  const demo = await launch(request);
+  const client = await person(browser, demo, "client");
+  const { page } = client;
+  await page.clock.install();
+  await page.goto("/history");
+  await expect(page.getByRole("button", { name: "Sign a search" })).toBeVisible();
+  const stub = await provider(client);
+  await page.evaluate(() => {
+    const devices = navigator.mediaDevices;
+    const open = devices.getUserMedia.bind(devices);
+    const tracks: MediaStreamTrack[] = [];
+    Object.assign(window, { tracks });
+    devices.getUserMedia = async (wanted) => {
+      const stream = await open(wanted);
+      tracks.push(...stream.getTracks());
+      return stream;
+    };
+  });
+  const cameras = () =>
+    page.evaluate(() => {
+      const { tracks } = window as unknown as { tracks: MediaStreamTrack[] };
+      return tracks.filter((track) => track.readyState === "live").length;
+    });
+  const searches: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith("/memory/search")) searches.push(r.postData() ?? "");
+  });
+  const begin = async () => {
+    await page.getByRole("button", { name: "Sign a search" }).click();
+    expect(await cameras()).toBe(0);
+    await page.getByRole("button", { name: "Agree and start" }).click();
+    await expect(page.getByText("Waiting for signing")).toBeVisible();
+    expect(await cameras()).toBe(1);
+  };
+  return { page, stub, cameras, searches, begin };
+}
+const opened = (calls: string[]) => calls.filter((c) => c.startsWith("POST"));
+
+test("a signed search shows the words, searches only when told to, and hangs up", async ({ browser, request }) => {
+  const { page, stub, cameras, searches, begin } = await searcher(browser, request);
+  await begin();
+  await stub.emit({ type: "session.admitted" });
+  await stub.emit({ type: "slr.transcript.delta", item_id: "i1", text: "team", segments: [] });
+  await stub.emit({ type: "slr.transcript.done", item_id: "i1", text: "team meeting", segments: [] });
+  await expect(page.getByRole("status").getByText("team meeting")).toBeVisible();
+  await page.getByRole("button", { name: "Finish signing" }).click();
+  await expect(page.getByLabel("Your question")).toHaveValue("team meeting");
+  expect(await cameras()).toBe(0);
+  await expect.poll(() => stub.calls).toContain("DELETE /calls/call_1");
+  await expectNoMoreVideo(stub.page);
+  expect(opened(stub.calls)).toHaveLength(1);
+  expect(searches).toEqual([]);
+  await page.getByRole("button", { name: "Use this question" }).click();
+  await expect.poll(() => searches.length).toBe(1);
+  expect(searches[0]).toContain("team meeting");
+});
+
+test("cancelling a signed search releases the camera, hangs up and searches nothing", async ({ browser, request }) => {
+  const { page, stub, cameras, searches, begin } = await searcher(browser, request);
+  await begin();
+  await stub.emit({ type: "session.admitted" });
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect.poll(cameras).toBe(0);
+  await expect.poll(() => stub.calls).toContain("DELETE /calls/call_1");
+  await expectNoMoreVideo(stub.page);
+  expect(opened(stub.calls)).toHaveLength(1);
+  expect(searches).toEqual([]);
+});
+
+test("a signed search the provider never admits gives up with an error", async ({ browser, request }) => {
+  const { page, stub, cameras, begin } = await searcher(browser, request);
+  await begin();
+  await expect.poll(() => received(stub.page)).toBeGreaterThan(0);
+  await page.clock.runFor(31_000);
+  await expect(page.getByRole("alert").filter({ hasText: "didn't answer" })).toBeVisible();
+  expect(await cameras()).toBe(0);
+  await expect.poll(() => stub.calls).toContain("DELETE /calls/call_1");
 });
