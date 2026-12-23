@@ -1,0 +1,290 @@
+import asyncio
+
+import pytest
+
+from app import live as live_module
+from app import providers
+from app.config import get_settings
+from app.live import registry
+from app.providers import ProviderError, ProviderUpdate
+
+PROCESSING = {"transcript.updated", "context.updated", "retrieval.updated"}
+PRIVATE = {"context.updated", "retrieval.updated", "graph.updated"}
+FELT = "I felt excluded during the team meeting."
+
+
+def start(actor):
+    return actor.post(f"/sessions/{actor.session_id}/recognition/start")
+
+
+def stop(actor):
+    return actor.post(f"/sessions/{actor.session_id}/recognition/stop")
+
+
+def code(response) -> str:
+    return response.json()["error"]["code"]
+
+
+async def begin(demo, *roles: str) -> None:
+    for role in roles or ("client",):
+        actor = getattr(demo, role)
+        await actor.consent(live_processing=True)
+        response = await start(actor)
+        assert response.status_code == 200, response.text
+
+
+async def test_start_needs_own_consent(demo, provider) -> None:
+    assert (r := await start(demo.client)).status_code == 403 and code(r) == "consent_required"
+    await demo.therapist.consent(live_processing=True)
+    assert (await start(demo.client)).status_code == 403
+    await demo.client.consent(live_processing=True)
+    assert (await start(demo.client)).json()["credentials"] is None
+    assert (r := await start(demo.client)).status_code == 409 and code(r) == "already_active"
+    assert len(provider.emits) == 1
+
+
+async def test_hold_is_sticky(demo, provider) -> None:
+    await begin(demo, "client", "therapist")
+    state = (await stop(demo.client)).json()
+    assert state["processing_hold"] == {"user_id": demo.client.user["id"], "role": "client"}
+    assert {s["state"] for s in state["streams"].values()} == {"paused"}
+    assert len(provider.stopped) == 2
+    assert (await stop(demo.client)).json() == state
+    assert (r := await start(demo.therapist)).status_code == 409 and code(r) == "held_by_other"
+    assert (await start(demo.client)).status_code == 200
+    assert (await start(demo.therapist)).status_code == 200
+
+
+async def test_two_holds_need_both_people_and_never_deadlock(demo, provider) -> None:
+    await begin(demo, "client", "therapist")
+    await stop(demo.client)
+    await stop(demo.therapist)
+    assert (await start(demo.client)).status_code == 409
+    assert demo.live.view().processing_hold.role == "therapist"
+    assert (await start(demo.therapist)).status_code == 200
+    assert (await start(demo.client)).status_code == 200
+
+
+async def test_captions_flow_and_insights_stay_private(demo, provider) -> None:
+    therapist, client = await demo.therapist.connect(), await demo.client.connect()
+    await begin(demo)
+    await provider.say("client", "I felt", key="a", final=False)
+    await provider.say("client", FELT, key="a")
+    first = await client.until("transcript.updated")
+    settled = await client.until("transcript.updated")
+    assert first["transcript"]["state"] == "provisional"
+    assert settled["transcript"]["state"] == "settled"
+    assert first["transcript"]["utterance_id"] == settled["transcript"]["utterance_id"]
+    assert settled["transcript"]["revision"] > first["transcript"]["revision"]
+
+    ready = await therapist.until("context.updated", status="ready")
+    assert ready["context"]["source_revision"] == settled["transcript"]["revision"]
+    assert any(i["kind"] == "reported_feeling" for i in ready["context"]["items"])
+    retrieval = (await therapist.until("retrieval.updated"))["retrieval"]
+    assert retrieval["for_utterance_id"] == settled["transcript"]["utterance_id"]
+    assert any("excluded" in r["quote"] for r in retrieval["results"])
+
+    await client.drain()
+    assert not PRIVATE & {e["type"] for e in client.events}
+    again = await demo.client.connect()
+    assert again.events[0]["therapist"] is None and again.events[0]["transcripts"]
+    seen = (await demo.therapist.connect()).events[0]["therapist"]
+    assert seen["contexts"] and seen["retrieval"]["results"]
+
+
+async def test_therapist_lines_get_no_context(demo, provider) -> None:
+    therapist = await demo.therapist.connect()
+    await begin(demo, "client", "therapist")
+    await provider.say("therapist", "I felt worried about the meeting.")
+    assert "context.updated" not in {e["type"] for e in await therapist.drain()}
+
+
+async def test_nothing_is_emitted_after_stop(demo, provider, monkeypatch) -> None:
+    slow = asyncio.Event()
+
+    async def slow_extract(*_, **__):
+        await slow.wait()
+
+    monkeypatch.setattr(live_module, "extract", slow_extract)
+    therapist = await demo.therapist.connect()
+    await begin(demo)
+    await provider.say("client", FELT)
+    await provider.say("client", "Half a thou", final=False)
+    await therapist.until("context.updated", status="loading")
+    stream = provider.latest["client"]
+    response = await stop(demo.client)
+    assert response.status_code == 200
+    await therapist.until("session.state")
+    slow.set()
+    await provider.say("client", "Too late to appear.", stream=stream)
+    late = {e["type"] for e in await therapist.drain()}
+    assert not PROCESSING & late
+    texts = [t.text for t in demo.live.transcripts.values()]
+    assert texts == [FELT] and not demo.live.jobs and not demo.live.contexts
+
+
+async def test_stop_overtakes_a_starting_provider(demo, provider) -> None:
+    provider.gate = asyncio.Event()
+    await demo.client.consent(live_processing=True)
+    pending = asyncio.create_task(start(demo.client))
+    while not provider.emits:
+        await asyncio.sleep(0)
+    assert (await stop(demo.therapist)).status_code == 200
+    provider.gate.set()
+    response = await pending
+    assert response.status_code == 409 and code(response) == "stopped"
+    assert provider.stopped == [provider.latest["client"]]
+    assert demo.live.statuses["client"].state == "paused"
+
+
+@pytest.mark.parametrize("revoker", ["client", "therapist"])
+async def test_revoking_live_processing_stops_everything(demo, provider, revoker) -> None:
+    await begin(demo, "client", "therapist")
+    await getattr(demo, revoker).consent(live_processing=False)
+    view = demo.live.view()
+    assert view.processing_hold.role == revoker and len(provider.stopped) == 2
+    assert {s.state for s in view.streams.values()} == {"paused"}
+    other = demo.therapist if revoker == "client" else demo.client
+    assert code(await start(other)) == "held_by_other"
+
+
+async def test_provider_failure_is_visible_and_safe(demo, provider) -> None:
+    client = await demo.client.connect()
+    await demo.client.consent(live_processing=True)
+    provider.error = ProviderError("provider_unavailable", "Captions are unavailable.")
+    response = await start(demo.client)
+    assert response.status_code == 503 and code(response) == "provider_unavailable"
+    provider.error = RuntimeError("SECRET-MARKER")
+    response = await start(demo.client)
+    assert response.status_code == 503 and "SECRET" not in response.text
+    provider.error = None
+    assert (await start(demo.client)).status_code == 200
+    emit = provider.emits[provider.latest["client"]]
+    await emit(ProviderUpdate(state="error", code="rate_limited", message="Busy."))
+    while (event := await client.until("provider.status"))["status"]["code"] != "rate_limited":
+        pass
+    assert event["status"]["state"] == "error" and demo.live.streams == {}
+
+
+async def test_call_url_is_checked_and_accepted_late(demo, provider) -> None:
+    await begin(demo)
+    path = f"/sessions/{demo.session_id}/recognition/call"
+    body = {"stream_id": provider.latest["client"], "call_url": "https://provider.test/calls/1"}
+    evil = {**body, "call_url": "https://evil.test/"}
+    assert (await demo.client.post(path, evil)).status_code == 422
+    assert (await demo.client.post(path, body)).status_code == 204
+    assert (await demo.therapist.post(path, body)).status_code == 409
+    await stop(demo.client)
+    assert (await demo.client.post(path, body)).status_code == 204
+    assert len(provider.calls) == 2
+
+
+async def test_end_is_final(demo, provider) -> None:
+    await begin(demo)
+    ended = await demo.therapist.post(f"/sessions/{demo.session_id}/end")
+    assert ended.json()["state"] == "ended" and len(provider.stopped) == 1
+    assert code(await start(demo.client)) == "session_ended"
+
+
+async def test_relayed_provider_events_only_from_the_stream_owner(
+    demo, provider, monkeypatch
+) -> None:
+    calls = []
+
+    def parse(role, stream_id, event):
+        calls.append((role, stream_id, event))
+        return ProviderUpdate(activity="signing")
+
+    monkeypatch.setattr(providers, "parse_browser_event", parse)
+    client, therapist = await demo.client.connect(), await demo.therapist.connect()
+    await begin(demo)
+    first = provider.latest["client"]
+    frame = {"type": "provider.event", "stream_id": first, "event": {"n": 1}}
+
+    async def send(socket, data) -> None:
+        await socket.send(data)
+        await socket.send({"type": "ping"})
+        await socket.until("pong")
+
+    await send(client, frame)
+    assert calls == []  # fixture sessions never accept relayed recognition
+    demo.live.mode = "live"
+    assert code(await start(demo.therapist)) == "mode_mismatch"
+    monkeypatch.setattr(get_settings(), "app_mode", "live")
+    await send(therapist, frame)
+    await send(client, {**frame, "stream_id": "someone-else"})
+    assert calls == []
+    await send(client, frame)
+    assert calls == [("client", first, {"n": 1})]
+    await send(therapist, {"type": "provider.failed", "stream_id": first, "code": "x"})
+    assert "client" in demo.live.streams
+    await stop(demo.client)
+    await start(demo.client)
+    await send(client, frame)
+    assert len(calls) == 1
+    failed = {"type": "provider.failed", "stream_id": provider.latest["client"], "code": "ice"}
+    await send(client, failed)
+    assert demo.live.statuses["client"].state == "error" and demo.live.streams == {}
+    await start(demo.client)
+    left = {**failed, "stream_id": provider.latest["client"], "code": "disconnected"}
+    await send(client, left)
+    status = demo.live.statuses["client"]
+    assert status.state == "paused" and "connection was lost" in status.message
+    assert not demo.live.holds
+
+
+async def test_newer_revision_cancels_the_older_job(demo, provider, monkeypatch) -> None:
+    real, gate, started = live_module.extract, asyncio.Event(), []
+
+    async def gated(text, *args, **kwargs):
+        started.append(text)
+        if len(started) == 1:
+            await gate.wait()
+        return await real(text, *args, **kwargs)
+
+    monkeypatch.setattr(live_module, "extract", gated)
+    therapist = await demo.therapist.connect()
+    await begin(demo)
+    await provider.say("client", "I felt excluded.")
+    while not started:
+        await asyncio.sleep(0.005)
+    line = demo.live.ordered_transcripts()[0].model_dump()
+    fixed = (await demo.client.act(line, "correct", "I felt included.")).json()
+    gate.set()
+    await therapist.until("retrieval.updated")
+    await therapist.drain()
+    ready = [e["context"] for e in therapist.events if e.get("status") == "ready"]
+    assert {c["source_revision"] for c in ready} == {fixed["revision"]}
+
+
+async def test_failed_extraction_is_reported_not_invented(demo, provider, monkeypatch) -> None:
+    async def broken(*_, **__):
+        raise RuntimeError("no")
+
+    monkeypatch.setattr(live_module, "extract", broken)
+    therapist = await demo.therapist.connect()
+    await begin(demo)
+    await provider.say("client", FELT)
+    await therapist.until("context.updated", status="error")
+    assert demo.live.contexts == {}
+
+
+async def test_real_fixture_runs_end_to_end(demo) -> None:
+    await demo.therapist.connect()
+    await demo.client.consent(live_processing=True, transcript_persistence=True)
+    await demo.therapist.consent(live_processing=True)
+    await start(demo.client)
+    await start(demo.therapist)
+    async with asyncio.timeout(20):
+        while demo.live.streams or demo.live.jobs:
+            await asyncio.sleep(0.02)
+    lines = demo.live.ordered_transcripts()
+    assert len(lines) == 7 and all(t.state == "settled" for t in lines)
+    wrong = next(t for t in lines if "I stopped asking" in t.text)
+    fixed = await demo.client.act(
+        wrong.model_dump(), "correct", "I started asking for the slides early."
+    )
+    assert fixed.json()["persisted"]
+    graph = (await demo.therapist.get(f"/sessions/{demo.session_id}/graph")).json()
+    assert graph["evidence"][wrong.utterance_id]["text"].startswith("I started")
+    assert registry.get(demo.session_id) is demo.live

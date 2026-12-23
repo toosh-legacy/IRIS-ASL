@@ -1,0 +1,767 @@
+"""Live session state: unapproved captions, streams, holds, sockets and derivation jobs.
+
+This lives in the memory of ONE API process on purpose (unapproved captions must not be stored),
+so run a single uvicorn worker. Scaling out would need sticky routing by session id.
+A restart ends all recognition and forgets holds and unconfirmed captions.
+"""
+
+import asyncio
+import contextlib
+import json
+import time
+from collections.abc import Coroutine, Iterable
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from typing import Any
+
+from starlette.websockets import WebSocket
+
+from app import providers
+from app.config import get_settings
+from app.db import pool
+from app.errors import ApiException, log_exception, not_found
+from app.models.contracts import (
+    SCOPES,
+    ClientRef,
+    ConsentState,
+    ContextEvent,
+    ContextItem,
+    GraphEvent,
+    Mode,
+    Participant,
+    ProcessingHold,
+    ProcessingState,
+    Provider,
+    ProviderStatus,
+    ProviderStatusEvent,
+    RecognitionStart,
+    Retrieval,
+    RetrievalEvent,
+    Role,
+    ServerEvent,
+    SessionState,
+    SessionStateEvent,
+    SnapshotEvent,
+    TherapistSnapshot,
+    Transcript,
+    TranscriptEvent,
+    TranscriptRemovedEvent,
+    UtteranceContext,
+)
+from app.pipeline.extract import extract
+from app.pipeline.reducer import StreamReducer
+from app.pipeline.retrieve import retrieve
+from app.security import AuthUser, new_id
+
+THERAPIST_ONLY = {"context.updated", "retrieval.updated", "graph.updated"}
+DEBOUNCE_S = 0.35
+EXTRACT_TIMEOUT_S = 12.0
+HANGUP_TIMEOUT_S = 5.0
+OWNER_GRACE_S = 20.0
+LATE_CALL_S = 120.0
+ENDED_TTL_S = 30 * 60
+MAX_SOCKETS_PER_USER = 5
+
+STATUS_MESSAGES = {
+    "disconnected": "Captions stopped because the speaker's connection was lost.",
+    "provider_failed": "Captions stopped because of a provider problem. You can start them again.",
+}
+
+
+class Connection:
+    """One authenticated socket. A single pump task writes, so event order is preserved."""
+
+    def __init__(self, ws: WebSocket, user: AuthUser):
+        self.ws, self.user = ws, user
+        self.queue: asyncio.Queue[str] = asyncio.Queue(maxsize=1000)
+        self.close_code: int | None = None
+        self.closed = asyncio.Event()
+
+    def send(self, text: str) -> None:
+        try:
+            self.queue.put_nowait(text)
+        except asyncio.QueueFull:
+            self.close(1013)
+
+    def close(self, code: int) -> None:
+        if self.close_code is None:
+            self.close_code = code
+        self.closed.set()
+
+    async def pump(self) -> None:
+        while True:
+            text = await self.queue.get()
+            try:
+                await self.ws.send_text(text)
+            finally:
+                self.queue.task_done()
+
+
+@dataclass
+class Stream:
+    id: str
+    role: Role
+    owner_id: str
+    reducer: StreamReducer
+    handle: providers.StreamHandle | None = None
+    closed_at: float | None = None
+    hangup: asyncio.Task[None] | None = None
+
+
+@dataclass
+class Job:
+    order: int
+    task: asyncio.Task[None]
+
+
+@dataclass
+class LiveSession:
+    id: str
+    org_id: str
+    client: ClientRef
+    client_user_id: str | None
+    label: str
+    mode: Mode
+    state: str
+    started_at: datetime
+    members: dict[str, Participant]
+    consents: dict[str, ConsentState]
+    transcripts: dict[str, Transcript] = field(default_factory=dict)
+    contexts: dict[str, UtteranceContext] = field(default_factory=dict)
+    retrieval: Retrieval | None = None
+    # Holds stack: if both people stop, each has to lift their own.
+    holds: dict[str, Role] = field(default_factory=dict)
+    connections: list[Connection] = field(default_factory=list)
+    streams: dict[Role, Stream] = field(default_factory=dict)
+    closed_streams: dict[str, Stream] = field(default_factory=dict)
+    statuses: dict[Role, ProviderStatus] = field(default_factory=dict)
+    # Lines a person confirmed, corrected, retracted or deleted. Provider updates never touch them.
+    sealed: set[str] = field(default_factory=set)
+    jobs: dict[str, Job] = field(default_factory=dict)
+    sequence: int = 0
+    job_order: int = 0
+    shown_order: int = 0
+    expires_at: float | None = None
+    # Serialises commands that write to the database. Stop never waits for it.
+    lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+
+    def __post_init__(self) -> None:
+        for role in ("client", "therapist"):
+            self.statuses[role] = ProviderStatus(stream=role, provider=self._provider(role))
+
+    def _provider(self, role: Role) -> Provider:
+        if self.mode == "fixture":
+            return "fixture"
+        return "iris5" if role == "client" else "asr1"
+
+    # --- views ---
+
+    @property
+    def processing_allowed(self) -> bool:
+        consent = self.consents.get(self.client_user_id or "")
+        granted = consent is not None and consent.scopes["live_processing"]
+        return self.state == "open" and not self.holds and granted
+
+    def member_id(self, role: Role) -> str | None:
+        return next((m.user_id for m in self.members.values() if m.role == role), None)
+
+    def view(self) -> SessionState:
+        online = {c.user.id for c in self.connections}
+        hold = next(iter(self.holds.items()), None)
+        return SessionState(
+            id=self.id,
+            label=self.label,
+            mode=self.mode,
+            state="open" if self.state == "open" else "ended",
+            started_at=self.started_at,
+            client=self.client,
+            participants=[
+                m.model_copy(update={"online": m.user_id in online}) for m in self.members.values()
+            ],
+            consents=list(self.consents.values()),
+            streams=dict(self.statuses),
+            processing_hold=ProcessingHold(user_id=hold[0], role=hold[1]) if hold else None,
+        )
+
+    def ordered_transcripts(self) -> list[Transcript]:
+        return sorted(self.transcripts.values(), key=lambda t: (t.t_start_ms, t.utterance_id))
+
+    # --- sockets ---
+
+    def broadcast(
+        self,
+        event: ServerEvent,
+        roles: Iterable[Role] | None = None,
+        only: Connection | None = None,
+    ) -> None:
+        self.sequence += 1
+        if event.type in THERAPIST_ONLY:
+            roles = ("therapist",)
+        targets = [
+            c
+            for c in ([only] if only else self.connections)
+            if roles is None or c.user.role in roles
+        ]
+        if targets:
+            text = json.dumps(
+                {
+                    "schema_version": 1,
+                    "session_id": self.id,
+                    "sequence": self.sequence,
+                    **event.model_dump(mode="json", by_alias=True),
+                }
+            )
+            for connection in targets:
+                connection.send(text)
+
+    def broadcast_state(self) -> None:
+        self.broadcast(SessionStateEvent(session=self.view()))
+
+    def connect(self, connection: Connection) -> None:
+        mine = [c for c in self.connections if c.user.id == connection.user.id]
+        for old in mine[: max(0, len(mine) - MAX_SOCKETS_PER_USER + 1)]:
+            self.connections.remove(old)
+            old.close(1008)
+        self.connections.append(connection)
+        therapist = None
+        if connection.user.role == "therapist":
+            therapist = TherapistSnapshot(
+                contexts=list(self.contexts.values()), retrieval=self.retrieval
+            )
+        snapshot = SnapshotEvent(
+            session=self.view(), transcripts=self.ordered_transcripts(), therapist=therapist
+        )
+        self.broadcast(snapshot, only=connection)
+        if not mine:
+            self.broadcast_state()
+
+    def disconnect(self, connection: Connection) -> None:
+        if connection in self.connections:
+            self.connections.remove(connection)
+        user = connection.user
+        if any(c.user.id == user.id for c in self.connections):
+            return
+        self.broadcast_state()
+        stream = self.streams.get(user.role)
+        if stream and stream.owner_id == user.id:
+            spawn(self._end_orphan(stream))
+
+    async def _end_orphan(self, stream: Stream) -> None:
+        await asyncio.sleep(OWNER_GRACE_S)
+        if not any(c.user.id == stream.owner_id for c in self.connections):
+            self._close_stream(stream, "paused", "disconnected")
+
+    async def flush(self) -> None:
+        """Let queued events reach the sockets, so nothing older trails a command's response."""
+        waits = [c.queue.join() for c in self.connections]
+        if waits:
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(asyncio.gather(*waits), 1.0)
+
+    # --- recognition ---
+
+    async def start(self, user: AuthUser) -> RecognitionStart:
+        if self.state != "open":
+            raise ApiException(409, "session_ended", "This session has ended.")
+        if self.mode != get_settings().app_mode:
+            # Otherwise simulated and real captions could mix under the wrong label.
+            raise ApiException(
+                409, "mode_mismatch", "This session was created in another mode. Start a new one."
+            )
+        if not self.consents[user.id].scopes["live_processing"]:
+            raise ApiException(403, "consent_required", "Allow live processing first.")
+        # Lift the caller's own hold even if another remains, or two holds could never be resolved.
+        if self.holds.pop(user.id, None):
+            self.broadcast_state()
+        if any(holder != user.id for holder in self.holds):
+            raise ApiException(
+                409, "held_by_other", "Processing was stopped by the other participant."
+            )
+        if user.role in self.streams:
+            raise ApiException(409, "already_active", "Captions are already running.")
+        stream_id = new_id("str")
+        offset_ms = max(0, int((datetime.now(UTC) - self.started_at).total_seconds() * 1000))
+        name = self.members[user.id].display_name
+        provider = self._provider(user.role)
+        reducer = StreamReducer(self.id, stream_id, user.role, name, provider, offset_ms)
+        stream = Stream(stream_id, user.role, user.id, reducer)
+        self.streams[user.role] = stream
+        self._set_status(user.role, "starting")
+
+        async def emit(update: providers.ProviderUpdate) -> None:
+            self.apply_update(stream, update)
+
+        try:
+            handle, credentials = await providers.start_stream(
+                user.role, stream_id, emit, session_id=self.id
+            )
+        except providers.ProviderError as exc:
+            self._close_stream(stream, "error", exc.code, exc.message)
+            raise ApiException(503, exc.code, exc.message) from None
+        except BaseException as exc:
+            self._close_stream(stream, "error", "provider_unavailable")
+            if not isinstance(exc, Exception):
+                raise
+            log_exception("provider start", exc)
+            raise ApiException(
+                503, "provider_unavailable", "Captions are unavailable right now."
+            ) from None
+        stream.handle = handle
+        if stream.closed_at is not None:
+            await self._hang_up(stream)
+            raise ApiException(409, "stopped", "Processing was stopped before it began.")
+        if credentials is None and self.statuses[user.role].state == "starting":
+            self._set_status(user.role, "active")
+        return RecognitionStart(mode=self.mode, stream_id=stream_id, credentials=credentials)
+
+    def owned_stream(self, user: AuthUser, stream_id: str) -> Stream | None:
+        """The caller's running stream, or None if the id is stale or someone else's."""
+        stream = self.streams.get(user.role)
+        if stream and stream.id == stream_id and stream.owner_id == user.id:
+            return stream
+        return None
+
+    def set_call(self, user: AuthUser, stream_id: str, call_url: str) -> None:
+        # A stop can overtake the browser's call setup; the closed handle then hangs up at once.
+        stream = self.owned_stream(user, stream_id) or self.closed_streams.get(stream_id)
+        if stream is None or stream.owner_id != user.id or stream.handle is None:
+            raise ApiException(409, "stream_inactive", "That caption stream is not running.")
+        set_call = getattr(stream.handle, "set_call", None)
+        if set_call is None:
+            return
+        try:
+            set_call(call_url)
+        except ValueError:
+            raise ApiException(422, "invalid_call_url", "The call address is not valid.") from None
+
+    def fail_stream(self, stream: Stream, code: str) -> None:
+        if code == "disconnected":  # the owner left the page
+            self._close_stream(stream, "paused", code)
+        else:
+            self._close_stream(stream, "error", code, STATUS_MESSAGES["provider_failed"])
+
+    def apply_update(self, stream: Stream, update: providers.ProviderUpdate) -> None:
+        if self.streams.get(stream.role) is not stream:
+            return
+        if update.phrases is not None:
+            for transcript in stream.reducer.apply(update.phrases):
+                self._merge(transcript)
+        if update.state in ("idle", "error"):
+            self._close_stream(stream, update.state, update.code, update.message)
+            return
+        current = self.statuses[stream.role]
+        state = update.state or ("active" if update.phrases else current.state)
+        activity = update.activity or current.activity
+        self._set_status(stream.role, state, update.code, update.message, activity)
+
+    def _set_status(
+        self,
+        role: Role,
+        state: ProcessingState,
+        code: str | None = None,
+        message: str | None = None,
+        activity: Any = None,
+    ) -> None:
+        status = self.statuses[role].model_copy(
+            update={
+                "state": state,
+                "code": code,
+                "message": message or STATUS_MESSAGES.get(code or ""),
+                "activity": activity,
+            }
+        )
+        if status != self.statuses[role]:
+            self.statuses[role] = status
+            self.broadcast(ProviderStatusEvent(status=status))
+
+    def _close_stream(
+        self,
+        stream: Stream,
+        state: ProcessingState,
+        code: str | None = None,
+        message: str | None = None,
+    ) -> None:
+        if stream.closed_at is not None:
+            return
+        now = time.monotonic()
+        stream.closed_at = now
+        self.streams.pop(stream.role, None)
+        self.closed_streams = {
+            i: s for i, s in self.closed_streams.items() if now - (s.closed_at or 0) < LATE_CALL_S
+        }
+        self.closed_streams[stream.id] = stream
+        for transcript in stream.reducer.close():
+            self._merge(transcript)
+        for line in list(self.transcripts.values()):
+            if line.stream_id == stream.id and line.state in ("provisional", "finalizing"):
+                self.remove_line(line.utterance_id)
+        self._set_status(stream.role, state, code, message)
+        stream.hangup = spawn(self._hang_up(stream))
+
+    async def _hang_up(self, stream: Stream) -> None:
+        if stream.handle is None:
+            return
+        try:
+            await asyncio.wait_for(stream.handle.stop(), HANGUP_TIMEOUT_S)
+        except Exception as exc:
+            log_exception("provider stop", exc)
+
+    async def stop(self, user: AuthUser) -> None:
+        """Set the caller's hold and halt everything. Safe to repeat."""
+        if self.state == "open":
+            self.holds.setdefault(user.id, user.role)
+        await self.halt()
+
+    async def halt(self) -> None:
+        # Everything up to the first await is atomic, so a stop cannot interleave with events.
+        streams = list(self.streams.values())
+        for stream in streams:
+            self._close_stream(stream, "paused")
+        tasks = [job.task for job in self.jobs.values()]
+        for uid in list(self.jobs):
+            self.cancel_job(uid)
+            if uid not in self.contexts:
+                self.broadcast(ContextEvent(status="removed", utterance_id=uid))
+        self.broadcast_state()
+        hangups = [s.hangup for s in streams if s.hangup]
+        await asyncio.gather(*hangups, *tasks, return_exceptions=True)
+        await self.flush()
+
+    async def end(self) -> None:
+        self.state = "ended"
+        self.holds.clear()
+        self.expires_at = time.monotonic() + ENDED_TTL_S
+        await self.halt()
+        providers.forget_session(self.id)
+
+    # --- lines and derived context ---
+
+    def _merge(self, incoming: Transcript) -> None:
+        uid = incoming.utterance_id
+        if uid in self.sealed:
+            return
+        old = self.transcripts.get(uid)
+        if incoming.state == "retracted":
+            if old:
+                self.remove_line(uid)
+            return
+        line = incoming.model_copy(
+            update={
+                "revision": max(incoming.revision, old.revision + 1 if old else 1),
+                "clarification_requested": bool(old and old.clarification_requested),
+            }
+        )
+        self.transcripts[uid] = line
+        self.broadcast(TranscriptEvent(transcript=line))
+        self.drop_context(uid)
+        if line.state == "settled":
+            self.derive(line)
+
+    def remove_line(self, uid: str) -> None:
+        if self.transcripts.pop(uid, None):
+            self.broadcast(TranscriptRemovedEvent(utterance_id=uid))
+        self.drop_context(uid)
+
+    def cancel_job(self, uid: str) -> bool:
+        job = self.jobs.pop(uid, None)
+        if job:
+            job.task.cancel()
+        return job is not None
+
+    def drop_context(self, uid: str) -> None:
+        pending = self.cancel_job(uid)
+        if self.contexts.pop(uid, None) or pending:
+            self.broadcast(ContextEvent(status="removed", utterance_id=uid))
+            if self.retrieval and self.retrieval.for_utterance_id == uid:
+                self.retrieval = None
+                self.broadcast(RetrievalEvent(retrieval=Retrieval()))
+            self.broadcast(GraphEvent())
+
+    def drop_related(self, utterance_ids: Iterable[str]) -> None:
+        """Take withdrawn or dismissed records out of the retrieval on screen."""
+        gone = set(utterance_ids)
+        if self.retrieval and any(r.utterance_id in gone for r in self.retrieval.results):
+            kept = [r for r in self.retrieval.results if r.utterance_id not in gone]
+            self.retrieval = self.retrieval.model_copy(update={"results": kept})
+            self.broadcast(RetrievalEvent(retrieval=self.retrieval))
+        self.broadcast(GraphEvent())
+
+    def _is_current(self, uid: str, revision: int) -> bool:
+        line = self.transcripts.get(uid)
+        return (
+            self.processing_allowed
+            and line is not None
+            and line.revision == revision
+            and line.state in ("settled", "corrected")
+        )
+
+    def derive(self, line: Transcript, context: UtteranceContext | None = None) -> None:
+        """Queue context + retrieval for a client line, replacing any job for an older revision."""
+        if line.speaker != "client" or not self._is_current(line.utterance_id, line.revision):
+            return
+        pending = self.jobs.get(line.utterance_id)
+        self.cancel_job(line.utterance_id)
+        if context and pending:
+            order = pending.order  # same words, already extracted: keep its place in the queue
+        else:
+            order = self.job_order = self.job_order + 1
+        task = spawn(self._derive(line, context, order))
+        self.jobs[line.utterance_id] = Job(order, task)
+
+    def refresh_context(self, context: UtteranceContext) -> None:
+        """Same words, new verification. Retrieval stays on whichever line is newest."""
+        self.contexts[context.utterance_id] = context
+        if self.processing_allowed:
+            self.broadcast(
+                ContextEvent(status="ready", utterance_id=context.utterance_id, context=context)
+            )
+
+    async def extract(self, line: Transcript, local_only: bool) -> UtteranceContext:
+        earlier = [
+            t.text
+            for t in self.ordered_transcripts()
+            if t.t_start_ms < line.t_start_ms and t.state in ("settled", "corrected")
+        ][-4:]
+        args = (line.text, line.utterance_id, line.revision, line.speaker, earlier)
+        if not local_only:
+            try:
+                return await asyncio.wait_for(extract(*args), EXTRACT_TIMEOUT_S)
+            except Exception as exc:
+                log_exception("extract", exc)
+        return await extract(*args, local_only=True)
+
+    async def _derive(self, line: Transcript, context: UtteranceContext | None, order: int) -> None:
+        uid, revision = line.utterance_id, line.revision
+        try:
+            if context is None:
+                self.broadcast(ContextEvent(status="loading", utterance_id=uid))
+                await asyncio.sleep(DEBOUNCE_S / get_settings().fixture_speed)
+                context = await self.extract(line, local_only=False)
+            if not self._is_current(uid, revision):
+                return
+            self.contexts[uid] = context
+            self.broadcast(ContextEvent(status="ready", utterance_id=uid, context=context))
+            self.broadcast(GraphEvent())
+            retrieval = await self._retrieve(line, context.topic)
+            if self._is_current(uid, revision) and order > self.shown_order:
+                self.shown_order = order
+                self.retrieval = retrieval
+                self.broadcast(RetrievalEvent(retrieval=retrieval))
+        except Exception as exc:
+            log_exception("derive", exc)
+            if self._is_current(uid, revision) and uid not in self.contexts:
+                self.broadcast(ContextEvent(status="error", utterance_id=uid))
+        finally:
+            job = self.jobs.get(uid)
+            if job and job.order == order:
+                del self.jobs[uid]
+
+    async def _retrieve(self, line: Transcript, topic: str | None) -> Retrieval:
+        therapist = self.member_id("therapist") or ""
+        while True:
+            epoch = registry.epochs.get(self.client.id, 0)
+            async with pool().acquire() as conn:
+                result = await retrieve(
+                    conn,
+                    org_id=self.org_id,
+                    client_id=self.client.id,
+                    exclude_session_id=self.id,
+                    exclude_utterance_id=line.utterance_id,
+                    text=line.text,
+                    topic=topic,
+                    user_id=therapist,
+                )
+            # Something was withdrawn while we were reading: the result may cite it, so redo it.
+            if registry.epochs.get(self.client.id, 0) == epoch:
+                return result.model_copy(
+                    update={
+                        "for_utterance_id": line.utterance_id,
+                        "source_revision": line.revision,
+                    }
+                )
+
+
+_tasks: set[asyncio.Task[Any]] = set()
+
+
+def spawn(coro: Coroutine[Any, Any, None]) -> asyncio.Task[None]:
+    task = asyncio.create_task(coro)
+    _tasks.add(task)
+    task.add_done_callback(_tasks.discard)
+    return task
+
+
+class Registry:
+    def __init__(self) -> None:
+        self.sessions: dict[str, LiveSession] = {}
+        # Bumped whenever a client's evidence is withdrawn; see LiveSession._retrieve.
+        self.epochs: dict[str, int] = {}
+        self._lock = asyncio.Lock()
+
+    def get(self, session_id: str) -> LiveSession | None:
+        return self.sessions.get(session_id)
+
+    def session_of(self, utterance_id: str) -> str | None:
+        for session in self.sessions.values():
+            if utterance_id in session.transcripts:
+                return session.id
+        return None
+
+    async def open(self, session_id: str) -> LiveSession:
+        """The live session, loading approved history from the database on first use.
+
+        Callers must have authorised the session id already (see app.access).
+        """
+        async with self._lock:
+            session = self.sessions.get(session_id)
+            if session is None:
+                session = self.sessions[session_id] = await _load(session_id)
+            return session
+
+    def withdraw(
+        self, client_id: str, utterance_ids: Iterable[str] = (), session_id: str | None = None
+    ) -> None:
+        """Evidence was purged, or a session was hidden from memory: clear it from live views."""
+        self.epochs[client_id] = self.epochs.get(client_id, 0) + 1
+        gone = set(utterance_ids)
+        for live in self.sessions.values():
+            if live.client.id == client_id:
+                results = live.retrieval.results if live.retrieval else []
+                live.drop_related(
+                    gone | {r.utterance_id for r in results if r.session_id == session_id}
+                )
+
+    async def evict(self, session_id: str, close_code: int = 1001) -> None:
+        live = self.sessions.pop(session_id, None)
+        if live:
+            await live.end()
+            for connection in list(live.connections):
+                connection.close(close_code)
+
+    async def sweep(self) -> None:
+        """Forget ended sessions after a while, and delete expired demo sandboxes."""
+        now = time.monotonic()
+        for live in list(self.sessions.values()):
+            if live.expires_at is not None and live.expires_at < now:
+                await self.evict(live.id)
+        rows = await pool().fetch("SELECT id FROM organizations WHERE expires_at < now()")
+        expired = {r["id"] for r in rows}
+        orgs = list({live.org_id for live in self.sessions.values()})
+        rows = await pool().fetch("SELECT id FROM organizations WHERE id = ANY($1)", orgs)
+        kept = {r["id"] for r in rows} - expired
+        for live in list(self.sessions.values()):
+            # `in orgs`: a session opened during the query above has not been checked.
+            if live.org_id in orgs and live.org_id not in kept:
+                await self.evict(live.id, 4401)
+        if expired:
+            await pool().execute(
+                "DELETE FROM organizations WHERE id = ANY($1) AND expires_at < now()", list(expired)
+            )
+
+    async def close(self) -> None:
+        for session_id in list(self.sessions):
+            await self.evict(session_id)
+        for task in list(_tasks):
+            task.cancel()
+        await asyncio.gather(*_tasks, return_exceptions=True)
+
+
+async def _load(session_id: str) -> LiveSession:
+    async with pool().acquire() as conn, conn.transaction(isolation="repeatable_read"):
+        row = await conn.fetchrow(
+            "SELECT s.*, c.display_name AS client_name, c.user_id AS client_user_id"
+            " FROM sessions s JOIN clients c ON c.id = s.client_id AND c.org_id = s.org_id"
+            " WHERE s.id = $1",
+            session_id,
+        )
+        if row is None:
+            raise not_found()
+        members = await conn.fetch(
+            "SELECT m.user_id, m.role, u.display_name FROM session_members m"
+            " JOIN users u ON u.id = m.user_id WHERE m.session_id = $1 ORDER BY m.role DESC",
+            session_id,
+        )
+        consents = {
+            m["user_id"]: await load_consent(conn, session_id, m["user_id"], m["role"])
+            for m in members
+        }
+        lines = await conn.fetch(
+            "SELECT t.*, u.display_name FROM utterances t JOIN users u ON u.id = t.speaker_id"
+            " WHERE t.session_id = $1 AND t.org_id = $2 AND t.client_id = $3",
+            session_id,
+            row["org_id"],
+            row["client_id"],
+        )
+        items = await conn.fetch(
+            "SELECT i.* FROM context_items i JOIN utterances t ON t.id = i.utterance_id"
+            " WHERE t.session_id = $1 ORDER BY i.id",
+            session_id,
+        )
+    live = LiveSession(
+        id=row["id"],
+        org_id=row["org_id"],
+        client=ClientRef(id=row["client_id"], display_name=row["client_name"]),
+        client_user_id=row["client_user_id"],
+        label=row["label"],
+        mode=row["mode"],
+        state=row["state"],
+        started_at=row["started_at"],
+        members={
+            m["user_id"]: Participant(
+                user_id=m["user_id"], display_name=m["display_name"], role=m["role"], online=False
+            )
+            for m in members
+        },
+        consents=consents,
+        expires_at=time.monotonic() + ENDED_TTL_S if row["state"] == "ended" else None,
+    )
+    for line in lines:
+        uid = line["id"]
+        live.sealed.add(uid)
+        live.transcripts[uid] = Transcript(
+            session_id=session_id,
+            stream_id="approved",
+            utterance_id=uid,
+            revision=line["revision"],
+            speaker=line["speaker"],
+            speaker_name=line["display_name"],
+            source_language=line["source_language"],
+            t_start_ms=line["t_start_ms"],
+            t_end_ms=line["t_end_ms"],
+            text=line["approved_text"],
+            state="corrected" if line["corrected"] else "settled",
+            verification="confirmed",
+            provider=line["source"],
+            persisted=True,
+        )
+        if line["speaker"] == "client":
+            live.contexts[uid] = UtteranceContext(
+                utterance_id=uid,
+                source_revision=line["revision"],
+                topic=line["topic"],
+                items=[
+                    ContextItem(**{k: i[k] for k in ContextItem.model_fields})
+                    for i in items
+                    if i["utterance_id"] == uid
+                ],
+            )
+    return live
+
+
+async def load_consent(conn: Any, session_id: str, user_id: str, role: Role) -> ConsentState:
+    rows = await conn.fetch(
+        "SELECT DISTINCT ON (scope) scope, granted, version FROM consents"
+        " WHERE session_id = $1 AND participant_id = $2 ORDER BY scope, version DESC",
+        session_id,
+        user_id,
+    )
+    granted = {r["scope"]: r["granted"] for r in rows}
+    return ConsentState(
+        participant_id=user_id,
+        role=role,
+        scopes={scope: granted.get(scope, False) for scope in SCOPES},
+        version=max((r["version"] for r in rows), default=0),
+    )
+
+
+registry = Registry()
