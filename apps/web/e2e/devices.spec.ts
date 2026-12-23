@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { call, expect, launch, meeting, noOverflow, person, test } from "./helpers";
+import { call, expect, launch, meeting, noOverflow, person, setup, setupPath, test } from "./helpers";
 
 const SMALLEST = { width: 320, height: 568 };
 const region = (page: Page) => page.getByRole("region", { name: "Check-ins and feelings by meeting" });
@@ -80,4 +80,37 @@ test("a lost network shows at once, and leaving survives a refresh", async ({ br
   await expect(page.locator("video")).toHaveCount(0);
   await page.getByRole("button", { name: "Join again" }).click();
   await expect(meeting.leave(page)).toBeVisible();
+});
+
+test("the newest tab holds the call, and the older one can take it back", async ({ browser, request }) => {
+  const { demo, therapist, client } = await call(browser, request);
+  const playing = (page: Page) =>
+    expect
+      .poll(
+        () =>
+          meeting.remoteVideo(page).evaluate(async (node) => {
+            const video = node as HTMLVideoElement;
+            const before = video.currentTime;
+            await new Promise((done) => setTimeout(done, 300));
+            return video.currentTime > before;
+          }).catch(() => false),
+        { timeout: 20_000 },
+      )
+      .toBe(true);
+  await playing(therapist.page);
+
+  const second = await client.context.newPage();
+  // The choices made in the first tab are kept, so there is only Join left to press.
+  await second.goto(setupPath(demo));
+  await setup.join(second).click();
+  const older = client.page.getByRole("heading", { name: "This call is open in another tab" });
+  await expect(older).toBeVisible();
+  await playing(second);
+  await playing(therapist.page);
+
+  await client.page.getByRole("button", { name: "Use it here" }).click();
+  await expect(second.getByRole("heading", { name: "This call is open in another tab" })).toBeVisible();
+  await expect(older).toBeHidden();
+  await playing(client.page);
+  await playing(therapist.page);
 });

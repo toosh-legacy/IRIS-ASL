@@ -34,11 +34,14 @@ export function MeetingRoom({
   identity,
   prefs,
   onLeave,
+  onTakeBack,
 }: {
   sessionId: string;
   identity: Identity;
   prefs: Prefs;
   onLeave: () => void;
+  /** Start again here after another tab took the call. */
+  onTakeBack: () => void;
 }) {
   const router = useRouter();
   const { role } = identity.user;
@@ -54,6 +57,25 @@ export function MeetingRoom({
   const [justStarted, setJustStarted] = useState(false);
   const [source, setSource] = useState<string | null>(null);
 
+  if (socket.refusal === "elsewhere")
+    return (
+      <NoticePage
+        dark
+        title="This call is open in another tab"
+        actions={
+          <>
+            <Button variant="primary" onClick={onTakeBack}>
+              Use it here
+            </Button>
+            <Link href="/portal" className={buttonClass()}>
+              Back to your home page
+            </Link>
+          </>
+        }
+      >
+        <p>Your camera and microphone are off in this tab. Only one tab at a time can hold your side of the call.</p>
+      </NoticePage>
+    );
   if (socket.refusal)
     return (
       <NoticePage

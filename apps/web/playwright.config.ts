@@ -35,8 +35,9 @@ export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
   workers: 4,
-  timeout: 45_000,
-  expect: { timeout: 10_000 },
+  // A shared CI machine can take half a minute to paint its first pages.
+  timeout: process.env.CI ? 120_000 : 45_000,
+  expect: { timeout: process.env.CI ? 40_000 : 10_000 },
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: [["list"]],

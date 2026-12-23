@@ -124,3 +124,31 @@ async def test_private_work_leaves_no_gap_in_what_the_client_sees(demo) -> None:
     await socket.until("pong")
     numbers = [e["sequence"] for e in socket.events]
     assert numbers == list(range(numbers[0], numbers[0] + len(numbers)))
+
+
+async def test_a_second_tab_takes_the_call_over(demo) -> None:
+    therapist, first = await demo.therapist.connect(), await demo.client.connect()
+    await therapist.drain()
+    second = await demo.client.connect()
+    assert await first.closed() == 4409
+    await therapist.send({"type": "signal", "payload": {"kind": "ready"}})
+    assert (await second.until("signal"))["payload"] == {"kind": "ready"}
+    # Handing over is not leaving: the other person stays online throughout.
+    states = [e for e in await therapist.drain() if e["type"] == "session.state"]
+    assert all(p["online"] for e in states for p in e["session"]["participants"])
+
+
+async def test_an_abandoned_session_leaves_memory_and_opens_again(demo) -> None:
+    from app.live import IDLE_TTL_S, registry
+
+    socket = await demo.client.connect()
+    live = demo.live
+    live.last_used -= IDLE_TTL_S + 1
+    await registry.sweep()
+    assert registry.get(demo.session_id) is live  # someone is still in it
+    await socket.close()
+    live.last_used -= IDLE_TTL_S + 1
+    await registry.sweep()
+    assert registry.get(demo.session_id) is None
+    state = (await demo.client.get(f"/sessions/{demo.session_id}")).json()
+    assert state["state"] == "open"

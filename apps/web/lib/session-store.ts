@@ -177,8 +177,8 @@ export function reduceEvent(view: SessionView, event: ServerEvent): SessionView 
 }
 
 export type Connection = "connecting" | "open" | "reconnecting" | "closed";
-export type Refusal = "auth" | "not_found" | "origin";
-const REFUSALS: Record<number, Refusal> = { 4401: "auth", 4403: "origin", 4404: "not_found" };
+export type Refusal = "auth" | "not_found" | "origin" | "elsewhere";
+const REFUSALS: Record<number, Refusal> = { 4401: "auth", 4403: "origin", 4404: "not_found", 4409: "elsewhere" };
 
 export const reconnectDelay = (attempt: number, random = Math.random()) =>
   Math.min(10_000, 500 * 2 ** attempt) * (0.75 + random * 0.5);

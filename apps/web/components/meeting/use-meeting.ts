@@ -48,12 +48,14 @@ export function useMeeting(sessionId: string, identity: Identity, prefs: Prefs) 
     };
     let offline: ReturnType<typeof setTimeout> | undefined;
     const follow = () => {
-      const { connection, view } = store.get();
+      const { connection, view, refusal } = store.get();
       const { session } = view;
       if (connection === "open") {
         clearTimeout(offline);
         offline = undefined;
       } else offline ??= setTimeout(() => recognition.stop(), OFFLINE_LIMIT_MS);
+      // Another tab has the call now: let go of the camera and the connection here.
+      if (refusal === "elsewhere" && call.get().status !== "closed") release();
       if (!session) return;
       const hold = session.processing_hold;
       recognition.follow(session.streams[role].state, hold !== null && hold.role !== role);

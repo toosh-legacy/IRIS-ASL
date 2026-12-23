@@ -60,7 +60,8 @@ HANGUP_TIMEOUT_S = 5.0
 OWNER_GRACE_S = 20.0
 LATE_CALL_S = 120.0
 ENDED_TTL_S = 30 * 60
-MAX_SOCKETS_PER_USER = 5
+IDLE_TTL_S = 12 * 3600  # an open session nobody has been in for this long leaves memory
+TAKEN_OVER = 4409  # the same person opened this call somewhere else
 
 STATUS_MESSAGES = {
     "disconnected": "Captions stopped because the speaker's connection was lost.",
@@ -147,6 +148,7 @@ class LiveSession:
     job_order: int = 0
     shown_order: int = 0
     expires_at: float | None = None
+    last_used: float = field(default_factory=time.monotonic)
     # Serialises commands that write to the database. Stop never waits for it.
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
@@ -232,9 +234,10 @@ class LiveSession:
 
     def connect(self, connection: Connection) -> None:
         mine = [c for c in self.connections if c.user.id == connection.user.id]
-        for old in mine[: max(0, len(mine) - MAX_SOCKETS_PER_USER + 1)]:
+        # One tab holds a call. Two would answer the same video offers and undo each other's work.
+        for old in mine:
             self.connections.remove(old)
-            old.close(1008)
+            old.close(TAKEN_OVER)
         self.connections.append(connection)
         if orphan := self.orphans.pop(connection.user.id, None):
             orphan.cancel()
@@ -253,6 +256,7 @@ class LiveSession:
     def disconnect(self, connection: Connection) -> None:
         if connection in self.connections:
             self.connections.remove(connection)
+        self.last_used = time.monotonic()
         user = connection.user
         if any(c.user.id == user.id for c in self.connections):
             return
@@ -671,7 +675,8 @@ class Registry:
         """Forget ended sessions after a while, and delete expired demo sandboxes."""
         now = time.monotonic()
         for live in list(self.sessions.values()):
-            if live.expires_at is not None and live.expires_at < now:
+            idle = not live.connections and live.last_used < now - IDLE_TTL_S
+            if idle or (live.expires_at is not None and live.expires_at < now):
                 await self.evict(live.id)
         rows = await pool().fetch("SELECT id FROM organizations WHERE expires_at < now()")
         expired = {r["id"] for r in rows}

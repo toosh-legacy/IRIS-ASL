@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { NoticePage } from "@/components/ui/notice-page";
 import { useIdentity } from "@/lib/session-store";
@@ -10,6 +11,7 @@ import { savePrefs, usePrefs } from "./prefs";
 export function MeetingPage({ sessionId }: { sessionId: string }) {
   const identity = useIdentity();
   const prefs = usePrefs();
+  const [turn, setTurn] = useState(0);
 
   if (identity === undefined) return <NoticePage dark busy title="Opening the session" />;
   if (identity === null)
@@ -61,6 +63,8 @@ export function MeetingPage({ sessionId }: { sessionId: string }) {
     );
   return (
     <MeetingRoom
+      key={turn}
+      onTakeBack={() => setTurn(turn + 1)}
       sessionId={sessionId}
       identity={identity}
       prefs={prefs}

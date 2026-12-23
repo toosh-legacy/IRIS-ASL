@@ -167,6 +167,13 @@ function SetupForm({ role, name, session }: { role: Role; name: string; session:
           </p>
         )}
 
+        {typeof RTCPeerConnection === "undefined" && (
+          <p role="alert" className="mt-5 rounded-panel border border-amber-deep/40 bg-amber/20 px-4 py-3 leading-relaxed">
+            <strong className="font-semibold">This browser can&apos;t make video calls.</strong> You can join and read
+            captions, but you and {otherName} won&apos;t see each other. Chrome, Edge, Firefox or Safari will work.
+          </p>
+        )}
+
         <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           <div className="space-y-8">
             <CameraPreview media={media} signer={signer} onToggle={toggleCamera} />
