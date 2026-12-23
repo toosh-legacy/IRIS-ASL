@@ -162,16 +162,19 @@ it("gives up after bounded restarts and says so", async () => {
 });
 
 it("reports a browser that can't make a connection, on both sides", async () => {
-  const client = new PeerCall("client", () => true, () => {
+  const sent: SignalPayload[] = [];
+  const client = new PeerCall("client", (payload) => sent.push(payload) > 0, () => {
     throw new ReferenceError("RTCPeerConnection is not defined");
   });
   client.open([]);
   await client.handle({ kind: "ready" });
   expect(client.get().status).toBe("failed");
+  expect(sent.at(-1)?.kind).toBe("media");
 
+  // The client was here first, so their camera state is all the therapist ever hears.
   const therapist = person("therapist");
   therapist.call.open([]);
-  await therapist.call.handle({ kind: "ready" });
+  await therapist.call.handle({ kind: "media", mic: false, camera: false });
   await vi.advanceTimersByTimeAsync(20_000);
   expect(therapist.call.get().status).toBe("failed");
   // It still answers if the other person turns up later in a browser that can.

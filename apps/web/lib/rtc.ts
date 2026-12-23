@@ -95,16 +95,16 @@ export class PeerCall extends Store<CallState> {
     switch (payload.kind) {
       case "ready":
         this.restarts = 0;
+        // Before the offer, so the therapist knows someone is here even if no offer can be made.
+        this.sendMedia();
         if (this.polite) {
           this.send({ kind: "ready" });
-          // They are here, so an offer should follow. If their browser can't make one, say so.
-          if (!this.pc) this.watch();
-        }
-        else this.answerReady();
-        this.sendMedia();
+          this.expectOffer();
+        } else this.answerReady();
         return;
       case "media":
-        return this.set({ remoteMedia: { mic: payload.mic, camera: payload.camera } });
+        this.set({ remoteMedia: { mic: payload.mic, camera: payload.camera } });
+        return this.expectOffer();
       case "bye":
         return this.drop("waiting");
       case "candidate":
@@ -207,6 +207,13 @@ export class PeerCall extends Store<CallState> {
     this.set({ status: "reconnecting" });
     this.watch();
     pc.restartIce();
+  }
+
+  /** Therapist side: the client is here, so an offer should follow. If their browser can't make one, say so. */
+  private expectOffer() {
+    if (!this.polite || this.pc || this.state.status !== "waiting") return;
+    this.set({ status: "connecting" });
+    this.watch();
   }
 
   private watch() {
