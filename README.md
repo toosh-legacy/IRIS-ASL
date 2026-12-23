@@ -83,7 +83,8 @@ simulated captions.
 > signer. See [docs/PROVIDER_CONTRACT.md](docs/PROVIDER_CONTRACT.md).
 
 Optional: `LLM_PROVIDER=anthropic` extracts context with Claude instead of the built-in rules, and an
-OpenAI-compatible embedding endpoint adds vector ranking. Both send approved or live caption text to
+OpenAI-compatible embedding endpoint adds vector ranking (with the built-in database on Linux, only on
+processors with AVX-512). Both send approved or live caption text to
 that provider, so cover it in the consent you ask for.
 
 ## Privacy by design

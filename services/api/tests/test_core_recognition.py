@@ -291,13 +291,17 @@ async def test_real_fixture_runs_end_to_end(demo) -> None:
     assert registry.get(demo.session_id) is demo.live
 
 
-async def test_a_line_cut_off_by_stop_gets_its_insight_after_resuming(demo, provider) -> None:
+async def test_a_line_cut_off_by_stop_gets_its_insight_after_resuming(
+    demo, provider, monkeypatch
+) -> None:
+    monkeypatch.setattr(live_module, "DEBOUNCE_S", 1000)  # the stop always comes first
     therapist = await demo.therapist.connect()
     await begin(demo)
     await provider.say("client", FELT, key="a")
     await stop(demo.client)
     await therapist.drain()
     assert not demo.live.contexts and not demo.live.jobs
+    monkeypatch.setattr(live_module, "DEBOUNCE_S", 0)
     assert (await start(demo.client)).status_code == 200
     ready = await therapist.until("context.updated", status="ready")
     assert any(i["kind"] == "reported_feeling" for i in ready["context"]["items"])

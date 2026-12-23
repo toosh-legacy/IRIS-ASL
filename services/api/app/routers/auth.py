@@ -6,6 +6,7 @@ from app.config import get_settings
 from app.db import pool
 from app.errors import ApiException
 from app.models.contracts import AuthResult, ClientRef, LoginBody, Me
+from app.providers.embedding import get_embedder
 from app.ratelimit import limiter
 from app.security import AuthUser, CurrentUser, issue_token, verify_password
 
@@ -80,7 +81,7 @@ async def config() -> dict[str, object]:
 
     key = bool(settings.sign_speak_api_key)
     model = bool(settings.llm_provider and settings.llm_api_key)
-    vectors = bool(settings.embedding_provider and settings.embedding_model)
+    vectors = get_embedder() is not None
     return {
         "mode": settings.app_mode,
         "demo_available": settings.auth_mode == "demo",

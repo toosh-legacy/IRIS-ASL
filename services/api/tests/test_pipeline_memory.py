@@ -2,6 +2,8 @@
 
 import asyncio
 import hashlib
+import sys
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -354,6 +356,30 @@ class FakeEmbedder:
         return vector if any(vector) else [1.0] * self.dims
 
 
+def test_the_embedded_database_is_spared_vectors_it_would_crash_on(monkeypatch, tmp_path) -> None:
+    old, new = tmp_path / "old", tmp_path / "new"
+    old.write_text("flags : fpu avx2 fma")
+    new.write_text("flags : fpu avx2 avx512f")
+    monkeypatch.setenv("SIGNMIND_PG_DIR", str(tmp_path))
+    (tmp_path / "port").write_text("5433")
+    settings = embedding.get_settings()
+    monkeypatch.setattr(settings, "database_url", "postgresql://postgres@127.0.0.1:5433/x")
+    assert not embedding.can_compare(old) and embedding.can_compare(new)
+    assert embedding.can_compare(tmp_path / "not-linux")
+    monkeypatch.setattr(settings, "embedding_provider", "openai-compatible")
+    monkeypatch.setattr(settings, "embedding_base_url", "http://embeddings.test/v1")
+    monkeypatch.setattr(settings, "embedding_model", "m")
+    monkeypatch.setattr(embedding, "can_compare", lambda: False)
+    assert embedding.get_embedder() is None
+    monkeypatch.undo()
+    monkeypatch.setattr(settings, "database_url", "postgresql://u:p@db.example.test:5432/x")
+    assert embedding.can_compare(old)
+
+
+@pytest.mark.skipif(
+    sys.platform == "linux" and "avx512f" not in Path("/proc/cpuinfo").read_text(),
+    reason="the embedded pgvector for Linux needs AVX-512, and crashes without it",
+)
 async def test_vectors_help_ranking_and_models_never_mix(launch, monkeypatch):
     first = FakeEmbedder("model-a")
     monkeypatch.setattr(embedding, "get_embedder", lambda: first)

@@ -2,11 +2,14 @@
 
 import logging
 import math
+import os
+from pathlib import Path
 from typing import Protocol
+from urllib.parse import urlsplit
 
 import httpx
 
-from app.config import get_settings
+from app.config import ROOT, get_settings
 
 log = logging.getLogger(__name__)
 
@@ -45,9 +48,32 @@ class OpenAICompatible:
         return vector
 
 
+def can_compare(cpu: Path = Path("/proc/cpuinfo")) -> bool:
+    """Whether the database can compare vectors on this machine without crashing.
+
+    The embedded PostgreSQL for Linux ships a pgvector built with AVX-512. On a processor without
+    it, one comparison kills the whole server, so ranking must stay lexical there. Any other
+    database, such as Supabase, picks its own build.
+    """
+    if not cpu.exists():  # not Linux
+        return True
+    port = Path(os.environ.get("SIGNMIND_PG_DIR", ROOT / ".local" / "pg")) / "port"
+    try:
+        database = urlsplit(get_settings().database_url)
+        embedded = not database.hostname or (
+            database.hostname == "127.0.0.1" and port.read_text().strip() == str(database.port)
+        )
+        return not embedded or "avx512f" in cpu.read_text()
+    except (OSError, ValueError):
+        return True
+
+
 def get_embedder() -> Embedder | None:
     settings = get_settings()
     if settings.embedding_provider != "openai-compatible":
+        return None
+    if not can_compare():
+        log.warning("the embedded database cannot compare vectors on this processor")
         return None
     if not (settings.embedding_base_url and settings.embedding_model):
         log.warning("embeddings need EMBEDDING_BASE_URL and EMBEDDING_MODEL; ranking is lexical")

@@ -12,7 +12,7 @@ python scripts/sm.py test e2e        # one suite; logs are in .local/run/test/
 |---|---|---|
 | python-lint | ruff on the API and scripts, mypy on the API | pass |
 | web-lint | eslint, `next typegen`, `tsc --noEmit` | pass |
-| pytest | API, pipeline and provider tests on throwaway databases | 359 passed |
+| pytest | API, pipeline and provider tests on throwaway databases | 360 passed |
 | vitest | browser logic: call signalling, recognition, reducer, search capture | 61 passed |
 | build | production build, then a scan of the bundle for secret names and values | pass |
 | e2e | Playwright against the production build and a real API | 45 passed |
@@ -36,8 +36,9 @@ Two separate browser contexts with fake cameras, one per role:
 - The portal: two tabs enter by one door each and meet in the same call; a record reaches the patient
   only while it is published; a planned meeting appears for the patient, who checks in and joins;
   leaving ends captions at once; earlier sessions stay hidden until the signer allows them.
-- The same suites pass on GitHub on Windows and Linux. One earlier Linux run lost its embedded database in
-  the middle of the API tests; the cause is not known, and CI now keeps the database log.
+- GitHub runs the same suites on Windows and Linux. It found that the built-in database for Linux crashes when it
+  compares vectors on a processor without AVX-512. The app now ranks by words there, and the one test that needs
+  vectors is skipped on such a machine.
 - The demo script in DEMO.md is followed step by step by a test, so it cannot drift from the app.
 - Two tabs of one person: the newest holds the call and the older one can take it back.
 - A therapist adds a patient, whose link works once and whose code appears in no address.
