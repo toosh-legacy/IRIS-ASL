@@ -1,0 +1,40 @@
+{
+  "notice": "Entirely fictional. The prescription is a made-up example, not a medicine or advice.",
+  "primary": {
+    "meetings": [
+      {
+        "session": "Session 1",
+        "checkin": 2,
+        "records": [
+          { "kind": "meeting_note", "published": true, "title": "What we talked about", "body": "Team meetings at work, and not knowing how to take part.\nYou would like to follow the slides and the interpreter at the same time." },
+          { "kind": "meeting_note", "published": false, "title": "For next time", "body": "Ask how the team meeting is set up, and who sends the slides." }
+        ]
+      },
+      {
+        "session": "Session 2",
+        "checkin": 2,
+        "records": [
+          { "kind": "prescription", "published": true, "title": "Example prescription", "body": "Made-up example, not a real medicine.\nExample tablet A, one each evening for 14 days.\nQuestions? Bring them to our next meeting." }
+        ]
+      },
+      {
+        "session": "Session 3",
+        "checkin": 3,
+        "records": [
+          { "kind": "plan", "published": true, "title": "Before the next team meeting", "body": "1. Ask for the slides the day before.\n2. Pick a seat where you can see the screen and the interpreter together." },
+          { "kind": "meeting_note", "published": false, "title": "Family dinners", "body": "Family dinners came up in two sessions. Ask about them if there is time." }
+        ]
+      },
+      { "current": true },
+      { "title": "Follow-up", "in_days": 7 }
+    ]
+  },
+  "unrelated": {
+    "meetings": [
+      { "session": "Session 1", "checkin": 4, "records": [
+        { "kind": "plan", "published": true, "title": "Trip checklist", "body": "Write down which parts of the trip you would like an interpreter for." }
+      ] },
+      { "title": "Session 2", "in_days": 2 }
+    ]
+  }
+}

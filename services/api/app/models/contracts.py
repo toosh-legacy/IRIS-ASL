@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, StringConstraints
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, PlainSerializer, StringConstraints
 
 Role = Literal["therapist", "client"]
 Mode = Literal["fixture", "live"]
@@ -495,6 +495,93 @@ class Me(Wire):
 class SessionCreateBody(Body):
     client_id: Id
     label: Annotated[str, StringConstraints(min_length=1, max_length=120)] | None = None
+
+
+# --- Portal: calendar, therapist records and the history assistant ---
+
+RecordKind = Literal["meeting_note", "prescription", "plan"]
+Title = Annotated[str, StringConstraints(min_length=1, max_length=120)]
+RecordText = Annotated[str, StringConstraints(min_length=1, max_length=8000)]
+Rating = Annotated[int, Field(ge=1, le=5, strict=True)]
+
+
+class PatientRecord(Wire):
+    id: str
+    client_id: str
+    meeting_id: str | None = None
+    meeting_title: str | None = None
+    kind: RecordKind
+    title: str
+    body: str
+    author_name: str
+    mine: bool
+    published_at: Timestamp | None = None
+    created_at: Timestamp
+    updated_at: Timestamp
+    topics: list[str] = Field(default_factory=list)
+
+
+class RecordList(Wire):
+    records: list[PatientRecord]
+
+
+class RecordBody(Body):
+    kind: RecordKind
+    title: Title
+    body: RecordText
+    publish: bool = False
+    meeting_id: Id | None = None
+    session_id: Id | None = None
+
+
+class RecordPatch(Body):
+    title: Title | None = None
+    body: RecordText | None = None
+    publish: bool | None = None
+
+
+class Meeting(Wire):
+    id: str
+    client: ClientRef
+    therapist_name: str
+    title: str
+    starts_at: Timestamp
+    duration_min: int
+    status: Literal["upcoming", "open", "ended", "missed", "cancelled"]
+    joinable: bool
+    session_id: str | None = None
+    checkin: int | None = None
+    records: list[PatientRecord] = Field(default_factory=list)
+
+
+class MeetingList(Wire):
+    meetings: list[Meeting]
+
+
+class MeetingBody(Body):
+    client_id: Id
+    title: Title
+    starts_at: AwareDatetime
+    duration_min: Annotated[int, Field(ge=5, le=480)] = 50
+
+
+class MeetingJoin(Wire):
+    session_id: str
+
+
+class CheckinBody(Body):
+    rating: Rating | None
+
+
+class AskBody(Body):
+    question: Annotated[str, StringConstraints(min_length=1, max_length=500)]
+
+
+class AskAnswer(Wire):
+    text: str
+    lines: list[RelatedRecord] = Field(default_factory=list)
+    records: list[PatientRecord] = Field(default_factory=list)
+    meetings: list[Meeting] = Field(default_factory=list)
 
 
 class JoinResult(Wire):

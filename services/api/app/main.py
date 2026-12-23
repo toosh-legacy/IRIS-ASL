@@ -18,6 +18,7 @@ from app.routers import (
     demo,
     events,
     memory,
+    portal,
     recognition,
     sessions,
     utterances,
@@ -140,6 +141,7 @@ def create_app() -> FastAPI:
         utterances,
         annotations,
         memory,
+        portal,
         events,
     ):
         app.include_router(module.router, prefix="/api")
