@@ -21,6 +21,11 @@ COLUMNS = (
     " a.created_at, a.updated_at"
 )
 SELECT = f"SELECT {COLUMNS} FROM annotations a JOIN users u ON u.id = a.author_id"  # noqa: S608
+EDIT = (
+    "WITH a AS (UPDATE annotations SET body = $2, updated_at = now()"
+    " WHERE id = $1 AND status = 'active' RETURNING *)"
+    f" SELECT {COLUMNS} FROM a JOIN users u ON u.id = a.author_id"  # noqa: S608
+)
 
 router = APIRouter()
 command = Depends(command_limit)
@@ -86,16 +91,17 @@ async def edit_annotation(
     annotation_id: str, body: AnnotationPatch, user: CurrentUser
 ) -> Annotation:
     owned = await _own(user, annotation_id)
-    updated = await pool().fetchval(
-        "UPDATE annotations SET body = $2, updated_at = now()"
-        " WHERE id = $1 AND status = 'active' RETURNING id",
+    # One statement: the note may be deleted by another request at any moment.
+    row = await pool().fetchrow(
+        EDIT,
         annotation_id,
         body.body,
     )
-    if updated is None:
+    if row is None:
+        await _own(user, annotation_id)  # 404 if it is gone rather than withdrawn
         raise ApiException(409, "source_withdrawn", "The line this note was about was withdrawn.")
     _notify(owned["session_id"])
-    return Annotation(**dict(await pool().fetchrow(f"{SELECT} WHERE a.id = $1", annotation_id)))
+    return Annotation(**dict(row))
 
 
 @router.delete("/annotations/{annotation_id}", status_code=204, dependencies=[command])
