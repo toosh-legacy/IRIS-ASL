@@ -213,10 +213,19 @@ export class SessionStore extends Store<SocketState> {
       clearTimeout(this.timer);
       this.open(token);
     };
+    // A socket can look open for most of a minute after the network has gone. Say so at once.
+    const goneOffline = () => {
+      const { socket } = this;
+      if (!this.running || !socket) return;
+      this.lost(token);
+      socket.close();
+    };
     window.addEventListener("online", retryNow);
+    window.addEventListener("offline", goneOffline);
     this.open(token);
     return () => {
       window.removeEventListener("online", retryNow);
+      window.removeEventListener("offline", goneOffline);
       this.stop();
     };
   }
@@ -290,16 +299,22 @@ export class SessionStore extends Store<SocketState> {
     };
     socket.onclose = ({ code }) => {
       if (this.socket !== socket) return;
-      this.socket = null;
-      clearInterval(this.heartbeat);
-      if (!this.running) return;
       const refusal = REFUSALS[code] ?? null;
-      if (refusal || this.state.view.session?.state === "ended") {
+      if (this.running && (refusal || this.state.view.session?.state === "ended")) {
         this.running = false;
+        this.socket = null;
+        clearInterval(this.heartbeat);
         return this.set({ connection: "closed", refusal });
       }
-      this.set({ connection: this.state.view.session ? "reconnecting" : "connecting" });
-      this.timer = setTimeout(() => this.open(token), reconnectDelay(this.attempt++));
+      this.lost(token);
     };
+  }
+
+  private lost(token: string) {
+    this.socket = null;
+    clearInterval(this.heartbeat);
+    if (!this.running) return;
+    this.set({ connection: this.state.view.session ? "reconnecting" : "connecting" });
+    this.timer = setTimeout(() => this.open(token), reconnectDelay(this.attempt++));
   }
 }

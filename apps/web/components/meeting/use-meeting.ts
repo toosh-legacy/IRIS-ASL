@@ -70,13 +70,19 @@ export function useMeeting(sessionId: string, identity: Identity, prefs: Prefs) 
     const disconnect = store.start(token);
     if (start.camera) void media.turnOn("camera", start.cameraId);
     if (start.mic) void media.turnOn("mic", start.micId);
+    // Leaving released the camera and the call, so a page the browser kept for Back has to start again.
+    const restored = ({ persisted }: PageTransitionEvent) => {
+      if (persisted) window.location.reload();
+    };
     window.addEventListener("pagehide", release);
+    window.addEventListener("pageshow", restored);
     navigator.mediaDevices?.addEventListener("devicechange", media.refreshDevices);
 
     return () => {
       mounted = false;
       clearTimeout(offline);
       window.removeEventListener("pagehide", release);
+      window.removeEventListener("pageshow", restored);
       navigator.mediaDevices?.removeEventListener("devicechange", media.refreshDevices);
       for (const stop of unsubscribe) stop();
       release();

@@ -1,17 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { NoticePage } from "@/components/ui/notice-page";
 import { useIdentity } from "@/lib/session-store";
 import { MeetingRoom } from "./meeting-room";
-import { usePrefs } from "./prefs";
+import { savePrefs, usePrefs } from "./prefs";
 
 export function MeetingPage({ sessionId }: { sessionId: string }) {
   const identity = useIdentity();
   const prefs = usePrefs();
-  const [left, setLeft] = useState(false);
 
   if (identity === undefined) return <NoticePage dark busy title="Opening the session" />;
   if (identity === null)
@@ -42,14 +40,14 @@ export function MeetingPage({ sessionId }: { sessionId: string }) {
         <p>Check your camera and choose what you allow first. It takes a moment.</p>
       </NoticePage>
     );
-  if (left)
+  if (prefs.left === sessionId)
     return (
       <NoticePage
         dark
         title="You left the session"
         actions={
           <>
-            <Button variant="primary" onClick={() => setLeft(false)}>
+            <Button variant="primary" onClick={() => savePrefs({ ...prefs, left: undefined })}>
               Join again
             </Button>
             <Link href="/history" className={buttonClass()}>
@@ -61,5 +59,12 @@ export function MeetingPage({ sessionId }: { sessionId: string }) {
         <p>Your camera and microphone are off. The session is still open for the other person.</p>
       </NoticePage>
     );
-  return <MeetingRoom sessionId={sessionId} identity={identity} prefs={prefs} onLeave={() => setLeft(true)} />;
+  return (
+    <MeetingRoom
+      sessionId={sessionId}
+      identity={identity}
+      prefs={prefs}
+      onLeave={() => savePrefs({ ...prefs, left: sessionId })}
+    />
+  );
 }
