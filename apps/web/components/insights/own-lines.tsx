@@ -11,10 +11,14 @@ import type { Evidence, SessionSummary, Transcript } from "@/lib/types";
 import { LoadError, Skeleton, inputClass } from "./page-shell";
 import { useApi } from "./use-api";
 
+/** Newest first, and a year of sessions must not bury the ones just held. */
+const FEW = 4;
+
 /** The signer's own saved words. Nothing derived from them is shown here. */
 export function OwnLines({ clientId }: { clientId: string }) {
   const { data, error, loading, reload } = useApi<{ evidence: Evidence[] }>(`/clients/${clientId}/evidence`);
   const sessions = useApi<{ sessions: SessionSummary[] }>(`/clients/${clientId}/sessions?limit=100`);
+  const [everything, setEverything] = useState(false);
   if (loading) return <Skeleton label="Loading your lines" />;
   if (error && !data) return <LoadError error={error} what="Your lines" onRetry={reload} />;
   const own = (data?.evidence ?? []).filter((line) => line.speaker === "client");
@@ -29,11 +33,11 @@ export function OwnLines({ clientId }: { clientId: string }) {
       </div>
     );
   }
+  const held = groupBySession(own).reverse();
   return (
-    <ol className="space-y-10">
-      {groupBySession(own)
-        .reverse()
-        .map((session) => (
+    <>
+      <ol className="space-y-10">
+        {(everything ? held : held.slice(0, FEW)).map((session) => (
           <li key={session.id}>
             <h3 className="text-lg font-semibold">
               {session.label}
@@ -58,7 +62,13 @@ export function OwnLines({ clientId }: { clientId: string }) {
             </ul>
           </li>
         ))}
-    </ol>
+      </ol>
+      {held.length > FEW ? (
+        <Button className="mt-8" aria-expanded={everything} onClick={() => setEverything(!everything)}>
+          {everything ? "Show fewer sessions" : `Show all ${held.length} sessions`}
+        </Button>
+      ) : null}
+    </>
   );
 }
 

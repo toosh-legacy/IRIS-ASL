@@ -1,4 +1,4 @@
-"""python -m app.cli migrate | seed | reset-demo | create-user"""
+"""python -m app.cli migrate | database | seed | reset-demo | create-user"""
 
 import argparse
 import asyncio
@@ -37,6 +37,22 @@ async def seed(conn: Any) -> None:
                 hash_password(password),
             )
             print(f"{role}: {email} / {password}  (shown once)")
+
+
+COUNTED = (
+    *("organizations", "users", "clients", "sessions", "utterances", "context_items"),
+    *("summaries", "annotations", "meetings", "records"),
+)
+
+
+async def show_database(conn: Any) -> None:
+    """Which database this is and what it holds. Never prints the address, which has a password."""
+    where = await conn.fetchval(
+        "SELECT inet_server_addr() IS NULL OR host(inet_server_addr()) IN ('127.0.0.1', '::1')"
+    )
+    print("Connected to " + ("the local database" if where else "a remote database"))
+    for table in COUNTED:
+        print(f"  {table:<14}{await conn.fetchval(f'SELECT count(*) FROM {table}'):>7}")  # noqa: S608
 
 
 async def reset_demo(conn: Any) -> None:
@@ -96,6 +112,8 @@ async def run(args: argparse.Namespace) -> None:
             applied = await db.migrate(conn)
             if args.command == "migrate":
                 print("Applied: " + (", ".join(applied) or "nothing, already up to date"))
+            elif args.command == "database":
+                await show_database(conn)
             elif args.command == "seed":
                 await seed(conn)
             elif args.command == "reset-demo":
@@ -109,7 +127,7 @@ async def run(args: argparse.Namespace) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("migrate", "seed", "reset-demo"):
+    for name in ("migrate", "database", "seed", "reset-demo"):
         commands.add_parser(name)
     user = commands.add_parser("create-user", help="password from SIGNMIND_PASSWORD or a prompt")
     user.add_argument("--org", required=True)

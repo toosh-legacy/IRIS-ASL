@@ -131,16 +131,36 @@ function TherapistHome({ user }: { user: User }) {
   );
 }
 
+/** The last few check-ins as a small line. The word beside it says the latest one. */
+function CheckInTrail({ ratings }: { ratings: number[] }) {
+  const at = (index: number) => 4 + (index * 88) / Math.max(ratings.length - 1, 1);
+  const y = (rating: number) => 34 - rating * 6;
+  if (ratings.length < 2) return <span className="max-sm:hidden" />;
+  return (
+    <svg aria-hidden viewBox="0 0 96 32" className="h-8 w-24 text-mint-deep max-sm:hidden forced-colors:text-[CanvasText]">
+      <polyline
+        points={ratings.map((rating, index) => `${at(index)},${y(rating)}`).join(" ")}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <circle cx={at(ratings.length - 1)} cy={y(ratings.at(-1)!)} r="3.5" fill="currentColor" />
+    </svg>
+  );
+}
+
 function PatientRow({ client, meetings }: { client: ClientRef; meetings: Meeting[] }) {
   const last = meetings.findLast((meeting) => meeting.status === "ended");
   const next = meetings.find(isAhead);
   const latest = meetings.findLast((meeting) => meeting.checkin !== null);
   const mood = moodOf(latest?.checkin ?? null);
+  const ratings = meetings.flatMap((meeting) => meeting.checkin ?? []).slice(-6);
   return (
     <li>
       <Link
         href={`/portal/patients/${client.id}`}
-        className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 py-5 transition-colors duration-150 hover:bg-paper-2 sm:-mx-4 sm:grid-cols-[minmax(0,1fr)_11rem_auto] sm:rounded-control sm:px-4"
+        className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 py-5 transition-colors duration-150 hover:bg-paper-2 sm:-mx-4 sm:grid-cols-[minmax(0,1fr)_6rem_8rem_auto] sm:rounded-control sm:px-4"
       >
         <span className="min-w-0">
           <span className="block text-lg font-semibold [overflow-wrap:anywhere]">{client.display_name}</span>
@@ -150,6 +170,7 @@ function PatientRow({ client, meetings }: { client: ClientRef; meetings: Meeting
               .join(", ") || "No meetings yet"}
           </span>
         </span>
+        <CheckInTrail ratings={ratings} />
         <span className="flex items-center gap-2 text-[0.9375rem] max-sm:col-start-1">
           {mood ? (
             <>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Quote } from "@/components/evidence/evidence-detail";
 import { formatDate } from "@/components/evidence/format";
 import type { Evidence, Meeting } from "@/lib/types";
@@ -9,6 +10,8 @@ import { MOODS, moodOf } from "./moods";
 
 const LANE = 168;
 const SHOWN = 8;
+/** Most feelings are said once. The ones that return come first, and the rest wait behind a button. */
+const ROWS = 7;
 const lineY = (rating: number) => ((MOODS.length - rating + 0.5) / MOODS.length) * LANE;
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
@@ -27,7 +30,9 @@ export function Patterns({ meetings, evidence, name }: { meetings: Meeting[]; ev
   const recorded = meetings
     .filter((m) => m.checkin !== null || (m.session_id && said.has(m.session_id)));
   const columns = recorded.slice(-SHOWN);
-  const rows = feelingRows(columns, evidence);
+  const [everything, setEverything] = useState(false);
+  const every = feelingRows(columns, evidence);
+  const rows = everything ? every : every.slice(0, ROWS);
   if (!columns.length)
     return (
       <p className="max-w-prose text-ink-2">
@@ -171,6 +176,18 @@ export function Patterns({ meetings, evidence, name }: { meetings: Meeting[]; ev
           </tbody>
         </table>
       </div>
+      {every.length > ROWS ? (
+        <Button
+          className="mt-3"
+          aria-expanded={everything}
+          onClick={() => {
+            setPicked(null);
+            setEverything(!everything);
+          }}
+        >
+          {everything ? "Show the most said" : `Show all ${every.length} feelings`}
+        </Button>
+      ) : null}
       <div aria-live="polite" className="mt-3 max-w-prose">
         {lines.length ? (
           <ul className="space-y-3">

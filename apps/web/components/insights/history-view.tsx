@@ -38,7 +38,7 @@ function HistoryBody() {
       <>
         <h1 className="text-3xl font-semibold">Sessions</h1>
         <p className="mt-3 max-w-prose text-ink-2">
-          No patient is linked to this account yet. The fictional demo comes with one and three earlier sessions.
+          No patient is linked to this account yet.
         </p>
       </>
     );

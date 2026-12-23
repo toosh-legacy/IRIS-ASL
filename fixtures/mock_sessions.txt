@@ -1,0 +1,329 @@
+# Entirely fictional. Nobody here is real, nobody signed or said any of this, and nothing is advice.
+# `python scripts/sm.py simulate` plays these through the app and writes what it stored to mock.json.
+#
+# @ patient          = days ago, check-in 1 to 5 (one session)      + planned meeting: days ahead, title
+# T: therapist line  C: patient line   C* misread caption => what the patient corrected it to
+# N: private note    R kind | shared or private | title | body, with \n for a new line
+# x days ago, title: a cancelled meeting   ? days ago, title: one nobody joined
+
+@ Jordan Vale
+= 126, 2
+T: What brings you here today?
+C: My manager moved the team meeting to a video call with no interpreter.
+C: I felt lost for most of it.
+C: I was frustrated because I had asked for an interpreter twice.
+T: What happened after the meeting?
+C: I read the notes, but half of the decisions were missing.
+C: I want to know what is decided while it is being decided.
+C: At home I am okay, my sister visits on Sundays.
+N: First meeting. Wants to be part of decisions at work, not told afterwards.
+R meeting_note | shared | Our first meeting | We talked about the video call without an interpreter.\nYou want to know what is decided while it is being decided.
+R plan | shared | One small step | 1. Write down which meetings need an interpreter.\n2. Bring the list next time.
+
+= 112, 2
+T: How did the list go?
+C: I wrote down six meetings that need an interpreter.
+C: I was nervous about sending the list to my manager.
+C: My manager said she would think about it.
+C* I felt annoyed when I waited two weeks for an answer. => I felt ignored when I waited two weeks for an answer.
+T: Who else could you ask?
+C: I want to ask HR how interpreters are booked.
+C: My brother calls me on the phone and forgets that I can't hear it.
+C: I felt annoyed with my brother.
+R meeting_note | private | Before next time | The list exists. Waiting on the manager. Ask whether HR replied.
+R plan | shared | Asking HR | 1. Send HR the list of six meetings.\n2. Ask who books the interpreter, and how early.
+
+= 98, 3
+T: Did HR write back?
+C: HR replied and booked an interpreter for the Monday meeting.
+C: I felt hopeful when I read the email from HR.
+C: The interpreter came late, so I missed the first ten minutes.
+C: I was disappointed about the late start.
+T: What helped once the interpreter arrived?
+C: My colleague pointed at the slide we were on.
+C: I felt supported by my colleague.
+C: I had dinner with my parents and we wrote on paper the whole evening.
+N: First meeting with an interpreter. Late start matters: the opening is where decisions are made.
+R meeting_note | shared | The first interpreted meeting | HR booked an interpreter for Mondays.\nThe interpreter came late. A colleague pointed at the slides, and that helped.
+
+= 84, 2
+T: How were the last two weeks?
+C: The interpreter was cancelled and nobody told me.
+C: I was angry when I walked into the meeting and saw no interpreter.
+C: I sat there for an hour and understood nothing.
+C: I felt invisible in that meeting.
+T: What did you do next?
+C: I left early and went for a run.
+C: I was exhausted after work all week.
+C: My sister asked me to teach her some signs.
+C: I felt happy when my sister asked.
+N: A hard fortnight. Two things side by side: invisible at work, happy with the sister.
+R meeting_note | private | Cancelled interpreter | Nobody told Jordan. Ask who is meant to tell people when a booking falls through.
+R plan | shared | If the interpreter is cancelled | 1. Ask for the meeting to move.\n2. If it can't move, ask for live captions and written decisions the same day.
+
+x 77, Extra meeting
+
+= 70, 3
+T: What would you like to start with?
+C: My manager agreed to move a meeting when there is no interpreter.
+C: I was surprised that my manager agreed.
+C: I felt nervous at the hospital because they called my name and I didn't hear it.
+C: The nurse came to find me after an hour.
+T: How would you like them to call you?
+C: I want the clinic to text me when it is my turn.
+C: My cousin invited me to a birthday party.
+C: I feel unsure about the party because nobody there signs.
+R plan | shared | Clinic visits | 1. Ask the front desk to text you when it is your turn.\n2. Ask for an interpreter when you book, not on the day.
+
+= 56, 3
+T: How was the clinic this time?
+C: The clinic sent me a text and it worked.
+C: I was relieved that I could sit and read while I waited.
+C* My friend from school visited and we ate until two in the morning. => My friend from school visited and we signed until two in the morning.
+C: I felt connected with my friend.
+T: What made that evening different?
+C: Everyone there signed, so I never had to ask twice.
+C: At work the slides still arrive after the meeting.
+C: I was annoyed about the slides again.
+N: Best evening in weeks was one where everybody signed. In Jordan's own words: never had to ask twice.
+R meeting_note | shared | A good evening | The clinic texted you, and it worked.\nYou spent an evening where everyone signed.
+
+= 42, 2
+T: What is coming up at work?
+C: I was worried before the team meeting because I didn't know how I would participate.
+C: The new team lead talks while looking at the screen.
+C: I felt lonely at my cousin's birthday because nobody signed.
+T: What would have helped at the birthday?
+C: One person who signs would be enough.
+C: I left the birthday early and texted my friend.
+C: My friend made me laugh and I felt better.
+R meeting_note | shared | What we talked about | Team meetings at work, and not knowing how to take part.\nYou would like to follow the slides and the interpreter at the same time.
+R meeting_note | private | For next time | Ask how the team meeting is set up, and who sends the slides.
+
+= 28, 2
+T: Tell me about the meeting on Monday.
+C: I felt excluded when I could not see the materials and the interpreter at the same time.
+C: The screen was on one wall and the interpreter stood at the other.
+C: I stopped looking at the slides and watched the interpreter.
+C: I was tired after the meeting.
+T: And at home?
+C: My sister learned some signs, and I felt happy.
+C: She signed good morning to me at breakfast.
+N: The room layout is the problem, not the interpreter.
+R prescription | shared | Example prescription | Made-up example, not a real medicine.\nExample tablet A, one each evening for 14 days.\nQuestions? Bring them to our next meeting.
+R meeting_note | shared | Where the interpreter stands | The screen and the interpreter were on different walls.\nYou would like to see both at once.
+
+= 14, 3
+T: How have the meetings been?
+C: I stopped attending the meetings for a while.
+C: I was worried that my manager would be upset with me.
+C: A colleague asked where I was, and I told him about the slides.
+C: He offered to send the slides ahead of time.
+C: I felt worried at the clinic because the nurse spoke too fast.
+T: What about the weekend?
+C: I felt lonely when everyone at dinner talked at once.
+C: I want to teach my family ten signs before the holidays.
+N: Stopped going to meetings. A colleague has offered to send the slides early.
+R plan | shared | Before the next team meeting | 1. Ask for the slides the day before.\n2. Pick a seat where you can see the screen and the interpreter together.
+R meeting_note | private | Family dinners | Family dinners came up in several sessions. Ask about them if there is time.
+
++ 14, Follow-up
++ 28, Follow-up
+
+@ Sam Okoro
+= 65, 4
+T: What would you like to talk about?
+C: I am planning a vacation.
+C: I felt excited when I booked the flight.
+C: I am nervous about the airport because announcements are only spoken.
+T: How do you usually find out about gate changes?
+C: I watch other people and follow them.
+C: I want the airline to send gate changes to my phone.
+R plan | shared | Trip checklist | Write down which parts of the trip you would like an interpreter for.
+
+= 51, 3
+T: How are the travel plans?
+C: The airline said I should call them on the phone.
+C: I was frustrated because I can't use the phone.
+C: My roommate called for me and it took five minutes.
+C: I felt grateful to my roommate.
+T: Is there another way to reach them?
+C: They have a chat, but it closes at five.
+R meeting_note | shared | Reaching the airline | The phone line didn't work for you. The chat did, until five o'clock.
+
+= 37, 4
+T: Did the chat work?
+C: The airline added a note to my ticket.
+C: I felt relieved when I saw the note on my ticket.
+C: My friends want to plan every hour of the trip.
+C: I was overwhelmed by the plan.
+T: What would you keep?
+C: I want one free day with no plan.
+R plan | shared | A free day | Tell your friends which day you would like to keep free.
+
+? 30, Short check-in
+
+= 23, 5
+T: You are back. How was it?
+C: The trip was good and the hotel had a doorbell with a light.
+C: I felt safe in that hotel.
+C: At the airport a gate changed and my phone told me first.
+C: I was proud because I helped another family find the gate.
+T: What do you want to keep from this trip?
+C: I want to ask for the light every time I travel.
+N: Went from following other people at the gate to showing a family where to go.
+R meeting_note | shared | After the trip | The hotel had a doorbell with a light.\nYour phone told you about the gate first, and you helped a family find it.
+
+= 9, 4
+T: What is new since the trip?
+C: My landlord wants to raise the rent in spring.
+C: I was worried about the rent all week.
+C: I asked the landlord for a letter so I can read it slowly.
+C: I felt calm after I had the letter.
+T: What does the letter say?
+C: It says I can answer until February.
+R plan | shared | The letter from your landlord | 1. Bring the letter next time.\n2. Write down two questions about it.
+
++ 2, Session 6
+
+@ Priya Raman
+= 89, 2
+T: What made you book this meeting?
+C: I started college and the lectures are very fast.
+C: I feel overwhelmed after every lecture.
+C: The captions are wrong when the professor says a name.
+T: What do you do after class?
+C: I copy notes from a classmate.
+C: I was embarrassed to ask my classmate again.
+R meeting_note | shared | Starting college | Lectures are fast, and the captions miss names.\nAsking a classmate for notes is hard.
+
+= 75, 2
+T: How did the week go?
+C: I failed a small exam.
+C: I felt ashamed when I saw the grade.
+C: The exam had questions about a video without captions.
+T: Did you tell the professor?
+C: I wrote an email but I did not send it.
+C: I was afraid of the answer.
+N: The exam used a video without captions. The email is written but not sent.
+R plan | shared | The email | 1. Read the email once more together.\n2. Send it when you feel ready.
+
+= 61, 3
+T: What happened with the email?
+C: I sent the email to my professor.
+C: The professor said sorry and gave me a new exam date.
+C: I felt relieved when I read the answer.
+C* I passed the exam on Friday, and I was poured. => I passed the exam on Friday, and I was proud.
+T: What helped you study?
+C: My mother sat next to me while I was learning.
+C: I felt loved when my mother stayed up with me.
+R meeting_note | shared | The new exam | You sent the email. The professor gave you a new date, and you passed.
+
+= 47, 3
+T: How are things with your classmates?
+C: There is a study group, but they talk in the dark corner of the cafe.
+C: I felt left out when they laughed and I missed the joke.
+C: One classmate asked me how to sign thank you.
+C: I was surprised and happy.
+T: What would make the group easier?
+C: I want us to meet in a room with good light.
+R plan | shared | Study group | Suggest a room with good light, and a table where you can see every face.
+
+= 33, 4
+T: Did the group change rooms?
+C: We moved to a bright room in the library.
+C: I felt included when they waited for me to look up.
+C: Two people in my class are learning to sign.
+C: I was excited to teach them the alphabet.
+T: And your family?
+C: My father asked me what I study, and I explained it for an hour.
+C: I felt proud when my father understood me.
+N: "They waited for me to look up." Worth coming back to.
+R meeting_note | shared | The bright room | The study group moved, and they waited for you to look up.
+
+= 12, 3
+T: How is the end of the semester?
+C: I have three exams in one week.
+C: I am anxious about the last exam.
+C: I sleep badly before every exam.
+C: My classmates share their notes with me now, and I share mine.
+T: What would help in that week?
+C: I want to study in the mornings and stop at six.
+C: I felt better after I made the plan.
+R plan | shared | Exam week | 1. Study in the mornings.\n2. Stop at six.\n3. One evening with friends.
+R prescription | private | Example prescription, draft | Made-up example, not a real medicine. Not shared.
+
++ 1, Session 7
++ 15, After the exams
+
+@ Luis Ortega
+= 58, 3
+T: What has been on your mind?
+C: I moved to a new apartment and the doorbell has no light.
+C: I missed three deliveries.
+C: I was annoyed when the neighbor knocked and I didn't know.
+T: What have you tried?
+C: I asked the landlord for a light and he forgot.
+C: I want a doorbell that I can see.
+R plan | shared | The doorbell | Send the landlord a written request, with a date.
+
+= 44, 2
+T: Any news about the doorbell?
+C: The landlord has not answered.
+C: The fire alarm in my apartment only makes a sound.
+C: I feel unsafe at night because of the alarm.
+T: Who else could help?
+C: My neighbor promised to knock hard and send me a text.
+C: I was thankful to my neighbor.
+N: The alarm matters more than the doorbell. Ask first about it next time.
+R meeting_note | shared | The alarm | The fire alarm only makes a sound.\nYour neighbor will text you. That is a help, not a solution.
+R plan | shared | Asking about the alarm | Ask the landlord in writing for an alarm with a light.
+
+= 30, 4
+T: What changed since last time?
+C: The landlord installed an alarm with a light.
+C: I felt safe on the first night.
+C: I slept for eight hours.
+C: My daughter visited and pressed the doorbell ten times.
+C: I was happy because I saw it every time.
+T: What is next for you?
+C: I want to invite my friends for dinner.
+R meeting_note | shared | The light works | There is a light on the alarm and on the doorbell.\nYour daughter tested it ten times.
+
+= 16, 4
+T: How was the dinner?
+C: Six friends came and we signed across the whole table.
+C: I felt welcome in my own apartment.
+C: My son did not come because he was working.
+C: I was sad that my son missed it.
+T: Did you tell him?
+C: I sent him a video from the dinner.
+C: He wants to come next month, and I am glad.
+R plan | shared | Next dinner | Ask your son which day works for him before you choose the date.
+
++ 5, Session 5
+
+@ Hana Kim
+= 24, 2
+T: Thank you for coming. Where shall we start?
+C: I started a new job in a bakery.
+C: My boss gives instructions while he turns to the oven.
+C: I was confused about the orders on my first day.
+C: I felt stupid when I made the wrong bread.
+T: What would make the orders clear?
+C: I want the orders on a whiteboard.
+R meeting_note | shared | The first weeks at the bakery | Your boss talks while facing the oven, so you miss the orders.
+R plan | shared | The whiteboard | Ask your boss to write the orders on a whiteboard each morning.
+
+= 10, 3
+T: Did you ask about the whiteboard?
+C: My boss bought a whiteboard the next day.
+C: I felt respected when I saw the whiteboard.
+C: A coworker still talks to me with his back turned.
+C: I was irritated, but I tapped his shoulder and he turned.
+T: How did he react?
+C: He said sorry and now he taps the table first.
+N: Two changes in two weeks, and Hana asked for both.
+R meeting_note | shared | Two small changes | There is a whiteboard now, and your coworker taps the table first.
+
++ 4, Session 3

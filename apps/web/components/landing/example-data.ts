@@ -37,7 +37,7 @@ const line = (n: number, date: string, clock: number, text: string, items: Conte
 export const EARLIER: Evidence[] = [
   line(
     1,
-    "2026-09-08T10:00:00Z",
+    "2026-11-11T10:00:00Z",
     312_000,
     "I was worried before the team meeting because I didn't know how I would participate.",
     [
@@ -47,7 +47,7 @@ export const EARLIER: Evidence[] = [
   ),
   line(
     2,
-    "2026-09-22T10:00:00Z",
+    "2026-11-25T10:00:00Z",
     505_000,
     "I felt excluded when I could not see the materials and the interpreter at the same time.",
     [
@@ -60,7 +60,7 @@ export const EARLIER: Evidence[] = [
       item("e4", "reported_feeling", "Excluded", "I felt excluded"),
     ],
   ),
-  line(3, "2026-10-06T10:00:00Z", 228_000, "I stopped attending the meetings for a while.", [
+  line(3, "2026-12-09T10:00:00Z", 228_000, "I stopped attending the meetings for a while.", [
     item("e5", "reported_action", "Stopped attending meetings", "I stopped attending the meetings"),
   ]),
 ];

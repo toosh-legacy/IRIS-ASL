@@ -280,9 +280,11 @@ def localdb(action: str) -> str:
 
 def database(state: dict) -> str:
     """The configured database, or the embedded one, started here if it is not running."""
-    configured = setting("DATABASE_URL")
-    if configured:
-        return configured
+    return setting("DATABASE_URL") or embedded(state)
+
+
+def embedded(state: dict) -> str:
+    """The local one. Tests create and drop databases, so they never touch a configured server."""
     if localdb("status") != "running":
         localdb("start")
         state["started_postgres"] = True
@@ -461,6 +463,12 @@ def cli(command: str, *extra: str) -> None:
     call([PY, "-m", "app.cli", command, *extra], API, env)
 
 
+def simulate() -> None:
+    """Replay fixtures/mock_sessions.txt through the app. Uses its own local database."""
+    bootstrap()
+    call([PY, "-m", "app.simulate"], API, None)
+
+
 def stop_services(state: dict) -> list[str]:
     stopped = [name for name, proc in state.pop("services", {}).items() if kill(proc)]
     save(state)
@@ -515,7 +523,7 @@ def test(names: list[str], extra: list[str]) -> int:
     if "e2e" in wanted and "build" not in wanted:
         wanted.append("build")
     bootstrap(browsers="e2e" in wanted)
-    server_db = database(load()) if {"pytest", "e2e"} & set(wanted) else ""
+    server_db = embedded(load()) if {"pytest", "e2e"} & set(wanted) else ""
     api_port, web_port = free_port(), free_port()
     api_url, url = f"http://127.0.0.1:{api_port}", f"http://localhost:{web_port}"
     node, bins, built_web = tool("node"), WEB / "node_modules", RUN / "web-test"
@@ -557,6 +565,7 @@ def test(names: list[str], extra: list[str]) -> int:
         db_task(server_db, "ensure", name)
         try:
             fast = {**mode_env(False), "FIXTURE_SPEED": "5", "DEMO_LAUNCH_PER_MINUTE": "1000"}
+            fast["DEMO_DATA"] = "small"
             started.append(
                 start_api(api_env(db, web_port, api_port, **fast), api_port, logs / "e2e-api.log")
             )
@@ -623,6 +632,8 @@ def main() -> int:
         "dev": dev,
         "seed": lambda: cli("seed"),
         "reset-demo": lambda: cli("reset-demo"),
+        "database": lambda: cli("database"),
+        "simulate": simulate,
         "status": status,
         "stop": stop,
     }

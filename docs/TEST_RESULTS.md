@@ -12,7 +12,7 @@ python scripts/sm.py test e2e        # one suite; logs are in .local/run/test/
 |---|---|---|
 | python-lint | ruff on the API and scripts, mypy on the API | pass |
 | web-lint | eslint, `next typegen`, `tsc --noEmit` | pass |
-| pytest | API, pipeline and provider tests on throwaway databases | 347 passed |
+| pytest | API, pipeline and provider tests on throwaway databases | 350 passed |
 | vitest | browser logic: call signalling, recognition, reducer, search capture | 61 passed |
 | build | production build, then a scan of the bundle for secret names and values | pass |
 | e2e | Playwright against the production build and a real API | 42 passed |

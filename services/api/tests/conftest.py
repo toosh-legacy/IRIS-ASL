@@ -13,6 +13,7 @@ os.environ.update(
     AUTH_MODE="demo",
     SECRET_KEY="test-secret-key-that-is-long-enough-000",
     FRONTEND_ORIGIN="http://localhost:3000",
+    DEMO_DATA="small",
     FIXTURE_SPEED="100",
     DB_POOL_SIZE="4",
     DEMO_LAUNCH_PER_MINUTE="100000",

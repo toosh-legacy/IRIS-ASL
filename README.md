@@ -29,6 +29,8 @@ busy it uses the next free one).
 | `python scripts/sm.py bootstrap` | Install dependencies only |
 | `python scripts/sm.py dev` | Development servers |
 | `python scripts/sm.py seed` | Load the fictional records (safe to repeat) |
+| `python scripts/sm.py simulate` | Replay `fixtures/mock_sessions.txt` through the app and rewrite the sample data |
+| `python scripts/sm.py database` | Check the database connection and count what is in it |
 | `python scripts/sm.py test` | Every check, in parallel. Add names to run some |
 | `python scripts/sm.py reset-demo` | Delete demo data only |
 | `python scripts/sm.py status` / `stop` | See or stop what it started |

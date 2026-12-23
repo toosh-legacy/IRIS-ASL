@@ -15,7 +15,7 @@ simulated conversation runs for about 40 seconds and plays once per demo.
 | 0:43 | Point at "Relieved" (it moves down after about 7 seconds) | It shows what was said, with the words it came from. No reading of faces, no scores. |
 | 1:05 | When "I stopped asking" settles: **Correct**, take the simulated suggestion, save | The signer has the last word. Everything drawn from the line changes with it. |
 | 1:12 | The signer presses **Stop processing** | Either person can stop, and only that person can start it again. |
-| 1:20 | Related experiences, then the graph with its fit button | Earlier approved sessions: worried, then excluded. Today, relieved. Each link opens its source. |
+| 1:20 | Related experiences, then the graph with its fit button | Two weeks ago a colleague offered to send the slides early. Today, relieved. Each link opens its source. |
 | 1:50 | Paste the note, save, **Publish to patient**, then **Leave** and **End session** | The therapist decides what to share. |
 | 2:15 | The patient's home page | It is on the meeting it belongs to. |
 | 2:30 | The therapist's patient page: check-ins, feelings said, connections | The patient's own answers and words over time. Counts, not scores. |

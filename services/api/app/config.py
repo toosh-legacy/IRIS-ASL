@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     db_pool_size: int = 10
     frontend_origin: str = "http://localhost:3000"
     api_base_url: str = "http://localhost:8000"
+    demo_data: Literal["full", "small"] = "full"
     fixture_speed: float = 1.0
     demo_launch_per_minute: int = 30
     commands_per_minute: int = 240

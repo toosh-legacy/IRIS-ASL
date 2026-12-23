@@ -7,6 +7,7 @@ import time
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import asyncpg
 
@@ -30,11 +31,24 @@ async def _init_connection(conn: asyncpg.Connection) -> None:
     )
 
 
+def connection(url: str) -> dict[str, Any]:
+    """How to reach a configured database. Anything that is not on this machine is encrypted."""
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    if parts.port == 6543 and host.endswith("supabase.com"):
+        raise RuntimeError(
+            "DATABASE_URL uses Supabase's transaction pooler (port 6543), which does not support"
+            " prepared statements. Copy the Session pooler address instead (port 5432)."
+        )
+    local = host in ("", "localhost", "127.0.0.1", "::1")
+    return {"dsn": url} if local or "sslmode=" in parts.query else {"dsn": url, "ssl": "require"}
+
+
 async def open_pool(url: str, size: int = 10) -> asyncpg.Pool:
     global _pool
     # command_timeout keeps a stuck query from holding a session lock forever.
     _pool = await asyncpg.create_pool(
-        url, min_size=1, max_size=size, init=_init_connection, command_timeout=30
+        **connection(url), min_size=1, max_size=size, init=_init_connection, command_timeout=30
     )
     return _pool
 

@@ -1,6 +1,8 @@
 import asyncio
 from datetime import UTC, datetime, timedelta
 
+import pytest
+
 from app.db import pool
 from app.routers import portal
 
@@ -194,3 +196,56 @@ async def test_a_record_deleted_meanwhile_is_not_logged_as_published(demo, monke
     assert reply.status_code == 404
     logged = await pool().fetch("SELECT action FROM audit_events WHERE object_id = $1", made)
     assert [r["action"] for r in logged] == ["record.created"]
+
+
+async def test_the_full_sample_data_loads_completely(http, launch, monkeypatch) -> None:
+    from app.config import get_settings
+    from app.services.seed import dataset
+
+    monkeypatch.setattr(get_settings(), "demo_data", "full")
+    data = dataset()
+    demo = await launch()
+    clients = {
+        c["display_name"]: c["id"] for c in (await demo.therapist.get("/me")).json()["clients"]
+    }
+    assert set(clients) == {c["display_name"] for c in data["clients"]}
+    for client in data["clients"]:
+        root = f"/clients/{clients[client['display_name']]}"
+        lines = [line for s in client["sessions"] for line in s["utterances"]]
+        shown = (await demo.therapist.get(f"{root}/evidence")).json()["evidence"]
+        assert [e["text"] for e in shown] == [line["text"] for line in lines]
+        assert [len(e["items"]) for e in shown] == [len(line["items"]) for line in lines]
+        records = (await demo.therapist.get(f"{root}/records")).json()["records"]
+        assert len(records) == sum(len(m.get("records", [])) for m in client["meetings"])
+    meetings = (await demo.therapist.get("/meetings")).json()["meetings"]
+    assert len(meetings) == sum(len(c["meetings"]) for c in data["clients"])
+    assert {m["status"] for m in meetings} == {"ended", "open", "upcoming", "missed", "cancelled"}
+
+    # Every approved summary still quotes the lines it cites, and the notes are the therapist's.
+    for meeting in (m for m in meetings if m["status"] == "ended"):
+        room = f"/sessions/{meeting['session_id']}"
+        summary = (await demo.therapist.get(f"{room}/summary")).json()
+        stored = await pool().fetchval(
+            "SELECT jsonb_array_length(items) FROM summaries WHERE session_id = $1",
+            meeting["session_id"],
+        )
+        assert summary["status"] == "approved" and len(summary["items"]) == stored > 0
+        assert (await demo.client.get(f"{room}/annotations")).status_code in (403, 404)
+    assert "private" not in str((await demo.client.get("/meetings")).json())
+
+
+async def test_no_table_is_open_to_a_hosts_own_web_api() -> None:
+    rows = await pool().fetch(
+        "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND NOT rowsecurity"
+    )
+    assert [r["tablename"] for r in rows] == []
+
+
+def test_a_remote_database_is_always_encrypted() -> None:
+    from app.db import connection
+
+    remote = "postgresql://postgres.ref:pw@aws-0-x.pooler.supabase.com:5432/postgres"
+    assert connection(remote) == {"dsn": remote, "ssl": "require"}
+    assert connection("postgresql://postgres@127.0.0.1:5433/signmind").keys() == {"dsn"}
+    with pytest.raises(RuntimeError, match="Session pooler"):
+        connection(remote.replace(":5432", ":6543"))

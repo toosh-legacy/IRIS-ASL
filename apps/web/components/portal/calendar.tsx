@@ -21,6 +21,9 @@ const STATUS: Record<Meeting["status"], string> = {
   cancelled: "Cancelled",
 };
 
+/** Enough to plan by. Any day in the month above opens the rest. */
+const FEW = { ahead: 5, all: 10 };
+
 /** Month at a glance, then the meetings themselves with whatever was published for each. */
 export function Calendar({
   role,
@@ -35,10 +38,12 @@ export function Calendar({
   const [shown, setShown] = useState(() => new Date());
   const [day, setDay] = useState<string | null>(null);
   const [all, setAll] = useState(false);
+  const [long, setLong] = useState(false);
   const meetings = calendar.data?.meetings ?? [];
   const busy = new Map<string, Meeting[]>();
   for (const meeting of meetings) busy.set(dayKey(meeting.starts_at), [...(busy.get(dayKey(meeting.starts_at)) ?? []), meeting]);
   const listed = day ? (busy.get(day) ?? []) : all ? meetings.toReversed() : meetings.filter(isAhead);
+  const few = day ? listed.length : all ? FEW.all : FEW.ahead;
   const today = dayKey(new Date());
   const month = shown.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
   const turn = (step: number) => setShown(new Date(shown.getFullYear(), shown.getMonth() + step, 1));
@@ -118,6 +123,7 @@ export function Calendar({
               onClick={() => {
                 setDay(null);
                 setAll(every);
+                setLong(false);
               }}
               className={`min-h-11 rounded-[6px] text-[0.9375rem] font-medium ${on ? "bg-white shadow-[0_1px_3px_rgb(18_28_34/0.2)]" : "hover:bg-white/60"}`}
             >
@@ -137,11 +143,18 @@ export function Calendar({
           Loading meetings
         </p>
       ) : listed.length ? (
-        <ul className="mt-2 divide-y divide-paper-line">
-          {listed.map((meeting) => (
-            <MeetingRow key={meeting.id} meeting={meeting} role={role} onChanged={calendar.reload} />
-          ))}
-        </ul>
+        <>
+          <ul className="mt-2 divide-y divide-paper-line">
+            {(long ? listed : listed.slice(0, few)).map((meeting) => (
+              <MeetingRow key={meeting.id} meeting={meeting} role={role} onChanged={calendar.reload} />
+            ))}
+          </ul>
+          {listed.length > few ? (
+            <Button variant="ghost" className="-ml-4" aria-expanded={long} onClick={() => setLong(!long)}>
+              {long ? "Show fewer meetings" : `Show all ${listed.length} meetings`}
+            </Button>
+          ) : null}
+        </>
       ) : (
         <p className="mt-4 text-ink-2">
           {role === "client" ? "Nothing planned. Your therapist adds meetings here." : "Nothing planned yet."}

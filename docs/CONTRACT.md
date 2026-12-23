@@ -115,7 +115,7 @@ app/live.py             LiveSession registry: transcripts, streams, hold, sequen
 app/routers/*.py        sessions, consent, recognition, events, utterances, demo, auth,
                         annotations                                                       [core]
 app/services/retention.py  persist_confirmed / purge_utterance / apply_consent_change     [core]
-app/services/seed.py    clone_seed(conn, org_id) from fixtures/seed.json                  [core]
+app/services/seed.py    clone_seed(conn, org_id) from fixtures/mock.json                  [core]
 app/providers/*.py      iris.py, fixture.py, base.py; llm.py, embedding.py                [pipeline]
 app/pipeline/reducer.py  phrase snapshots -> Transcript upserts                           [pipeline]
 app/pipeline/extract.py  extraction + validation                                          [pipeline]
