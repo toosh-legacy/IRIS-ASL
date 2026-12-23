@@ -314,3 +314,76 @@ def test_nothing_related_means_nothing_shown():
     for group in ("development", "held_out"):
         results, _ = score_retrieval(CASES["retrieval"][group])
         assert results["shows nothing when nothing fits"].endswith("(100%)")
+
+
+# --- Rules added after the blind evaluation (tests/eval). Sentences here are in neither half. ---
+
+OBJECT_AND_LIST_FEELINGS = {
+    "The dog that frightened me was big.": [("Frightened", "past")],
+    "The rent worries me.": [("Worries", "unknown")],
+    "I told her the film scared me.": [("Scared", "past")],
+    "It didn't upset me.": [],
+    "It hardly bothered me.": [],
+    "Nothing scares me about it.": [],
+    "He tried to frighten me but I laughed.": [],
+    "She said that the film scared me.": [],
+    "Maybe it upset me.": [],
+    "It would upset me if they left.": [("Upset", "hypothetical")],
+    "Part of me was angry.": [("Angry", "past")],
+    "No part of me was angry.": [],
+    "I barely felt nervous.": [],
+    "I almost always feel nervous.": [("Nervous", "unknown")],
+    "I was proud of my students and sad when they left.": [("Proud", "past"), ("Sad", "past")],
+    "I was happy to see my mother relaxed and proud.": [("Happy", "past")],
+    "I was happy to see him healthy and calm.": [("Happy", "past")],
+    "Dad wrote that I was angry.": [],
+    "Tom signed, I am so bored of this.": [],
+    "She was like, I'm furious.": [],
+    "My sister signed and I was happy.": [("Happy", "past")],
+    "I texted him, I am angry.": [("Angry", "current")],
+    "Write down that I feel desperate.": [],
+}
+
+
+@pytest.mark.parametrize("text", OBJECT_AND_LIST_FEELINGS)
+def test_feelings_around_other_verbs(text):
+    assert feelings(text) == OBJECT_AND_LIST_FEELINGS[text]
+
+
+@pytest.mark.parametrize(
+    ("text", "kind", "value"),
+    [
+        ("I plan to change jobs.", "patient_goal", "To change jobs"),
+        ("I'm trying to cook more.", "patient_goal", "To cook more"),
+        ("My main goal is to rest.", "patient_goal", "To rest"),
+        ("I want my uncle to visit.", "patient_goal", "My uncle to visit"),
+        ("I repaired the fence.", "reported_action", "Repaired the fence"),
+        ("I feel like people avoid me.", "reported_thought", "People avoid me"),
+    ],
+)
+def test_goals_actions_and_opinions(text, kind, value):
+    assert (kind, value) in [(i.kind, i.value) for i in rules(text).items]
+
+
+@pytest.mark.parametrize("text", ["I needed help.", "I am not trying to win.", "I almost cried."])
+def test_states_and_denials_are_neither_actions_nor_goals(text):
+    assert rules(text).items == []
+
+
+def test_topic_phrases_need_the_phrase():
+    assert rules("I sat alone at work.").topic == "Workplace communication"
+    assert rules("I want to go to a studio at work out time.").topic is None
+    assert rules("I found a new flat.").topic == "Housing"
+    assert rules("I had a flat tyre.").topic is None
+    assert rules("We make plans together.").topic is None
+
+
+@pytest.mark.parametrize("cause", ["Nobody", "No one", "Nothing", "Nobody ever"])
+def test_an_absent_cause_is_not_a_stated_feeling(cause):
+    result = rules(f"{cause} made me feel excluded this time.")
+    assert not [i for i in result.items if "feeling" in i.kind]
+
+
+def test_a_real_cause_with_a_negative_word_is_still_heard():
+    items = rules("Doing nothing made me feel excluded.").items
+    assert [i.value for i in items if "feeling" in i.kind] == ["Excluded"]

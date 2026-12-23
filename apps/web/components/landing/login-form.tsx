@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { inputClass } from "@/components/insights/page-shell";
+import { useApi } from "@/components/insights/use-api";
 import { Button } from "@/components/ui/button";
 import { type Identity, RequestError, api, setIdentity } from "@/lib/api";
 
 export function LoginForm() {
   const router = useRouter();
+  const config = useApi<{ demo_available: boolean }>("/config");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -63,12 +65,14 @@ export function LoginForm() {
             {busy ? "Signing in" : "Sign in"}
           </Button>
         </form>
-        <p className="mt-6 text-ink-2">
-          No account?{" "}
-          <Link href="/" className="inline-flex min-h-11 items-center text-mint-deep underline underline-offset-4">
-            Start the fictional demo
-          </Link>
-        </p>
+        {config.data?.demo_available ? (
+          <p className="mt-6 text-ink-2">
+            No account?{" "}
+            <Link href="/" className="inline-flex min-h-11 items-center text-mint-deep underline underline-offset-4">
+              Start the fictional demo
+            </Link>
+          </p>
+        ) : null}
       </div>
     </main>
   );

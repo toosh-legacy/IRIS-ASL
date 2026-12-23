@@ -2,6 +2,9 @@
 
 Retrieved 2026-12-22 from public pages, without an account. Implementation:
 `services/api/app/providers/iris.py`. Nothing here has been exercised against the live service.
+`scripts/fake_sign_speak.py` is a stand-in built from these pages, with a real WebRTC peer; it can only
+prove that we follow the pages. `scripts/live_check.py` tests a real key without opening a call, and
+[LIVE_RUN.md](LIVE_RUN.md) is the checklist for the first real run.
 
 ## Sources
 
@@ -19,7 +22,7 @@ Retrieved 2026-12-22 from public pages, without an account. Implementation:
 
 ## Blockers
 
-1. **No API key** was available. The live path is tested against a fake HTTP transport only.
+1. **No API key** was available. The live path is tested against stand-ins only.
 2. **The API terms at client.sign-speak.com are unread** (they need an account). Read them before
    any live use, especially retention and permitted use of video.
 3. **Organizer confirmation is needed.** The public customer terms, section 5.1, exclude health
@@ -122,6 +125,24 @@ is returned to the user as busy. Live mode never falls back to the fixture.
 
 ## Unverified
 
+The code relies on each of these, and the pages do not settle them:
+
+- An audio section offered as `inactive` is accepted. The guide only says the section must exist. We
+  use it so that a signer's microphone is never sent.
+- Browsers may read `Location` on the `201` (`Access-Control-Expose-Headers`), and may send `DELETE`
+  with `keepalive` while a page unloads. `live_check.py` checks the first.
+- `session.admitted` echoes `slr.sign_activity_detection.autotrigger`. If it does not, the browser also
+  sends `slr.start`, and nothing says what that does with autotrigger on.
+- A pause in signing ends the utterance with `slr.transcript.done` when continuous mode and
+  autotrigger are both on.
+- What happens to video sent while waiting for a slot. The guide says it "isn't processed", not that it
+  is dropped. The browser sends it from Start, so the consent text covers it.
+- Phrases keep their order and position within an item. We use the position as a phrase's identity.
+- An utterance stays under 200 phrases and 64 KB, and events under 40 a second. Beyond that we drop
+  the event or close our socket.
+- A call id contains only letters, digits, `-` and `_`. Otherwise the server cannot hang up.
+- ASR's zero point is the moment of `session.admitted`.
+- Opening `/realtime/calls` with a body that is not SDP is refused before anything is billed.
 - Whether both previews are enabled for a hackathon account, and which models it may use.
 - Whether `POST /realtime/client_secrets` accepts `Idempotency-Key`. Its reference does not list the
   header, so we do not send it. Repeating a mint is harmless: an unused secret expires.

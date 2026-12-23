@@ -1,7 +1,9 @@
 # Replace the host name. Caddy obtains and renews the certificate and proxies WebSockets as is.
 signmind.example.org {
 	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
 
+	# The API sets its own security headers.
 	@api path /api/*
 	handle @api {
 		reverse_proxy 127.0.0.1:8000 {
@@ -10,14 +12,15 @@ signmind.example.org {
 		}
 	}
 	handle {
+		header {
+			# Scripts load from here only. Next.js needs its own inline ones. The browser talks to this
+			# host and, in live mode, straight to Sign-Speak.
+			Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' wss://{hostport} https://api.sign-speak.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+			Permissions-Policy "camera=(self), microphone=(self)"
+			Referrer-Policy no-referrer
+			X-Content-Type-Options nosniff
+			-X-Powered-By
+		}
 		reverse_proxy 127.0.0.1:3000
-	}
-
-	header {
-		Strict-Transport-Security "max-age=31536000"
-		X-Content-Type-Options nosniff
-		Referrer-Policy no-referrer
-		Permissions-Policy "camera=(self), microphone=(self)"
-		Content-Security-Policy "frame-ancestors 'none'"
 	}
 }

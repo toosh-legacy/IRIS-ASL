@@ -6,6 +6,9 @@ import { SessionStore, useStore } from "@/lib/session-store";
 import { LocalMedia } from "./local-media";
 import type { Prefs } from "./prefs";
 
+/** The server ends a stream after this long without its speaker, and a stop can't reach us meanwhile. */
+const OFFLINE_LIMIT_MS = 20_000;
+
 const loadIce = () =>
   api<{ ice_servers: RTCIceServer[] }>("/config").then(
     (config) => config.ice_servers,
@@ -43,10 +46,17 @@ export function useMeeting(sessionId: string, identity: Identity, prefs: Prefs) 
       call.setTracks({ audio: mic.track, video: camera.track });
       recognition.setTrack(role === "client" ? camera.track : mic.track);
     };
+    let offline: ReturnType<typeof setTimeout> | undefined;
     const follow = () => {
-      const { session } = store.get().view;
+      const { connection, view } = store.get();
+      const { session } = view;
+      if (connection === "open") {
+        clearTimeout(offline);
+        offline = undefined;
+      } else offline ??= setTimeout(() => recognition.stop(), OFFLINE_LIMIT_MS);
       if (!session) return;
-      recognition.follow(session.streams[role].state);
+      const hold = session.processing_hold;
+      recognition.follow(session.streams[role].state, hold !== null && hold.role !== role);
       if (session.state === "ended" && call.get().status !== "closed") release();
     };
     const ready = () => {
@@ -65,6 +75,7 @@ export function useMeeting(sessionId: string, identity: Identity, prefs: Prefs) 
 
     return () => {
       mounted = false;
+      clearTimeout(offline);
       window.removeEventListener("pagehide", release);
       navigator.mediaDevices?.removeEventListener("devicechange", media.refreshDevices);
       for (const stop of unsubscribe) stop();

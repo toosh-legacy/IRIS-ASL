@@ -1,12 +1,15 @@
 import asyncio
 import json
+import os
+import subprocess
+import sys
 from typing import Any
 
 import httpx
 import pytest
 
 from app import providers
-from app.config import Settings
+from app.config import ROOT, Settings
 from app.providers import ProviderError, ProviderUpdate, fixture, iris
 
 BASE = "https://api.sign-speak.com/v1"
@@ -359,3 +362,12 @@ def test_fixture_pace_is_realistic_at_normal_speed():
     for turn in TURNS:
         assert 4 <= fixture.pace(turn)[1] <= 6
     assert fixture.FIRST_DELAY_S <= 1.5 and 3 <= fixture.GAP_S <= 5
+
+
+def test_the_optional_model_sdk_is_not_loaded_unless_configured():
+    """It is most of the start-up time, and a restart drops every unsaved caption."""
+    code = "import sys, app.main; sys.exit('anthropic' in sys.modules)"
+    env = {**os.environ, "APP_MODE": "fixture", "AUTH_MODE": "demo", "LLM_PROVIDER": ""}
+    cmd = [sys.executable, "-c", code]
+    done = subprocess.run(cmd, env=env, cwd=ROOT / "services" / "api")  # noqa: S603
+    assert done.returncode == 0

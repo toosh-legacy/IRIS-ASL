@@ -78,6 +78,9 @@ async def test_password_login_and_cli_user(http, monkeypatch, capsys) -> None:
     async with db.pool().acquire() as conn:
         await cli.create_user(conn, doctor)
         await cli.create_user(conn, patient)
+        with pytest.raises(SystemExit, match="already exists"):
+            await cli.create_user(conn, argparse.Namespace(**{**vars(doctor), "org": "org_twice"}))
+        assert not await conn.fetchval("SELECT 1 FROM organizations WHERE id = 'org_twice'")
     assert "a-good-password" not in capsys.readouterr().out
     response = await login(http, "doc@example.test", "a-good-password")
     assert response.status_code == 200

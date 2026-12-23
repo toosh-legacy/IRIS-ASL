@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
-import { API, call, launch, meeting, person, rest } from "./helpers";
+import { API, call, expect, launch, meeting, person, rest, test } from "./helpers";
 import type { Evidence } from "../lib/types";
 
 const RELIEF = "Today I felt relieved because a colleague shared the slides ahead of time.";

@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-import { launch, person } from "./helpers";
+import { expect, launch, person, test } from "./helpers";
 
 test("the graph opens onto exact sources and has a list alternative", async ({ browser, request }) => {
   const demo = await launch(request);
