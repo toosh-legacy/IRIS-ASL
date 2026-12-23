@@ -1,0 +1,21 @@
+[Unit]
+Description=SignMind API (one process: live captions and sockets are held in its memory)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=signmind
+WorkingDirectory=/srv/signmind/services/api
+EnvironmentFile=/etc/signmind/api.env
+# Keep --workers 1. A second worker or replica would not share live sessions.
+ExecStart=/srv/signmind/services/api/.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log --proxy-headers --forwarded-allow-ips 127.0.0.1
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=20
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

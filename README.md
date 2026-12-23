@@ -1,1 +1,80 @@
-# IRIS-ASL
+# SignMind
+
+ASL-first video conversations with captions, and a private memory in which every insight opens onto
+the exact words it came from. Built for the IRIS 5 Hackathon by Sign-Speak.
+
+A Deaf signer signs. Both people see captions. The therapist's private sidebar shows the feeling the
+signer **stated**, the topic, and earlier approved records that relate to it. The signer can correct
+any line, and the correction flows through to everything derived from it. Either person can stop.
+
+**This is a fictional demonstration, not for clinical use.** It does not diagnose, score risk, or
+infer emotion from a face, body or signing pace. Captions supplement a qualified interpreter; they do
+not replace one. Never enter real patient information.
+
+## Run it
+
+Needs Python 3.12+ and Node 22+. No Docker, no database install, no API keys.
+
+```
+python scripts/sm.py demo
+```
+
+The first run installs dependencies. It then starts an embedded PostgreSQL with pgvector, the API and
+the web app, and prints the address (normally http://localhost:3000).
+
+| Command | What it does |
+|---|---|
+| `python scripts/sm.py bootstrap` | Install dependencies only |
+| `python scripts/sm.py dev` | Development servers |
+| `python scripts/sm.py seed` | Load the fictional records (safe to repeat) |
+| `python scripts/sm.py test` | Every check, in parallel. Add names to run some |
+| `python scripts/sm.py reset-demo` | Delete demo data only |
+| `python scripts/sm.py status` / `stop` | See or stop what it started |
+
+`make <command>` works too. The walkthrough is in [docs/DEMO.md](docs/DEMO.md).
+
+## Two modes, never mixed
+
+**Fixture mode** (default) plays typed, simulated captions through the same event, consent, evidence
+and permission code as live mode. It is labelled "Simulated captions" throughout. No video leaves the
+browser for recognition.
+
+**Live mode** uses Sign-Speak IRIS 5. Put this in `.env` (copy `.env.example`):
+
+```
+APP_MODE=live
+AUTH_MODE=password
+SECRET_KEY=<32+ random bytes>
+SIGN_SPEAK_API_KEY=<secret key>
+STT_PROVIDER=sign-speak        # optional spoken English captions
+```
+
+Create accounts with `python -m app.cli create-user --help` from `services/api`, then run
+`python scripts/sm.py demo --live`. If live recognition fails, the app says so. It never switches to
+simulated captions.
+
+> The live path is written against Sign-Speak's published `/v1` documentation and tested against a
+> fake transport. **It has not been run against the real service**: that needs a key and a consenting
+> signer. See [docs/PROVIDER_CONTRACT.md](docs/PROVIDER_CONTRACT.md).
+
+Optional: `LLM_PROVIDER=anthropic` extracts context with Claude instead of the built-in rules, and an
+OpenAI-compatible embedding endpoint adds vector ranking. Both send approved or live caption text to
+that provider, so cover it in the consent you ask for.
+
+## Privacy by design
+
+- Nothing is captured before consent. Four separate choices; only live processing is needed for captions.
+- Unconfirmed captions stay in memory. A line is saved only when its speaker confirms it and has
+  allowed saving. No video or audio is ever stored.
+- Deleting a line, or withdrawing consent, removes its context, vector, graph links and summary lines,
+  and blanks notes attached to it.
+- The server decides who sees what. Therapist-only data is never sent to the client's connection.
+
+These are prototype safeguards. No compliance claim is made.
+
+## Documentation
+
+[Architecture](docs/ARCHITECTURE.md) · [API contract](docs/CONTRACT.md) ·
+[Provider contract](docs/PROVIDER_CONTRACT.md) · [Test results](docs/TEST_RESULTS.md) ·
+[Build status](docs/BUILD_STATUS.md) · [Demo script](docs/DEMO.md) ·
+[Submission](docs/SUBMISSION.md) · [Deployment](deploy/)

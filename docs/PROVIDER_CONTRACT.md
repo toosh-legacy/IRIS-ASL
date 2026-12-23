@@ -1,0 +1,142 @@
+# Provider contract: Sign-Speak real time
+
+Retrieved 2026-12-22 from public pages, without an account. Implementation:
+`services/api/app/providers/iris.py`. Nothing here has been exercised against the live service.
+
+## Sources
+
+| What | URL |
+|---|---|
+| Real-time guide | https://docs.sign-speak.com/guides/realtime.md |
+| Client secret reference | https://docs.sign-speak.com/api-reference/realtime/create-a-client-secret-for-one-real-time-session.md |
+| Start a call | https://docs.sign-speak.com/api-reference/realtime/start-a-webrtc-session-from-an-sdp-offer.md |
+| Hang up a call | https://docs.sign-speak.com/api-reference/realtime/hang-up-a-real-time-session.md |
+| Event schemas (public, no auth) | https://api.sign-speak.com/v1/asyncapi.json |
+| Errors and retry rules | https://docs.sign-speak.com/guides/errors.md |
+| Versioning and previews | https://docs.sign-speak.com/guides/versioning.md |
+| Webhooks (not used: real time has none) | https://docs.sign-speak.com/guides/webhooks.md |
+| Hackathon rules | https://www.sign-speak.com/hackathon/rules |
+
+## Blockers
+
+1. **No API key** was available. The live path is tested against a fake HTTP transport only.
+2. **The API terms at client.sign-speak.com are unread** (they need an account). Read them before
+   any live use, especially retention and permitted use of video.
+3. **Organizer confirmation is needed.** The public customer terms, section 5.1, exclude health
+   diagnostic and medical emergency uses and limit use to personal non-commercial purposes. On its
+   face that conflicts with a hosted app. SignMind is non-diagnostic and uses fictional
+   content, but it is therapy-adjacent. Ask the organizer in writing before running live.
+
+## Hackathon facts (from the rules page above)
+
+- Submissions close Dec 31 2026, 11:59 PM ET. Judging is Jan 1-5 2027.
+- The video is 3 minutes or less.
+- Each registered entrant gets a $100 API credit.
+- The prototype must be free to try through Jan 5 2027.
+- Only work built during the submission period is scored.
+
+## /v1 and the legacy API
+
+The handoff's `slr_model`, `slr_continuous` and `use_sign_activity_detection` belong to the legacy
+unversioned API. We use `/v1` only.
+
+| Handoff / legacy | /v1 |
+|---|---|
+| `slr_model` | `session.slr.model` |
+| `slr_continuous` | `session.slr.continuous`, preview header `slr-continuous` |
+| `use_sign_activity_detection` | `session.slr.sign_activity_detection.enabled`, preview header `sign-activity-detection` |
+| autotrigger defaults to true | `autotrigger` defaults to **false**; we set it to true |
+| `prediction` | segment `text` |
+| pose-frame `start` / `end` | segment `start` / `end`, in **seconds** |
+| `is_finalizing`, `is_final` | segment `status`: `tentative`, `finalizing`, `final` |
+| log-confidence | `confidence` on `slr.transcript.done`; relative, not a probability. Not shown or stored |
+
+## Shapes we use
+
+Mint, server only, once per stream:
+
+```
+POST https://api.sign-speak.com/v1/realtime/client_secrets
+Authorization: Bearer <secret key>
+Sign-Speak-Beta: slr-continuous, sign-activity-detection
+
+{"expires_after_seconds": 120,
+ "session": {"modalities": ["slr"],
+             "slr": {"model": "iris.5.view", "continuous": true,
+                     "sign_activity_detection": {"enabled": true, "autotrigger": true}}}}
+```
+
+Spoken captions (`STT_PROVIDER=sign-speak`) use
+`{"modalities": ["asr"], "asr": {"model": "asr.1"}}` and no preview header.
+
+From the `201` we read `client_secret.value`, `client_secret.expires_at` and `ice_servers`. The
+browser gets those and `calls_url`. It never gets the secret key.
+
+The browser posts its SDP offer to `/v1/realtime/calls` with the client secret, audio section before
+video, and a data channel named `sign-speak-events`. The `Location` header is the call URL, which it
+reports to us. On stop the server sends `DELETE <call URL>` with the secret key. We accept only
+`https://api.sign-speak.com/v1/realtime/calls/<id>`, because the key is sent there.
+
+**Signed search queries** use the same mint and call, but the browser neither relays the events nor
+reports the call URL. The words stay in the browser until the person submits the search. The server
+therefore cannot hang that call up: the browser does, with `DELETE <call URL>` and its client secret.
+Our `DELETE .../query-captures/{cid}` only forgets the capture. If the browser dies first, the call
+ends only when the provider ends it.
+
+Events accepted from the browser relay (everything else is ignored):
+
+| Event | Used for |
+|---|---|
+| `slr.transcript.delta` / `.done`, `asr.transcript.delta` / `.done` | `item_id`, `segments[].start/end/text/status` |
+| `sign_activity_detection.activity` | `state`: `signing` or `idle`. Transport status only |
+| `session.waiting` | state `starting`, code `provider_waiting` |
+| `session.admitted` | state `active` |
+| `session.ended` | `hung_up` is idle; other reasons are errors |
+| `error` with `fatal: true` | state `error` |
+
+Relayed events come from a participant's browser, so a modified browser could forge that person's own
+captions. The server accepts events only for the sender's own stream, not the other person's.
+
+**Identity.** The guide says a phrase keeps its segment `id` only "while its text and times stay the
+same", so the id changes on every revision. We key a phrase by `item_id` plus its position.
+
+**Time.** SLR segment times count from the start of the utterance, not of the call. No event gives
+that start, so an item is placed by when its first text arrived. Those timestamps are approximate.
+ASR times count from the start of the call's audio, which we take as `session.admitted`.
+
+## Errors
+
+| Provider code | Our code | Retried |
+|---|---|---|
+| no key configured, network failure | `provider_unavailable` | network only |
+| `missing_api_key`, `invalid_api_key`, `wrong_key_type` | `provider_auth` | no |
+| `insufficient_credits`, `account_suspended`, `quota_exceeded` | `provider_quota` | no |
+| `invalid_parameter`, `invalid_model`, `unsupported_language`, `unknown_beta`, `beta_required`, `realtime_disabled`, `model_not_available`, `not_available` | `provider_config` | no |
+| `rate_limited`, `overloaded` | `provider_busy` | yes |
+| `too_many_waiting`, `waiting_timeout` | `provider_busy` | no |
+| `session_expired` | `provider_session_ended` | no |
+| `internal_error` | `provider_error` | yes |
+
+At most 3 attempts with exponential backoff. `Retry-After` is honoured up to 5 seconds; a longer wait
+is returned to the user as busy. Live mode never falls back to the fixture.
+
+## Unverified
+
+- Whether both previews are enabled for a hackathon account, and which models it may use.
+- Whether `POST /realtime/client_secrets` accepts `Idempotency-Key`. Its reference does not list the
+  header, so we do not send it. Repeating a mint is harmless: an unused secret expires.
+- Whether final text carries sentence punctuation. Lines settle at punctuation, at the end of the
+  utterance, when the next one starts, or at 60 words.
+- Real latency. The guide reports a 5.4 s median lock-in for `iris.5.view` on Sign-Speak's own
+  benchmark. We have measured nothing.
+- What Sign-Speak retains from a real-time session, and for how long.
+- The account limit is 2 live sessions by default. One meeting with signing and speech uses both, so
+  a second meeting, or a signed search during a meeting, would wait.
+
+## Context model (optional, separate provider)
+
+`LLM_PROVIDER=anthropic` sends settled client lines, plus up to four earlier lines, to the Claude API
+(`claude-opus-5-6` by default). It is off by default and has not been run against the live API. That
+model requires 30-day data retention, so participants' consent must cover it. The request enables
+server-side fallback, so another Claude model may answer if the first declines. If the call fails, the
+built-in rules answer and their items are marked `rules`.

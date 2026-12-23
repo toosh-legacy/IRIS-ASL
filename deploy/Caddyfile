@@ -1,0 +1,23 @@
+# Replace the host name. Caddy obtains and renews the certificate and proxies WebSockets as is.
+signmind.example.org {
+	encode zstd gzip
+
+	@api path /api/*
+	handle @api {
+		reverse_proxy 127.0.0.1:8000 {
+			# Session sockets are long lived; let them finish when the config reloads.
+			stream_close_delay 5m
+		}
+	}
+	handle {
+		reverse_proxy 127.0.0.1:3000
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Permissions-Policy "camera=(self), microphone=(self)"
+		Content-Security-Policy "frame-ancestors 'none'"
+	}
+}

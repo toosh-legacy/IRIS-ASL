@@ -1,0 +1,17 @@
+[Unit]
+Description=SignMind web server
+After=network-online.target
+
+[Service]
+User=signmind
+Environment=PORT=3000 HOSTNAME=127.0.0.1 NODE_ENV=production
+ExecStart=/bin/sh -c 'exec node "$(cat /srv/signmind/.local/release/server-path)"'
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
