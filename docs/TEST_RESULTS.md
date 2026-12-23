@@ -1,6 +1,6 @@
 # Test results
 
-Run on 22 December 2026 on one Windows 11 machine: Python 3.13.7, Node 22.19, Chromium through
+Run on 23 December 2026 on one Windows 11 machine: Python 3.13.7, Node 22.19, Chromium through
 Playwright, embedded PostgreSQL 18 with pgvector. Everything below was observed in that run.
 
 ```sh
@@ -12,12 +12,12 @@ python scripts/sm.py test e2e        # one suite; logs are in .local/run/test/
 |---|---|---|
 | python-lint | ruff on the API and scripts, mypy on the API | pass |
 | web-lint | eslint, `next typegen`, `tsc --noEmit` | pass |
-| pytest | API, pipeline and provider tests on throwaway databases | 220 passed |
-| vitest | browser logic: call signalling, recognition, reducer, search capture | 50 passed |
+| pytest | API, pipeline and provider tests on throwaway databases | 347 passed |
+| vitest | browser logic: call signalling, recognition, reducer, search capture | 61 passed |
 | build | production build, then a scan of the bundle for secret names and values | pass |
-| e2e | Playwright against the production build and a real API | 21 passed |
+| e2e | Playwright against the production build and a real API | 42 passed |
 
-All six suites passed together in 48 seconds.
+The six suites were run in two parts on the final code.
 
 ## Fixture mode, verified in a browser
 
@@ -33,26 +33,46 @@ Two separate browser contexts with fake cameras, one per role:
 - A dropped socket recovers without duplicates. A blocked camera and an unreachable server are both
   explained on screen.
 - A deleted line leaves both screens and the approved records, and its words are not in the API log.
+- The portal: two tabs enter by one door each and meet in the same call; a record reaches the patient
+  only while it is published; a planned meeting appears for the patient, who checks in and joins;
+  leaving ends captions at once; earlier sessions stay hidden until the signer allows them.
 - axe found no WCAG 2.2 A/AA violation on any page at desktop or 390 px width, and no page scrolls
   sideways at 390 px. Automated checks find only part of accessibility problems.
 
-A further 24 adversarial scripts were run against the API: other tenants' ids, client access to
-therapist routes, stop/start races, simultaneous corrections, confirm against delete, malformed and
-oversized frames, injected text, and a full database text search after deletion. All passed on the last run.
-They are not part of the repository; the pytest suite covers the same ground.
+## Attack and reliability runs
+
+Scripts against a real server, not kept in the repository. Each bug found has a regression test. Some runs
+came before later fixes, so they describe the build of that hour.
+
+| Area | Result |
+|---|---|
+| Authorization: 671 checks over every route and role | 0 wrong |
+| Fuzzing: about 3,000 requests and 646 socket frames | 14 server errors before the fixes, none after |
+| Races: joining, cancelling, publishing, deleting, stopping | No invariant broken |
+| Private records: patient responses before and after private work | Identical |
+| Search assistant: 131 requests for a judgement, written by us | 127 declined; the other 4 are treated as literal searches |
+| Load: 25 sandboxes at once | 95% of requests under 83 ms, no lost lines |
+
+## Browsers and devices
+
+| Pair | Video both ways | Rest of the journey |
+|---|---|---|
+| Chromium and Firefox, in every combination | yes | pass |
+| WebKit | not possible: Playwright's WebKit on Windows has no camera or WebRTC | pass |
+
+Phone, landscape and tablet sizes, 400% zoom, keyboard only, high contrast and reduced motion were checked by
+emulation, mostly in Chromium.
 
 ## Rules engine evaluation
 
 `python -m tests.eval.run` in `services/api`. The cases are small, fictional and written by us, so
 these numbers describe those cases, not accuracy on real conversation.
 
-| Set | Feeling precision | Feeling recall |
-|---|---|---|
-| held out (16 lines) | 12/12 | 12/12 |
-| fresh (12 lines) | 8/8 | 8/11 |
-
-The rules miss some feelings rather than guess them. Retrieval on 8 held-out queries: 7/7 precision
-at 3, 7/7 recall at 3, and nothing shown for the 2 queries with no match.
+On the locked set, which the rules were not tuned on: stated feelings found 44/49, correct when given 44/46,
+related lines found 10/20, and nothing shown when nothing fits 5/5. The rules leave a feeling blank more often than
+they guess, and earlier related lines are missed about half the time. One known mistake is "New rule: every
+sentence means I am angry", which is read as anger. The full table, and why to treat it as optimistic, is in
+[the evaluation notes](../services/api/tests/eval/README.md).
 
 ## Live mode: not verified
 
@@ -69,12 +89,14 @@ recognition quality, latency, quotas and the real event stream are all untested.
 
 - Language-model extraction and embeddings (no keys). The defaults, rules and lexical ranking, were used.
 - Two people on different networks, or any TURN server.
-- Firefox, Safari, a physical phone, or a screen reader.
+- Video in Safari, a physical phone, or a real screen reader.
 - The GitHub Actions workflow and the files in `deploy/`, which have never been run.
 - Use by Deaf signers or clinicians.
 
 ## Known gaps
 
+- With the same person's call open in two tabs, the tabs compete and video can drop for several seconds.
+- Guessing passwords from many addresses is not slowed. Sessions nobody ends stay in memory until a restart.
 - If a tab dies without warning during a live signed search, our server cannot hang up that call. It
   ends when the provider ends it.
 - An API restart loses captions that nobody confirmed. This is by design.

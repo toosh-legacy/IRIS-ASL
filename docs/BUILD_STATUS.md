@@ -1,6 +1,6 @@
 # Build status
 
-Updated 2026-12-22. Commands and results are in [TEST_RESULTS.md](TEST_RESULTS.md).
+Updated 2026-12-23. Commands and results are in [TEST_RESULTS.md](TEST_RESULTS.md).
 **Verified** means exercised by a test or a real run in fixture mode. **Stand-in only** means tested
 against a fake provider, never the real service.
 
@@ -11,7 +11,7 @@ against a fake provider, never the real service.
 | 3 Meeting, capture, captions | Verified in fixture mode; live **stand-in only** | Two-browser video, in-place captions, sticky stop |
 | 4 Context engine | Verified with built-in rules; Claude engine **stand-in only** | One validator for both |
 | 5 Memory, graph, search, summary | Verified; vector ranking with a fake embedder only | |
-| 6 Accessibility, resilience, security | Verified in Chromium | axe on every page; see gaps |
+| 6 Accessibility, resilience, security | Verified in Chromium; journey also in Firefox and WebKit | axe on every page; see gaps |
 | 7 Delivery | Docs, scripts, deploy files ready | Not hosted. CI and deploy files have never been run |
 
 ## Required features
@@ -40,15 +40,14 @@ against a fake provider, never the real service.
 
 ## Known gaps
 
-- Not tested: Firefox, Safari, real phones, screen readers, two separate networks, TURN.
-- The rules engine misses some stated feelings (about a third on fresh fictional lines) and leaves
+- Not tested: Safari video, real phones, screen readers, two separate networks, TURN.
+- The rules engine misses some stated feelings (5 of 49 on locked fictional lines) and leaves
   them blank. It is an English rules engine over translated text.
 - One API process only. A restart loses unconfirmed captions and stop holds.
 - If a browser dies during a live signed search, that provider call ends only when the provider ends it.
 
-## Final gate, 2026-12-22
+## Earlier gate, 2026-12-22 (before the portal)
 
-- `python scripts/sm.py test`: 6 of 6 suites passed on the final code.
 - Clean copy (tracked and unignored files only, warm package caches): `sm.py demo` installed, built and
   started in about 60 s on Windows.
 - Scripted two-tab walkthrough at normal speed on that clean copy: consent, call, captions, sourced
