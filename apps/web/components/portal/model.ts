@@ -59,8 +59,11 @@ export interface Links {
   noteTopic: { note: string; topic: string }[];
   topicFeeling: { topic: string; feeling: string; count: number }[];
 }
-/** Which records name a topic, and which feelings were said about it. Shared words, never a cause. */
-export function connect(records: PatientRecord[], evidence: Evidence[]): Links {
+/**
+ * Which records name a topic, and which feelings were said about it. Shared words, never a cause.
+ * With a limit: the newest records and the feelings said most, which is as many as can be read.
+ */
+export function connect(records: PatientRecord[], evidence: Evidence[], limit = Infinity): Links {
   const pairs = new Map<string, { topic: string; feeling: string; count: number }>();
   for (const line of evidence) {
     if (!line.topic || line.speaker !== "client") continue;
@@ -71,8 +74,11 @@ export function connect(records: PatientRecord[], evidence: Evidence[]): Links {
       pairs.set(key, pair);
     }
   }
-  const topicFeeling = [...pairs.values()].sort((a, b) => b.count - a.count);
-  const noteTopic = records.flatMap((record) => record.topics.map((topic) => ({ note: record.id, topic })));
+  const said = new Map<string, number>();
+  for (const { feeling, count } of pairs.values()) said.set(feeling, (said.get(feeling) ?? 0) + count);
+  const most = new Set([...said].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([feeling]) => feeling));
+  const topicFeeling = [...pairs.values()].filter((p) => most.has(p.feeling)).sort((a, b) => b.count - a.count);
+  const noteTopic = records.filter((record) => record.topics.length).slice(0, limit).flatMap((record) => record.topics.map((topic) => ({ note: record.id, topic })));
   const topics = [...new Set([...topicFeeling.map((p) => p.topic), ...noteTopic.map((p) => p.topic)])];
   const byTopic = (topic: string) => topics.indexOf(topic);
   const first = new Map(noteTopic.toReversed().map((p) => [p.note, byTopic(p.topic)]));

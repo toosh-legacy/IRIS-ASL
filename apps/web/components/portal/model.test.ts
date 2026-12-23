@@ -54,3 +54,19 @@ it("links records to feelings only through a topic they share", () => {
   expect(links.topicFeeling).toEqual([{ topic: "Family", feeling: "Lonely", count: 2 }]);
   expect(links.feelings).toEqual(["Lonely"]);
 });
+
+it("keeps the newest records and the feelings said most when there are too many to draw", () => {
+  const records = ["new", "untagged", "older", "oldest"].map((id) => ({
+    id,
+    topics: id === "untagged" ? [] : ["Family"],
+  })) as unknown as PatientRecord[];
+  const evidence = [
+    line("s", "Family", ["Lonely"]),
+    line("s", "Work", ["Happy"]),
+    line("s", "Family", ["Happy"], ["Worried"]),
+    line("s", "Work", ["Worried"]),
+  ];
+  const links = connect(records, evidence, 2);
+  expect(links.notes.map((r) => r.id)).toEqual(["new", "older"]);
+  expect([...links.feelings].sort()).toEqual(["Happy", "Worried"]);
+});

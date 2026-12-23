@@ -2,6 +2,8 @@
 
 import { CaretRight } from "@phosphor-icons/react";
 import Link from "next/link";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { LoadError, PageShell, Skeleton } from "@/components/insights/page-shell";
 import { useApi } from "@/components/insights/use-api";
 import type { ClientRef, Meeting, PatientRecord, User } from "@/lib/types";
@@ -16,6 +18,8 @@ import { dayName } from "./when";
 
 /** Content on the left, the calendar on the right. On a phone the calendar follows the call. */
 export const portalGrid = "grid items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_23rem]";
+
+const FEW = 5;
 
 export function PortalHome() {
   return (
@@ -33,6 +37,9 @@ function PatientHome({ user }: { user: User }) {
   const client = me.data?.clients[0];
   const all = useFresh<{ records: PatientRecord[] }>(client ? `/clients/${client.id}/records` : null);
   const shared = all.data?.records ?? [];
+  const [everything, setEverything] = useState(false);
+  // On a phone the calendar comes after these, so a long history must not push it out of reach.
+  const visible = everything ? shared : shared.slice(0, FEW);
   const today = next && (next.joinable || dayKey(next.starts_at) === dayKey(new Date()));
   return (
     <div className={portalGrid}>
@@ -53,7 +60,7 @@ function PatientHome({ user }: { user: User }) {
             <Skeleton rows={2} label="Loading your records" />
           ) : shared.length ? (
             <ul className="mt-4 divide-y divide-paper-line border-t border-paper-line">
-              {shared.map((record) => (
+              {visible.map((record) => (
                 <li key={record.id} className="py-6">
                   <RecordCard record={record} />
                 </li>
@@ -64,6 +71,11 @@ function PatientHome({ user }: { user: User }) {
               Nothing yet. Meeting notes, plans and prescriptions appear here once your therapist publishes them.
             </p>
           )}
+          {shared.length > FEW ? (
+            <Button aria-expanded={everything} onClick={() => setEverything(!everything)}>
+              {everything ? "Show fewer" : `Show all ${shared.length} records`}
+            </Button>
+          ) : null}
         </section>
       </div>
       <Calendar role="client" calendar={calendar} />

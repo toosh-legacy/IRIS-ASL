@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Quote } from "@/components/evidence/evidence-detail";
 import { formatDate } from "@/components/evidence/format";
 import type { Evidence, Meeting } from "@/lib/types";
@@ -16,6 +16,11 @@ const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { d
  * Both come from the patient. Pressing a dot opens the exact words behind it.
  */
 export function Patterns({ meetings, evidence, name }: { meetings: Meeting[]; evidence: Evidence[]; name: string }) {
+  // On a phone only a few meetings fit, and the latest ones matter most.
+  const scroller = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth;
+  }, []);
   const [picked, setPicked] = useState<{ value: string; meeting: string } | null>(null);
   const said = new Set(evidence.map((line) => line.session_id));
   const columns = meetings
@@ -45,7 +50,14 @@ export function Patterns({ meetings, evidence, name }: { meetings: Meeting[]; ev
 
   return (
     <div>
-      <div className="overflow-x-auto rounded-panel border border-paper-line bg-white p-4 sm:p-6">
+      <div
+        ref={scroller}
+        role="region"
+        aria-label="Check-ins and feelings by meeting"
+        tabIndex={0}
+        // Positioned, so the hidden text for screen readers scrolls with it instead of widening the page.
+        className="relative overflow-x-auto overscroll-x-contain rounded-panel border border-paper-line bg-white p-4 sm:p-6"
+      >
         <table className="w-full table-fixed" style={{ minWidth: `${7 + columns.length * 4.5}rem` }}>
           <caption className="sr-only">Check-ins and stated feelings by meeting</caption>
           <colgroup>
@@ -64,7 +76,7 @@ export function Patterns({ meetings, evidence, name }: { meetings: Meeting[]; ev
           </thead>
           <tbody>
             <tr>
-              <th scope="row" className="pr-3 text-left align-top font-normal" style={{ height: LANE }}>
+              <th scope="row" className="sticky left-0 z-10 bg-white pr-3 text-left align-top font-normal" style={{ height: LANE }}>
                 <span className="sr-only">Check-in</span>
                 <span aria-hidden className="flex h-full flex-col justify-around text-[0.8125rem] text-ink-2">
                   {MOODS.toReversed().map((mood) => (
@@ -119,7 +131,7 @@ export function Patterns({ meetings, evidence, name }: { meetings: Meeting[]; ev
             </tr>
             {rows.map((row, index) => (
               <tr key={row.value} className={index ? "" : "border-t-8 border-white"}>
-                <th scope="row" className="border-t border-paper-line pr-3 text-left text-[0.9375rem] font-medium">
+                <th scope="row" className="sticky left-0 z-10 border-t border-paper-line bg-white pr-3 text-left text-[0.9375rem] font-medium">
                   {row.value}
                 </th>
                 {row.cells.map((cell, column) => {
