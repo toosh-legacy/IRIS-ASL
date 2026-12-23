@@ -3,7 +3,15 @@
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, StringConstraints
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    PlainSerializer,
+    StrictBool,
+    StringConstraints,
+    field_validator,
+)
 
 Role = Literal["therapist", "client"]
 Mode = Literal["fixture", "live"]
@@ -503,7 +511,8 @@ class JoinResult(Wire):
 
 
 class ConsentBody(Body):
-    scopes: dict[Scope, bool] = Field(min_length=1)
+    # Strict: consent is a real true, never something that merely reads like one.
+    scopes: dict[Scope, StrictBool] = Field(min_length=1)
 
 
 class CallBody(Body):
@@ -543,7 +552,7 @@ class Compare(Wire):
 class MemorySearchBody(Body):
     query: Annotated[str, StringConstraints(min_length=1, max_length=500)]
     source: Literal["typed", "asl"]
-    confirmed: bool
+    confirmed: StrictBool
 
 
 class QueryCaptureBody(Body):
