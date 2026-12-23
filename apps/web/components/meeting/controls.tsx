@@ -105,7 +105,14 @@ export function Controls({ mic, camera, captions, processing, quiet, onInsights,
           </Button>
         )}
         {processing.canStop && (
-          <Button variant="stop" className="max-md:flex-1 max-md:px-3 max-[22.5rem]:px-1 max-[22.5rem]:text-sm" onClick={processing.stop} disabled={processing.stopping || processing.justStarted}>
+          <Button
+            variant="stop"
+            className="max-md:flex-1 max-md:px-3 max-[22.5rem]:px-1 max-[22.5rem]:text-sm"
+            onClick={processing.justStarted ? undefined : processing.stop}
+            disabled={processing.stopping}
+            // Not `disabled`: keyboard focus moves here from Start, and would land on the microphone instead.
+            aria-disabled={processing.justStarted || undefined}
+          >
             <StopCircleIcon aria-hidden size={20} className="max-sm:hidden short:max-md:hidden" />
             {processing.stopping ? "Stopping" : "Stop processing"}
           </Button>

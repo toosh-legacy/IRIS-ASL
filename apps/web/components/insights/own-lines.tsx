@@ -40,7 +40,6 @@ export function OwnLines({ clientId }: { clientId: string }) {
               <span className="ml-3 text-[0.9375rem] font-normal text-ink-2">{formatDate(session.occurred_at)}</span>
             </h3>
             <SessionMemory
-              key={String(sessions.data?.sessions.find((item) => item.id === session.id)?.memory_allowed)}
               session={sessions.data?.sessions.find((item) => item.id === session.id)}
               onChanged={sessions.reload}
             />
@@ -65,17 +64,19 @@ export function OwnLines({ clientId }: { clientId: string }) {
 
 /** The same choice as "Use in memory search" at setup, still open after the session is over. */
 function SessionMemory({ session, onChanged }: { session: SessionSummary | undefined; onChanged: () => void }) {
-  const [allowed, setAllowed] = useState(session?.memory_allowed ?? false);
+  // Until something is chosen here, what the server says. Never a remount, which would drop keyboard focus.
+  const [chosen, setChosen] = useState<boolean | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   if (!session) return null;
+  const allowed = chosen ?? session.memory_allowed;
   async function change(next: boolean) {
-    setAllowed(next);
+    setChosen(next);
     setProblem(null);
     try {
       await api(`/sessions/${session!.id}/consent`, { body: { scopes: { memory_retrieval: next } } });
       onChanged();
     } catch (cause) {
-      setAllowed(!next);
+      setChosen(!next);
       setProblem(cause instanceof RequestError ? cause.message : "That was not saved. Try again.");
     }
   }

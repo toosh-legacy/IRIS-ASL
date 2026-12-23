@@ -48,6 +48,15 @@ test("keyboard focus stays close when the pressed button goes away", async ({ br
   await expect(line).toContainText("Confirmed by signer");
   await expect(line.locator(":focus")).toHaveCount(1);
 
+  await client.page.goto("/history");
+  const look = client.page.getByRole("switch", { name: "My therapist can look back at Session 2" });
+  await expect(look).toBeChecked();
+  const saved = client.page.waitForResponse((r) => r.url().includes("/sessions?") && r.request().method() === "GET");
+  await look.press("Space");
+  await saved;
+  await expect(look).not.toBeChecked();
+  await expect(look).toBeFocused();
+
   const { page } = therapist;
   await page.goto(`/portal/patients/${demo.client_id}`);
   await page.getByRole("button", { name: "Plan a meeting" }).press("Enter");
