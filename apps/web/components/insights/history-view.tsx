@@ -139,6 +139,11 @@ function SessionList({ clientId }: { clientId: string }) {
                 </p>
               </div>
               <div className="-ml-4 flex flex-wrap md:ml-0">
+                {session.state === "open" ? (
+                  <Link href={`/setup?session=${session.id}`} className={buttonClass("ghost")}>
+                    Join<span className="sr-only"> {session.label}</span>
+                  </Link>
+                ) : null}
                 <Link href={`/review/${session.id}`} className={buttonClass("ghost")}>
                   Review<span className="sr-only"> {session.label}</span>
                 </Link>

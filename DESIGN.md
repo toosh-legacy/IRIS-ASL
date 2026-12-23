@@ -5,7 +5,7 @@ So: the video owns the screen, the sidebar is quiet, and nothing moves unless it
 
 **Colour** (tokens in `apps/web/app/globals.css`): slate canvas, mint accent for primary action,
 selection and "confirmed"; amber for unresolved translation; red for stop and error only.
-Landing, setup, history and review use the light ground; the session is dark.
+The portal, setup, history and review use the light ground; the session is dark.
 **Type:** Hanken Grotesk, one family, fixed rem scale at a 1.2 ratio. Captions 18-22 px, adjustable.
 **Shape:** 8 px grid, 10 px radius on panels, 8 px on controls. Hairline borders, no glow, no nested cards.
 **Status = icon + word + colour.** Provisional: dashed underline, "Translating". Settled: "Not reviewed".

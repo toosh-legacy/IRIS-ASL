@@ -102,7 +102,14 @@ export function MemorySearch({ clientId, own }: { clientId: string; own: boolean
               </div>
             </div>
           ) : null}
-          {capture.step === "starting" ? <p role="status">Starting recognition</p> : null}
+          {capture.step === "starting" ? (
+            <div className="flex flex-wrap items-center gap-4">
+              <p role="status">Starting recognition</p>
+              <Button variant="ghost" onClick={signed.cancel}>
+                Cancel
+              </Button>
+            </div>
+          ) : null}
           {capture.step === "running" || capture.step === "finishing" ? (
             <div className="grid gap-5 sm:grid-cols-[16rem_1fr]">
               {capture.mode === "live" ? (

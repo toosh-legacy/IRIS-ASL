@@ -1,0 +1,274 @@
+"use client";
+
+import { ArrowLeft, NotePencil } from "@phosphor-icons/react";
+import * as Tabs from "@radix-ui/react-tabs";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { formatDate } from "@/components/evidence/format";
+import { LoadError, PageShell, Skeleton } from "@/components/insights/page-shell";
+import { useApi } from "@/components/insights/use-api";
+import { Button, buttonClass } from "@/components/ui/button";
+import type { ClientRef, Evidence, Meeting, PatientRecord, SessionSummary } from "@/lib/types";
+import { Assistant } from "./assistant";
+import { Calendar } from "./calendar";
+import { Connections } from "./connections";
+import { portalGrid } from "./home";
+import { Patterns } from "./patterns";
+import { RecordCard } from "./record-card";
+import { RecordForm } from "./record-form";
+import { useMeetings } from "./use-meetings";
+
+const TABS = [
+  ["overview", "Overview"],
+  ["published", "Published records"],
+  ["personal", "Personal records"],
+  ["transcripts", "Transcripts"],
+] as const;
+
+export function PatientPage({ clientId }: { clientId: string }) {
+  return (
+    <PageShell title="Patient">
+      {({ user }) =>
+        user.role === "therapist" ? (
+          <Body clientId={clientId} />
+        ) : (
+          <div className="max-w-prose space-y-4">
+            <h1 className="text-3xl font-semibold">This page is for the therapist</h1>
+            <p className="text-ink-2">Your calls and everything shared with you are on your home page.</p>
+            <Link href="/portal" className={buttonClass("solid")}>
+              Go to your home page
+            </Link>
+          </div>
+        )
+      }
+    </PageShell>
+  );
+}
+
+function Body({ clientId }: { clientId: string }) {
+  const router = useRouter();
+  const asked = useSearchParams().get("tab");
+  const tab = TABS.find(([id]) => id === asked)?.[0] ?? "overview";
+  const me = useApi<{ clients: ClientRef[] }>("/me");
+  const client = me.data?.clients.find((item) => item.id === clientId);
+  const calendar = useMeetings(clientId);
+  const records = useApi<{ records: PatientRecord[] }>(`/clients/${clientId}/records`);
+  const evidence = useApi<{ evidence: Evidence[] }>(`/clients/${clientId}/evidence`);
+  const meetings = calendar.data?.meetings ?? [];
+  const all = records.data?.records ?? [];
+  const lines = evidence.data?.evidence ?? [];
+  const problem = me.error ?? records.error ?? evidence.error;
+  const changed = () => {
+    records.reload();
+    calendar.reload();
+  };
+
+  if (!client)
+    return problem || me.data ? (
+      <div className="space-y-4">
+        <h1 className="text-3xl font-semibold">Patient</h1>
+        {problem ? (
+          <LoadError error={problem} what="This patient" onRetry={me.reload} />
+        ) : (
+          <p>This patient could not be found, or is not linked to your account.</p>
+        )}
+        <Link href="/portal" className={buttonClass("quiet")}>
+          Back to your patients
+        </Link>
+      </div>
+    ) : (
+      <Skeleton label="Loading the patient" />
+    );
+  const name = client.display_name.split(" ")[0];
+
+  return (
+    <div className={portalGrid}>
+      <div className="min-w-0">
+        <Link href="/portal" className="-ml-1 inline-flex min-h-11 items-center gap-2 text-[0.9375rem] underline-offset-4 hover:underline">
+          <ArrowLeft aria-hidden size={18} />
+          All patients
+        </Link>
+        <h1 className="mt-1 text-3xl font-semibold [overflow-wrap:anywhere]">{client.display_name}</h1>
+        <Tabs.Root
+          value={tab}
+          onValueChange={(value) => router.replace(`/portal/patients/${clientId}?tab=${value}`, { scroll: false })}
+          className="mt-5"
+        >
+          <Tabs.List aria-label={`${name}'s history`} className="flex flex-wrap gap-x-6 border-b border-paper-line">
+            {TABS.map(([id, label]) => (
+              <Tabs.Trigger
+                key={id}
+                value={id}
+                className="-mb-px min-h-11 border-b-2 border-transparent font-medium text-ink-2 hover:text-ink data-[state=active]:border-mint-deep data-[state=active]:text-ink"
+              >
+                {label}
+              </Tabs.Trigger>
+            ))}
+          </Tabs.List>
+          {problem ? (
+            <div className="mt-6">
+              <LoadError
+                error={problem}
+                what="Part of this history"
+                onRetry={() => {
+                  changed();
+                  evidence.reload();
+                }}
+              />
+            </div>
+          ) : null}
+          <Tabs.Content value="overview" className="space-y-12 pt-8 outline-none">
+            <section aria-labelledby="patterns-title">
+              <h2 id="patterns-title" className="mb-4 text-xl font-semibold">
+                How it has been going
+              </h2>
+              {evidence.loading || calendar.loading ? (
+                <Skeleton label="Loading patterns" />
+              ) : (
+                <Patterns meetings={meetings} evidence={lines} name={name} />
+              )}
+            </section>
+            <section aria-labelledby="connections-title">
+              <h2 id="connections-title" className="mb-4 text-xl font-semibold">
+                What connects
+              </h2>
+              {evidence.loading || records.loading ? (
+                <Skeleton label="Loading connections" />
+              ) : (
+                <Connections records={all} evidence={lines} />
+              )}
+              <Link href={`/graph/${clientId}`} className={`${buttonClass("quiet")} mt-4`}>
+                Open every line in EvidenceChain
+              </Link>
+            </section>
+          </Tabs.Content>
+          {(["published", "personal"] as const).map((kind) => (
+            <Tabs.Content key={kind} value={kind} className="pt-8 outline-none">
+              <Records
+                clientId={clientId}
+                name={name}
+                published={kind === "published"}
+                records={all.filter((record) => Boolean(record.published_at) === (kind === "published"))}
+                loading={records.loading}
+                meetings={meetings}
+                onChanged={changed}
+              />
+            </Tabs.Content>
+          ))}
+          <Tabs.Content value="transcripts" className="space-y-10 pt-8 outline-none">
+            <Assistant client={client} />
+            <Transcripts clientId={clientId} />
+          </Tabs.Content>
+        </Tabs.Root>
+      </div>
+      <Calendar role="therapist" calendar={calendar} clients={[client]} />
+    </div>
+  );
+}
+
+function Records({
+  clientId,
+  name,
+  published,
+  records,
+  loading,
+  meetings,
+  onChanged,
+}: {
+  clientId: string;
+  name: string;
+  published: boolean;
+  records: PatientRecord[];
+  loading: boolean;
+  meetings: Meeting[];
+  onChanged: () => void;
+}) {
+  const [writing, setWriting] = useState(false);
+  const [saved, setSaved] = useState("");
+  return (
+    <section aria-label={published ? "Published records" : "Personal records"}>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <p className="max-w-prose text-ink-2">
+          {published ? `${name} can read these.` : `Only you can read these. ${name} is not told they exist.`}
+        </p>
+        {writing ? null : (
+          <Button variant="solid" onClick={() => setWriting(true)}>
+            <NotePencil aria-hidden size={18} />
+            Write a record
+          </Button>
+        )}
+      </div>
+      {writing ? (
+        <div className="mt-4">
+          <RecordForm
+            clientId={clientId}
+            meetings={meetings}
+            onClose={() => setWriting(false)}
+            onSaved={(record) => {
+              setWriting(false);
+              setSaved(record.published_at ? `Published. ${name} can read it now.` : "Saved under Personal records.");
+              onChanged();
+            }}
+          />
+        </div>
+      ) : null}
+      <p role="status" className="mt-2 text-[0.9375rem] empty:hidden">
+        {saved}
+      </p>
+      {loading ? (
+        <Skeleton label="Loading records" />
+      ) : records.length ? (
+        <ul className="mt-4 divide-y divide-paper-line border-t border-paper-line">
+          {records.map((record) => (
+            <li key={record.id} className="py-6">
+              <RecordCard record={record} onChanged={onChanged} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-4 border-t border-paper-line py-6 text-ink-2">
+          {published ? "Nothing is published yet." : "No personal records yet."}
+        </p>
+      )}
+    </section>
+  );
+}
+
+function Transcripts({ clientId }: { clientId: string }) {
+  const { data, error, loading, reload } = useApi<{ sessions: SessionSummary[] }>(`/clients/${clientId}/sessions?limit=50`);
+  return (
+    <section aria-labelledby="transcripts-title">
+      <h2 id="transcripts-title" className="text-xl font-semibold">
+        Transcripts
+      </h2>
+      <p className="mt-1 max-w-prose text-ink-2">Only lines the patient approved are kept.</p>
+      {loading ? (
+        <Skeleton label="Loading transcripts" />
+      ) : error && !data ? (
+        <LoadError error={error} what="The transcripts" onRetry={reload} />
+      ) : (
+        <ul className="mt-4 divide-y divide-paper-line border-y border-paper-line">
+          {data?.sessions.map((session) => (
+            <li key={session.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4">
+              <div className="min-w-0">
+                <h3 className="font-semibold [overflow-wrap:anywhere]">{session.label}</h3>
+                <p className="text-[0.9375rem] text-ink-2">
+                  {formatDate(session.started_at)}, {session.approved_count}{" "}
+                  {session.approved_count === 1 ? "approved line" : "approved lines"}
+                  {session.topics.length ? `, ${session.topics.join(", ").toLowerCase()}` : ""}
+                </p>
+              </div>
+              <Link href={`/review/${session.id}`} className={buttonClass("quiet")}>
+                Read<span className="sr-only"> {session.label}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link href={`/history?client=${clientId}`} className={`${buttonClass("ghost")} mt-3 -ml-4`}>
+        Search by signing
+      </Link>
+    </section>
+  );
+}

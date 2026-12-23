@@ -1,15 +1,21 @@
 """Optional Claude extraction. Returns untrusted candidates; app/pipeline/extract.py validates."""
 
+from __future__ import annotations
+
 import json
 import logging
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
-import anthropic
 from pydantic import BaseModel, ValidationError
 
-from app.config import Settings
+from app.config import Settings, get_settings
 from app.models.contracts import ContextKind, Subject, TimeContext
 from app.pipeline.lexicon import TOPICS
+
+if TYPE_CHECKING or get_settings().llm_provider == "anthropic":
+    # The SDK is most of the API's start-up time, so load it only when it is configured, and then
+    # at boot: loading it on the first line would freeze every session.
+    import anthropic
 
 log = logging.getLogger(__name__)
 
@@ -59,6 +65,8 @@ class LlmUnavailable(Exception):
 
 
 def client_for(settings: Settings) -> anthropic.AsyncAnthropic:
+    import anthropic
+
     return anthropic.AsyncAnthropic(
         api_key=settings.llm_api_key or None, timeout=TIMEOUT_S, max_retries=0
     )
@@ -67,6 +75,8 @@ def client_for(settings: Settings) -> anthropic.AsyncAnthropic:
 async def extract_with_model(
     client: anthropic.AsyncAnthropic, model: str, text: str, utterance_id: str, recent: list[str]
 ) -> ModelOutput:
+    import anthropic
+
     payload = {
         "topics": list(TOPICS),
         "earlier_lines": [line[-MAX_CONTEXT_CHARS:] for line in recent[-MAX_CONTEXT_LINES:]],

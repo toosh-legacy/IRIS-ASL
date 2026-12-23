@@ -1,13 +1,16 @@
-import { expect, test } from "@playwright/test";
-import { axe, call, launch, meeting, noOverflow, person, setupPath } from "./helpers";
+import { axe, call, expect, launch, meeting, noOverflow, person, setupPath, test } from "./helpers";
 
 const PHONE = { width: 390, height: 844 };
 
 for (const role of ["therapist", "client"] as const)
   test(`${role} pages pass axe and fit a phone`, async ({ browser, request }) => {
+    test.setTimeout(90_000);
     const demo = await launch(request);
     const { page } = await person(browser, demo, role);
-    const paths = ["/", setupPath(demo), "/history", `/review/${demo.session_id}`];
+    const paths = ["/", "/about", "/portal", setupPath(demo), "/history", `/review/${demo.session_id}`];
+    if (role === "therapist")
+      for (const tab of ["overview", "published", "personal", "transcripts"])
+        paths.push(`/portal/patients/${demo.client_id}?tab=${tab}`);
     if (role === "therapist") paths.push(`/graph/${demo.client_id}`);
     for (const path of paths)
       await test.step(path, async () => {

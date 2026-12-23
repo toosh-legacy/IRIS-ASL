@@ -48,6 +48,19 @@ async def add_session(
     return session_id
 
 
+async def add_meeting(conn: Any, *, session_id: str, therapist_id: str) -> str:
+    """Put a session on the calendar, at the time it started."""
+    meeting_id = new_id("mtg")
+    await conn.execute(
+        "INSERT INTO meetings (id, org_id, client_id, therapist_id, title, starts_at, session_id)"
+        " SELECT $1, org_id, client_id, $3, label, started_at, id FROM sessions WHERE id = $2",
+        meeting_id,
+        session_id,
+        therapist_id,
+    )
+    return meeting_id
+
+
 async def _add_user(conn: Any, org_id: str, name: str, role: str) -> str:
     user_id = new_id("usr")
     await conn.execute(
@@ -63,6 +76,7 @@ async def _add_user(conn: Any, org_id: str, name: str, role: str) -> str:
 async def clone_seed(conn: Any, org_id: str) -> SeedResult:
     """Copy the fictional history into an organisation, with fresh ids, and open a session."""
     seed = json.loads((ROOT / "fixtures" / "seed.json").read_text(encoding="utf-8"))
+    portal = json.loads((ROOT / "fixtures" / "portal.json").read_text(encoding="utf-8"))
     today = datetime.now(UTC).replace(hour=15, minute=0, second=0, microsecond=0)
     therapist_id = await _add_user(conn, org_id, seed["therapist"]["display_name"], "therapist")
     result: SeedResult | None = None
@@ -83,6 +97,7 @@ async def clone_seed(conn: Any, org_id: str) -> SeedResult:
             therapist_id,
         )
         members = {therapist_id: "therapist", user_id: "client"}
+        rooms: dict[str, str] = {}
         for session in client["sessions"]:
             started = today - timedelta(days=session["days_ago"])
             session_id = await add_session(
@@ -95,6 +110,7 @@ async def clone_seed(conn: Any, org_id: str) -> SeedResult:
                 started,
                 started + timedelta(minutes=50),
             )
+            rooms[session["label"]] = session_id
             await conn.executemany(
                 "INSERT INTO consents (session_id, participant_id, scope, granted, version)"
                 " VALUES ($1, $2, $3, $4, 1)",
@@ -111,10 +127,62 @@ async def clone_seed(conn: Any, org_id: str) -> SeedResult:
                 seed["current_session_label"],
                 get_settings().app_mode,
             )
+            rooms["current"] = current
             result = SeedResult(therapist_id, client_id, user_id, current)
+        for meeting in portal[client["key"]]["meetings"]:
+            await _add_portal_meeting(conn, org_id, client_id, therapist_id, rooms, meeting)
     if result is None:
         raise RuntimeError("fixtures/seed.json has no primary client")
     return result
+
+
+async def _add_portal_meeting(
+    conn: Any,
+    org_id: str,
+    client_id: str,
+    therapist_id: str,
+    rooms: dict[str, str],
+    meeting: dict[str, Any],
+) -> None:
+    room = rooms["current"] if meeting.get("current") else rooms.get(meeting.get("session", ""))
+    if room is None:
+        meeting_id = new_id("mtg")
+        await conn.execute(
+            "INSERT INTO meetings (id, org_id, client_id, therapist_id, title, starts_at)"
+            " VALUES ($1, $2, $3, $4, $5, $6)",
+            meeting_id,
+            org_id,
+            client_id,
+            therapist_id,
+            meeting["title"],
+            datetime.now(UTC).replace(hour=15, minute=0, second=0, microsecond=0)
+            + timedelta(days=meeting["in_days"]),
+        )
+        return
+    meeting_id = await add_meeting(conn, session_id=room, therapist_id=therapist_id)
+    await conn.execute(
+        "UPDATE meetings SET checkin = $2 WHERE id = $1", meeting_id, meeting.get("checkin")
+    )
+    await conn.executemany(
+        "INSERT INTO records (id, org_id, client_id, author_id, meeting_id, kind, title, body,"
+        " published_at, created_at, updated_at)"
+        " SELECT $1, $2, $3, $4, $5, $6, $7, $8, CASE WHEN $9 THEN t.at END, t.at, t.at"
+        " FROM (SELECT starts_at + interval '1 hour' AS at FROM meetings WHERE id = $5) t",
+        [
+            (
+                new_id("rec"),
+                org_id,
+                client_id,
+                therapist_id,
+                meeting_id,
+                record["kind"],
+                record["title"],
+                record["body"],
+                record["published"],
+            )
+            for record in meeting.get("records", [])
+        ],
+    )
 
 
 async def _add_line(

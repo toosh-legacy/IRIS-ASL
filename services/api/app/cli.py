@@ -48,22 +48,25 @@ async def create_user(conn: Any, args: argparse.Namespace) -> None:
     password = os.environ.get("SIGNMIND_PASSWORD") or getpass.getpass("Password: ")
     if len(password) < 10:
         raise SystemExit("Use a password of at least 10 characters.")
+    email = args.email.strip().lower()
     async with conn.transaction():
         await conn.execute(
             "INSERT INTO organizations (id, name) VALUES ($1, $1) ON CONFLICT (id) DO NOTHING",
             args.org,
         )
         user_id = new_id("usr")
-        await conn.execute(
+        created = await conn.fetchval(
             "INSERT INTO users (id, org_id, display_name, role, email, password_hash)"
-            " VALUES ($1, $2, $3, $4, $5, $6)",
+            " VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (email) DO NOTHING RETURNING id",
             user_id,
             args.org,
             args.name,
             args.role,
-            args.email.strip().lower(),
+            email,
             hash_password(password),
         )
+        if created is None:
+            raise SystemExit("An account with that email already exists. Nothing was changed.")
         if args.role == "client":
             client_id = new_id("cli")
             await conn.execute(

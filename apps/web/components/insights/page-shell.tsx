@@ -29,27 +29,33 @@ export function PageShell({ title, children }: { title: string; children: (ident
         Skip to content
       </a>
       <header className="border-b border-paper-line">
-        <div className="mx-auto flex min-h-16 max-w-[84rem] flex-wrap items-center gap-x-6 px-4 sm:px-8">
-          <Link href="/" className={`inline-flex min-h-11 items-center text-lg font-semibold ${focusRing}`}>
+        <div className="mx-auto flex min-h-16 max-w-[84rem] flex-wrap items-center gap-x-3 px-4 sm:gap-x-6 sm:px-8">
+          <Link href="/portal" className={`inline-flex min-h-11 items-center text-lg font-semibold ${focusRing}`}>
             SignMind
           </Link>
-          <nav aria-label="Main">
-            <Link
-              href="/history"
-              className={`inline-flex min-h-11 items-center px-2 underline-offset-4 hover:underline ${focusRing}`}
-            >
-              {identity.user.role === "client" ? "Your lines" : "Sessions"}
-            </Link>
+          <nav aria-label="Main" className="flex">
+            {[
+              ["/portal", "Home"],
+              ...(identity.user.role === "client" ? [["/history", "Your words"]] : []),
+            ].map(([href, label]) => (
+              <Link
+                key={href}
+                href={href}
+                className={`inline-flex min-h-11 items-center px-2 underline-offset-4 hover:underline ${focusRing}`}
+              >
+                {label}
+              </Link>
+            ))}
           </nav>
           <div className="ml-auto flex items-center gap-1">
             <p className="hidden text-[0.9375rem] text-ink-2 sm:block">
-              {identity.user.display_name}, {identity.user.role === "client" ? "signer" : "therapist"}
+              {identity.user.display_name}, {identity.user.role === "client" ? "patient" : "therapist"}
             </p>
             <Button
               variant="ghost"
               onClick={() => {
                 setIdentity(null);
-                router.push("/login");
+                router.push("/");
               }}
             >
               Sign out
@@ -70,11 +76,8 @@ function SignInNeeded() {
       title="Sign in to see these records"
       actions={
         <>
-          <Link href="/login" className={buttonClass("solid")}>
-            Sign in
-          </Link>
-          <Link href="/" className={buttonClass("quiet")}>
-            Start the fictional demo
+          <Link href="/" className={buttonClass("solid")}>
+            Go to the start page
           </Link>
         </>
       }
@@ -101,12 +104,12 @@ export function LoadError({ error, what, onRetry }: { error: RequestError; what:
             : error.message}
       </p>
       {expired ? (
-        <Link href="/login" className={buttonClass("solid")}>
+        <Link href="/" className={buttonClass("solid")}>
           Sign in
         </Link>
       ) : missing ? (
-        <Link href="/history" className={buttonClass("quiet")}>
-          Back to sessions
+        <Link href="/portal" className={buttonClass("quiet")}>
+          Back to home
         </Link>
       ) : (
         <Button onClick={onRetry}>Try again</Button>

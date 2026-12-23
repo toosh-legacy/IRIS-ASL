@@ -281,3 +281,43 @@ export type ClientEvent =
 export interface ApiError {
   error: { code: string; message: string };
 }
+
+// --- Portal ---
+
+export type RecordKind = "meeting_note" | "prescription" | "plan";
+export interface PatientRecord {
+  id: string;
+  client_id: string;
+  meeting_id: string | null;
+  meeting_title: string | null;
+  kind: RecordKind;
+  title: string;
+  body: string;
+  author_name: string;
+  mine: boolean;
+  /** Null while only its author can see it. */
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+  topics: string[];
+}
+export interface Meeting {
+  id: string;
+  client: ClientRef;
+  therapist_name: string;
+  title: string;
+  starts_at: string;
+  duration_min: number;
+  status: "upcoming" | "open" | "ended" | "missed" | "cancelled";
+  joinable: boolean;
+  session_id: string | null;
+  /** The patient's own answer, 1 very hard to 5 very good. */
+  checkin: number | null;
+  records: PatientRecord[];
+}
+export interface AskAnswer {
+  text: string;
+  lines: RelatedRecord[];
+  records: PatientRecord[];
+  meetings: Meeting[];
+}

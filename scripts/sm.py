@@ -3,6 +3,7 @@
 python scripts/sm.py demo         install if needed, start everything, print the URL
 python scripts/sm.py dev          hot-reloading API and web in this terminal, Ctrl+C stops both
 python scripts/sm.py test         every suite; `test pytest e2e` runs only those
+python scripts/sm.py create-user --role client --email a@b.org --name "Alex" --therapist t@b.org
 python scripts/sm.py bootstrap | seed | reset-demo | status | stop
 
 No Docker, make or bash needed. Runtime state and logs live in .local/run.
@@ -259,6 +260,7 @@ async def main(action, name):
 asyncio.run(main(sys.argv[1], sys.argv[2]))
 """
 
+
 def db_task(url: str, action: str, name: str) -> str:
     env = {**os.environ, "SM_DB": url}
     cmd = [str(PY), "-c", DB_TASK, action, name]
@@ -452,11 +454,11 @@ def dev() -> None:
         stop_services(state)
 
 
-def cli(command: str) -> None:
+def cli(command: str, *extra: str) -> None:
     """The API's own maintenance commands. `reset-demo` deletes demo organisations only."""
     bootstrap()
     env = api_env(database(load()), 3000, 8000, **mode_env(False))
-    call([PY, "-m", "app.cli", command], API, env)
+    call([PY, "-m", "app.cli", command, *extra], API, env)
 
 
 def stop_services(state: dict) -> list[str]:
@@ -607,8 +609,17 @@ def main() -> int:
     run_test = sub.add_parser("test", help="run the test suites, in parallel")
     run_test.add_argument("suites", nargs="*", metavar="suite", help=", ".join(SUITES))
     run_test.add_argument("--args", default="", help="extra arguments for pytest or e2e")
+    run_bootstrap = sub.add_parser("bootstrap", help="install dependencies only")
+    run_bootstrap.add_argument("--no-browsers", action="store_true", help="for a server")
+    run_user = sub.add_parser("create-user", help="add a password account; asks for the password")
+    run_user.add_argument("--role", required=True, choices=["therapist", "client"])
+    run_user.add_argument("--email", required=True)
+    run_user.add_argument("--name", required=True)
+    run_user.add_argument(
+        "--therapist", action="append", default=[], help="their therapist's email"
+    )
+    run_user.add_argument("--org", default="org_live", help="accounts only see their own org")
     simple: dict[str, Callable[[], None]] = {
-        "bootstrap": lambda: bootstrap(browsers=True),
         "dev": dev,
         "seed": lambda: cli("seed"),
         "reset-demo": lambda: cli("reset-demo"),
@@ -621,6 +632,11 @@ def main() -> int:
     try:
         if args.command == "demo":
             demo(args.live)
+        elif args.command == "bootstrap":
+            bootstrap(browsers=not args.no_browsers)
+        elif args.command == "create-user":
+            pairs = [f"--{name}={getattr(args, name)}" for name in ("org", "role", "email", "name")]
+            cli("create-user", *pairs, *(f"--therapist={email}" for email in args.therapist))
         elif args.command == "build":
             if not web_installed():
                 bootstrap()

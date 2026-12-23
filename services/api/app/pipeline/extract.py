@@ -1,6 +1,7 @@
 """Explicit statements -> candidate context. Two engines, one validator, no inference."""
 
 import hashlib
+import logging
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -16,8 +17,10 @@ from app.models.contracts import (
     UtteranceContext,
 )
 from app.pipeline.feelings import QUOTED, Feeling, find_feelings, sentences, tokenize
-from app.pipeline.lexicon import STOPWORDS, TOPICS, stem, topic_of, words
+from app.pipeline.lexicon import TOPICS, stem, topic_of, words
 from app.providers.llm import LlmUnavailable, client_for, extract_with_model
+
+log = logging.getLogger(__name__)
 
 MAX_VALUE = 120
 MAX_ITEMS = 12
@@ -27,6 +30,9 @@ MODEL_REASONS = {
     "unclear_time": "It is not clear when this happened.",
     "unclear_meaning": "The meaning of this line is not clear.",
 }
+# Glue a paraphrase may add. Anything else, a "not" above all, must be the speaker's.
+_GLUE = set("a an the to of in on at for with and i me my is am are was were be been".split())
+_PLAIN = re.compile(r"[A-Za-z0-9 .,;:'’()/&-]*[A-Za-z][A-Za-z0-9 .,;:'’()/&-]*")
 _NARRATOR = re.compile(r"\b(?:i|me|my|myself)\b", re.I)
 _NEGATION = re.compile(r"\b(?:not|never|no longer|without)\b|n['’]t\b", re.I)
 # The tool never scores or labels a person clinically, even in their own words.
@@ -66,6 +72,9 @@ async def extract(
                 )
         except LlmUnavailable:
             pass  # The rules engine answers instead, and its items say so (origin "rules").
+        except Exception as exc:
+            # Name only: the message of such an error can quote the transcript.
+            log.warning("context model answer unusable: %s", type(exc).__name__)
         else:
             reason = MODEL_REASONS[output.clarification_reason or "unclear_meaning"]
             return validate(
@@ -123,7 +132,6 @@ def validate(
     reason: str | None,
 ) -> UtteranceContext:
     verdicts = find_feelings(text)
-    text_stems = {stem(w) for w in words(text)}
     items: list[ContextItem] = []
     seen: set[tuple[str, str, str, str]] = set()
     for candidate in candidates:
@@ -142,7 +150,10 @@ def validate(
             if problem is not None:
                 reason = reason or problem or None
                 continue
-        elif not {stem(w) for w in words(value) if w not in STOPWORDS} <= text_stems:
+        elif not (
+            _PLAIN.fullmatch(value)
+            and {stem(w) for w in words(value) if w not in _GLUE} <= span_stems(candidate.span)
+        ):
             # The wording is not the speaker's; the span always is.
             value = candidate.span[:MAX_VALUE]
             if _CLINICAL.search(value):
@@ -151,8 +162,11 @@ def validate(
         if candidate.kind == "patient_goal" and not _NARRATOR.search(candidate.span):
             reason = reason or UNSUPPORTED
             continue
+        subject = candidate.subject
+        if subject == "client" and not _NARRATOR.search(candidate.span):
+            subject = "unknown"  # nothing in the quote says it was the speaker
         value = value[:1].upper() + value[1:]
-        key = (candidate.kind, value.lower(), candidate.subject, time)
+        key = (candidate.kind, value.lower(), subject, time)
         if key in seen or len(items) >= MAX_ITEMS:
             continue
         seen.add(key)
@@ -164,7 +178,7 @@ def validate(
                 id=f"ctx_{digest[:24]}",
                 kind=candidate.kind,
                 value=value,
-                subject=candidate.subject,
+                subject=subject,
                 time_context=time,
                 source_span=candidate.span,
                 origin=origin,
@@ -178,6 +192,10 @@ def validate(
         needs_clarification=reason is not None,
         clarification_reason=reason,
     )
+
+
+def span_stems(span: str) -> set[str]:
+    return {stem(w) for w in words(span)}
 
 
 def _check_feeling(
@@ -200,10 +218,8 @@ def _check_feeling(
         if accepted is None:
             verdict = known[0]
             return ("" if verdict.verdict == "negated" else verdict.reason or UNSUPPORTED), c.time
-        # The grammar settles these; a model may not turn them into a present feeling.
-        if accepted.time in ("today", "hypothetical") or c.time == "current":
-            return None, accepted.time
-        return None, c.time
+        # The grammar settles these; a model may not move a feeling in time.
+        return None, accepted.time
     if _NEGATION.search(c.span):
         return "", c.time
     if text[:start].count('"') % 2 or text[:start].count("“") > text[:start].count("”"):
@@ -245,9 +261,18 @@ _ACTIONS = "|".join(
     "stopped started asked told left went avoided attended joined skipped shared emailed messaged "
     "texted called talked spoke decided tried cancelled canceled kept quit wrote explained "
     "requested practiced practised moved stayed met visited signed waited walked arrived missed "
-    "booked bought finished applied planned learned turned closed sent invited helped".split()
+    "booked bought finished applied learned turned closed sent invited helped took made gave ran "
+    "drove read sat stood brought paid began chose broke cried".split()
 )
-_ACTION = re.compile(rf"{_LEAD}((?:{_ACTIONS})\b.*?){_END}")
+# Regular past forms count too, except those that name a state, a wish or an opinion.
+_STATES = "|".join(
+    "need want seem hope wish plan like love hate enjoy worri panick us fear dread believ think "
+    "wonder assum expect realiz realis look sound appear exist belong matter doubt suppos agre "
+    "guess prefer deserv sign".split()
+)
+_REGULAR = rf"(?!(?:{_STATES})e?d\b)[a-z]{{3,}}ed"
+_SAID = r"said (?:no|yes|sorry|goodbye)"
+_ACTION = re.compile(rf"{_LEAD}((?:{_ACTIONS}|{_REGULAR}|{_SAID})\b.*?){_END}")
 _PLANNING = re.compile(
     rf"\bI(?:\s+am|['’]m)\s+((?:planning|preparing|practicing|learning)\b.*?){_END}"
 )
@@ -259,7 +284,17 @@ _THOUGHT = re.compile(
 _GOAL = re.compile(
     r"\bI(?:\s+(?:really|still|also|just))*"
     r"(?:\s+(?:want|hope|would like|would love)|['’]d (?:like|love))"
-    rf"\s+(to\b.*?){_END}"
+    rf"\s+((?:(?!to\b)\w+\s+){{0,3}}to\b.*?){_END}"
+)
+_PLAN = re.compile(
+    r"(?:\bI(?:\s+(?:really|still|also|just))*\s+(?:plan|intend|aim)"
+    r"|\bI(?:\s+am|['’]m)\s+(?:trying|hoping|determined)"
+    rf"|\b[Mm]y\s+(?:\w+\s+)?(?:goal|aim|plan)\s+is)\s+(to\b.*?){_END}"
+)
+# "I feel like nobody listens" states an opinion; "I felt like an outsider" does not get here.
+_OPINION = re.compile(
+    rf"{_LEAD}(?:feel|felt)\s+(?:like|that)\s+"
+    rf"((?:he|she|they|we|it|nobody|no one|everyone|everybody|people|my|the)\s+\w+.*?){_END}"
 )
 _ABILITY = re.compile(
     r"\bI\s+((?:could|can)(?:\s*not|n['’]t|)\s+(?:\w+\s+)?"
@@ -299,9 +334,11 @@ def _statements(body: str) -> list[Candidate]:
     tense: TimeContext = "today" if today else "past" if _PAST_TENSE.search(body) else "unknown"
     patterns: list[tuple[ContextKind, re.Pattern[str], TimeContext]] = [
         ("reported_thought", _THOUGHT, tense),
+        ("reported_thought", _OPINION, tense),
         ("reported_action", _ACTION, "today" if today else "past"),
         ("reported_action", _PLANNING, "current"),
         ("patient_goal", _GOAL, "current"),
+        ("patient_goal", _PLAN, "current"),
         ("situation", _ABILITY, tense),
         ("reported_sensation", _BODY, tense),
         ("reported_sensation", _BODILY, tense),

@@ -18,6 +18,7 @@ from app.routers import (
     demo,
     events,
     memory,
+    portal,
     recognition,
     sessions,
     utterances,
@@ -68,8 +69,9 @@ class Guard:
                 response = error_response(413, "too_large", "The request is too large.")
                 await response(scope, receive, guarded_send)
                 return
-        # PostgreSQL text cannot hold NUL. JSON can only spell it as an escape.
-        if b"\\u0000" in body:
+        # PostgreSQL text cannot hold NUL. JSON can only spell it as an escape. A raw NUL byte means
+        # UTF-16 or UTF-32, which the JSON parser would accept and which would hide the escape.
+        if b"\\u0000" in body or b"\0" in body:
             response = error_response(422, "invalid_request", "The request is not valid.")
             await response(scope, receive, guarded_send)
             return
@@ -140,6 +142,7 @@ def create_app() -> FastAPI:
         utterances,
         annotations,
         memory,
+        portal,
         events,
     ):
         app.include_router(module.router, prefix="/api")

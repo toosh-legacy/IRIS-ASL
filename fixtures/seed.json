@@ -1,43 +1,192 @@
 {
   "notice": "Entirely fictional. No real person, session or recording.",
-  "therapist": { "key": "therapist", "display_name": "Dr. Mara Ellison" },
+  "therapist": {
+    "key": "therapist",
+    "display_name": "Dr. Mara Ellison"
+  },
   "clients": [
     {
-      "key": "primary", "display_name": "Jordan Vale", "has_login": true,
+      "key": "primary",
+      "display_name": "Jordan Vale",
+      "has_login": true,
       "sessions": [
-        { "key": "s1", "label": "Session 1", "days_ago": 42, "utterances": [
-          { "key": "u1", "speaker": "client", "t_start_ms": 312000, "t_end_ms": 319000,
-            "text": "I was worried before the team meeting because I didn't know how I would participate.",
-            "topic": "Workplace communication",
-            "items": [
-              { "kind": "situation", "value": "Team meeting", "time_context": "past", "source_span": "before the team meeting" },
-              { "kind": "reported_feeling", "value": "Worried", "time_context": "past", "source_span": "I was worried" },
-              { "kind": "reported_thought", "value": "Didn't know how to participate", "time_context": "past", "source_span": "I didn't know how I would participate" }
-            ] } ] },
-        { "key": "s2", "label": "Session 2", "days_ago": 28, "utterances": [
-          { "key": "u2", "speaker": "client", "t_start_ms": 505000, "t_end_ms": 513000,
-            "text": "I felt excluded when I could not see the materials and the interpreter at the same time.",
-            "topic": "Workplace communication",
-            "items": [
-              { "kind": "situation", "value": "Materials and interpreter not visible together", "time_context": "past", "source_span": "I could not see the materials and the interpreter at the same time" },
-              { "kind": "reported_feeling", "value": "Excluded", "time_context": "past", "source_span": "I felt excluded" }
-            ] } ] },
-        { "key": "s3", "label": "Session 3", "days_ago": 14, "utterances": [
-          { "key": "u3", "speaker": "client", "t_start_ms": 228000, "t_end_ms": 232000,
-            "text": "I stopped attending the meetings for a while.",
-            "topic": "Workplace communication",
-            "items": [
-              { "kind": "reported_action", "value": "Stopped attending meetings", "time_context": "past", "source_span": "I stopped attending the meetings" }
-            ] } ] }
+        {
+          "key": "s1",
+          "label": "Session 1",
+          "days_ago": 42,
+          "utterances": [
+            {
+              "key": "u1",
+              "speaker": "client",
+              "t_start_ms": 312000,
+              "t_end_ms": 319000,
+              "text": "I was worried before the team meeting because I didn't know how I would participate.",
+              "topic": "Workplace communication",
+              "items": [
+                {
+                  "kind": "situation",
+                  "value": "Team meeting",
+                  "time_context": "past",
+                  "source_span": "before the team meeting"
+                },
+                {
+                  "kind": "reported_feeling",
+                  "value": "Worried",
+                  "time_context": "past",
+                  "source_span": "I was worried"
+                },
+                {
+                  "kind": "reported_thought",
+                  "value": "Didn't know how to participate",
+                  "time_context": "past",
+                  "source_span": "I didn't know how I would participate"
+                }
+              ]
+            },
+            {
+              "speaker": "client",
+              "t_start_ms": 1500000,
+              "t_end_ms": 1506000,
+              "text": "I felt lonely at my cousin's birthday because nobody signed.",
+              "topic": "Family",
+              "items": [
+                {
+                  "kind": "reported_feeling",
+                  "value": "Lonely",
+                  "time_context": "past",
+                  "source_span": "I felt lonely"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "s2",
+          "label": "Session 2",
+          "days_ago": 28,
+          "utterances": [
+            {
+              "key": "u2",
+              "speaker": "client",
+              "t_start_ms": 505000,
+              "t_end_ms": 513000,
+              "text": "I felt excluded when I could not see the materials and the interpreter at the same time.",
+              "topic": "Workplace communication",
+              "items": [
+                {
+                  "kind": "situation",
+                  "value": "Materials and interpreter not visible together",
+                  "time_context": "past",
+                  "source_span": "I could not see the materials and the interpreter at the same time"
+                },
+                {
+                  "kind": "reported_feeling",
+                  "value": "Excluded",
+                  "time_context": "past",
+                  "source_span": "I felt excluded"
+                }
+              ]
+            },
+            {
+              "speaker": "client",
+              "t_start_ms": 1700000,
+              "t_end_ms": 1706000,
+              "text": "My sister learned some signs, and I felt happy.",
+              "topic": "Family",
+              "items": [
+                {
+                  "kind": "reported_feeling",
+                  "value": "Happy",
+                  "time_context": "past",
+                  "source_span": "I felt happy"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "s3",
+          "label": "Session 3",
+          "days_ago": 14,
+          "utterances": [
+            {
+              "key": "u3",
+              "speaker": "client",
+              "t_start_ms": 228000,
+              "t_end_ms": 232000,
+              "text": "I stopped attending the meetings for a while.",
+              "topic": "Workplace communication",
+              "items": [
+                {
+                  "kind": "reported_action",
+                  "value": "Stopped attending meetings",
+                  "time_context": "past",
+                  "source_span": "I stopped attending the meetings"
+                }
+              ]
+            },
+            {
+              "speaker": "client",
+              "t_start_ms": 1100000,
+              "t_end_ms": 1106000,
+              "text": "I felt worried at the clinic because the nurse spoke too fast.",
+              "topic": "Health appointments",
+              "items": [
+                {
+                  "kind": "reported_feeling",
+                  "value": "Worried",
+                  "time_context": "past",
+                  "source_span": "I felt worried"
+                }
+              ]
+            },
+            {
+              "speaker": "client",
+              "t_start_ms": 1900000,
+              "t_end_ms": 1906000,
+              "text": "I felt lonely when everyone at dinner talked at once.",
+              "topic": "Family",
+              "items": [
+                {
+                  "kind": "reported_feeling",
+                  "value": "Lonely",
+                  "time_context": "past",
+                  "source_span": "I felt lonely"
+                }
+              ]
+            }
+          ]
+        }
       ]
     },
     {
-      "key": "unrelated", "display_name": "Sam Okoro", "has_login": false,
+      "key": "unrelated",
+      "display_name": "Sam Okoro",
+      "has_login": false,
       "sessions": [
-        { "key": "x1", "label": "Session 1", "days_ago": 20, "utterances": [
-          { "key": "ux1", "speaker": "client", "t_start_ms": 90000, "t_end_ms": 93000,
-            "text": "I am planning a vacation.", "topic": "Travel",
-            "items": [ { "kind": "reported_action", "value": "Planning a vacation", "time_context": "current", "source_span": "I am planning a vacation" } ] } ] }
+        {
+          "key": "x1",
+          "label": "Session 1",
+          "days_ago": 20,
+          "utterances": [
+            {
+              "key": "ux1",
+              "speaker": "client",
+              "t_start_ms": 90000,
+              "t_end_ms": 93000,
+              "text": "I am planning a vacation.",
+              "topic": "Travel",
+              "items": [
+                {
+                  "kind": "reported_action",
+                  "value": "Planning a vacation",
+                  "time_context": "current",
+                  "source_span": "I am planning a vacation"
+                }
+              ]
+            }
+          ]
+        }
       ]
     }
   ],

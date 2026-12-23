@@ -86,8 +86,8 @@ function ReviewBody({ sessionId, role }: { sessionId: string; role: Role }) {
               Open EvidenceChain
             </Link>
           ) : null}
-          <Link href="/history" className={buttonClass("quiet")}>
-            {therapist ? "All sessions" : "All your saved lines"}
+          <Link href={therapist ? `/portal/patients/${state.client.id}` : "/portal"} className={buttonClass("quiet")}>
+            {therapist ? "Back to the patient" : "Back to home"}
           </Link>
         </div>
       </div>
@@ -150,8 +150,8 @@ function ReviewBody({ sessionId, role }: { sessionId: string; role: Role }) {
               <h2 id="notes-title" className="text-xl font-semibold">
                 Your notes
               </h2>
-              <p className="mt-1 mb-2 max-w-prose text-ink-2">Notes are yours. They never change the transcript.</p>
-              <SessionNotes sessionId={sessionId} />
+              <p className="mt-1 mb-2 max-w-prose text-ink-2">Notes are yours, and private until you publish one. They never change the transcript.</p>
+              <SessionNotes sessionId={sessionId} clientId={state.client.id} />
             </section>
           </div>
         ) : null}

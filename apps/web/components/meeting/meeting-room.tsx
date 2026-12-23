@@ -89,8 +89,8 @@ export function MeetingRoom({
               Review the session
             </Link>
           ) : (
-            <Link href="/history" className={buttonClass("primary")}>
-              See your approved history
+            <Link href="/portal" className={buttonClass("primary")}>
+              Back to your home page
             </Link>
           )
         }

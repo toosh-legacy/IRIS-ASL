@@ -33,6 +33,18 @@ the web app, and prints the address (normally http://localhost:3000).
 
 `make <command>` works too. The walkthrough is in [docs/DEMO.md](docs/DEMO.md).
 
+## The portal
+
+The first page has two doors. Both open onto a home page with the next call, a **Join call** button and a
+calendar of every meeting.
+
+- **Patient:** calls, an optional "How are you today?", and the notes, plans and prescriptions their
+  therapist chose to publish. Also their own saved words, to correct or delete.
+- **Therapist:** a list of patients. Each opens to patterns over time, published records, personal
+  records, and transcripts with a search assistant that cites its sources and gives no opinion.
+
+To see both sides, open the address in two tabs and choose one door in each.
+
 ## Two modes, never mixed
 
 **Fixture mode** (default) plays typed, simulated captions through the same event, consent, evidence
@@ -49,12 +61,13 @@ SIGN_SPEAK_API_KEY=<secret key>
 STT_PROVIDER=sign-speak        # optional spoken English captions
 ```
 
-Create accounts with `python -m app.cli create-user --help` from `services/api`, then run
-`python scripts/sm.py demo --live`. If live recognition fails, the app says so. It never switches to
+Check the key with `python scripts/live_check.py` (it sends no video), create accounts with
+`python scripts/sm.py create-user --help`, then run `python scripts/sm.py demo --live`. For the first run
+with a signer, follow [docs/LIVE_RUN.md](docs/LIVE_RUN.md). If live recognition fails, the app says so. It never switches to
 simulated captions.
 
 > The live path is written against Sign-Speak's published `/v1` documentation and tested against a
-> fake transport. **It has not been run against the real service**: that needs a key and a consenting
+> local stand-in. **It has not been run against the real service**: that needs a key and a consenting
 > signer. See [docs/PROVIDER_CONTRACT.md](docs/PROVIDER_CONTRACT.md).
 
 Optional: `LLM_PROVIDER=anthropic` extracts context with Claude instead of the built-in rules, and an

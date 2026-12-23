@@ -5,11 +5,11 @@ Works on words, not on tone: a feeling is accepted only when the narrator says "
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from app.models.contracts import TimeContext
-from app.pipeline.lexicon import BE_AMBIGUOUS, DIRECTION, FEEL_ONLY, NOUNS, PEOPLE
+from app.pipeline.lexicon import BE_AMBIGUOUS, DIRECTION, EXPERIENCED, FEEL_ONLY, NOUNS, PEOPLE
 
 QUOTED = "Quoted or acted-out speech: it is not clear whose feeling this is."
 SECOND_HAND = "This is someone else's view of the speaker's feeling."
@@ -63,8 +63,8 @@ ADVERBS = set(
     """
 so very really pretty quite still also too completely totally extremely a bit little kind of sort
 rather more less just only now both even always often sometimes usually honestly suddenly quickly
-incredibly especially truly almost all then once again lot sense tiny touch the some mostly
-currently already simply most lately super genuinely deeply actually not never no longer
+incredibly especially truly almost all nearly then once again seldom lot sense tiny touch the
+some mostly currently already simply most lately super genuinely deeply actually not never no longer
 """.split()
 )
 AUX = set(
@@ -81,11 +81,17 @@ WANTING = set(
 CAUSES = set("made make makes making left leaves leave leaving kept keeps got gets has had".split())
 SAYING = set(
     "say says said tell tells told think thinks thought believe believes believed assume assumes "
-    "assumed claim claims claimed guess guessed insist insisted decided figured".split()
+    "assumed claim claims claimed guess guessed insist insisted decided figured write writes wrote "
+    "written sign signs signed reply replies replied mention mentions mentioned shout shouted text "
+    "texted email emailed explain explained answer answered".split()
 )
 BOUNDARY = set(", ; : — – and but or then because so although though while when that plus".split())
 OBJECTS = {"me": "client", "him": "other", "her": "other", "them": "other", "us": "group"}
 SUBJECTS = {"i": "client", "he": "other", "she": "other", "they": "other", "we": "group"}
+# A second adjective after a longer phrase is the narrator's only when it has its own reason:
+# "happy to see them and sad that they left", but not "happy to see him healthy and calm".
+OWN_REASON = {"that", "about", "because", "when", "by"}
+BARELY = {"hardly", "barely", "scarcely", "rarely", "seldom"}
 CLAUSE = {"but", "because", "so", "although", "though", "while", ";", "—", "–"}
 HEDGES = re.compile(
     r"\b(maybe|perhaps|probably|possibly|might|not sure|unsure|don'?t know|i guess|i suppose"
@@ -177,19 +183,26 @@ class _Sentence:
                 continue
             end = i + size
             head, modifiers, stop = self._head(i)
+            if head is None and (felt := self._experienced(i)):
+                found.append(felt)
+                previous, i = None, i + 2
+                continue
             negated = False
             if head is not None:
                 negated = self._negated(head, modifiers, end)
-            elif previous and self._joined(previous[0], stop):
+            elif previous and (
+                self._joined(previous[0], stop) or self._coordinated(previous[0], stop, end)
+            ):
                 head, negated = previous[1], previous[2]
                 bridge = {t.word for t in self.t[previous[0] : i]}
                 if "not" in bridge:
                     negated = True
                 elif bridge & {"but", "just", "only", "more", "rather"}:
                     negated = False
+            # A feeling word that belongs to nobody we know ends the list it interrupts.
+            previous = (end, head, negated) if head is not None else None
             if head is not None:
                 found.append(self._judge(i, end, head, modifiers, negated))
-                previous = (end, head, negated)
             i = end
         return found or self._unrecognized()
 
@@ -205,6 +218,36 @@ class _Sentence:
         between = self.t[previous_end : stop + 1]
         glue = {",", "and", "or", "but", "then", "nor", "yet", "anymore", '"', "—", "–"}
         return bool(between) and all(t.word in glue | ADVERBS for t in between)
+
+    def _coordinated(self, previous_end: int, stop: int, end: int) -> bool:
+        between = [t.word for t in self.t[previous_end : stop + 1]]
+        after = self.t[end].word if end < len(self.t) else "."
+        return (
+            between[-1:] in (["and"], ["but"])
+            and after in OWN_REASON
+            and not set(between[:-1]) & (BE | FEEL | BOUNDARY | set(SUBJECTS) | {".", '"'})
+        )
+
+    def _experienced(self, i: int) -> Feeling | None:
+        """ "It frightened me": the verb names the feeling and its object is the narrator."""
+        if self.t[i].word not in EXPERIENCED or [t.word for t in self.t[i + 1 : i + 2]] != ["me"]:
+            return None
+        chain, k = self._back(i - 1)
+        if "to" in chain or k < 0 or self.t[k].word in WANTING | {"to"}:
+            return None
+        before = k - 1
+        for j in range(k, -1, -1):  # "She said the noise upset me" is her account
+            if self.t[j].word in SAYING:
+                before = j
+                break
+            if self.t[j].word in BOUNDARY - {"that"}:
+                break
+        nobody = self._nobody(k) or self.t[k].word == "nothing"
+        verb = self.t[i].word
+        chain = [("makes" if verb.endswith("s") else "made"), *chain]
+        head = _Head("negated" if nobody else "client", i, chain, "made", before)
+        felt = self._judge(i, i + 1, head, [], self._negated(head, [], i + 2))
+        return replace(felt, end=self.t[i + 1].end)
 
     def _back(self, k: int) -> tuple[list[str], int]:
         """Auxiliaries and adverbs ending at k, nearest first, and the index before them."""
@@ -253,6 +296,9 @@ class _Sentence:
             return _Head("negated", k, chain, verb, k - 1)
         if word in SUBJECTS:
             return _Head(SUBJECTS[word], k, chain, verb, k - 1)
+        if [t.word for t in self.t[max(0, k - 2) : k + 1]] == ["part", "of", "me"]:
+            whose = "negated" if k > 2 and self.t[k - 3].word == "no" else "client"
+            return _Head(whose, k - 2, chain, verb, k - 3)
         if word in ("without", "of", "about", "from", "by"):
             return _Head("negated" if word == "without" else "none", k, chain, verb, k - 1)
         if word in BOUNDARY or word == '"' or participle:
@@ -299,7 +345,9 @@ class _Sentence:
             return False
         if re.search(r"\bcan not (?:help|stop)\b", said):
             return False
-        if {"not", "never", "stopped", "stop"} & set(backwards) or "no longer" in said:
+        if re.search(r"\b(?:almost|nearly)\b(?! (?:always|every))", said):
+            return True
+        if {"not", "never", "stopped", "stop", *BARELY} & set(backwards) or "no longer" in said:
             return True
         lead = " ".join(t.word for t in self.t[max(0, head.before - 5) : head.before + 1])
         return bool(
@@ -320,7 +368,8 @@ class _Sentence:
         def result(verdict: Verdict, reason: str | None = None) -> Feeling:
             return Feeling(verdict, label, time, *span, reason)
 
-        if negated:
+        absent = self._absent_cause(head)
+        if negated or absent == "negated":
             return result("negated")
         if self.t[i].quoted:
             if head.subject == "client" and self._quote_speaker(i) == "other":
@@ -330,11 +379,19 @@ class _Sentence:
             return result("other")
         if head.subject != "client":
             return result("unclear", GROUP)
+        if absent:
+            return result("unclear", UNSURE)
         if SARCASM.search(self.lower):
             return result("unclear", NOT_LITERAL)
         before = [t.word for t in self.t[max(0, head.before - 7) : head.before + 1]]
-        if before and before[-1] == "that":
+        # "He was like, I am ..." and "Mum signed, I am ..." quote without quotation marks.
+        if before[-1:] in ([","], [":"]) and set(before[-2:-1]) & (
+            SAYING | set(OBJECTS) | {"like"}
+        ):
             before.pop()
+        for filler in ("that", "down"):
+            if before and before[-1] == filler:
+                before.pop()
         if before[-1:] == ["like"]:
             return result("unclear", QUOTED)
         if before[-2:] == ["as", "if"]:
@@ -354,6 +411,20 @@ class _Sentence:
         if surface == "afraid" and after.isalpha() and after not in AFRAID_OF:
             return result("unclear", NOT_LITERAL)
         return result("client")
+
+    def _absent_cause(self, head: _Head) -> Verdict | None:
+        """ "Nobody made me feel left out" denies it. "Nobody calling made me sad" may not."""
+        if head.verb != "made":
+            return None
+        cause: list[str] = []
+        k = head.before
+        while k >= 0 and self.t[k].word not in BOUNDARY | {".", "?", "!", "\n"}:
+            cause.insert(0, self.t[k].word)
+            k -= 1
+        size = 2 if cause[:2] == ["no", "one"] else 1
+        if size == 1 and cause[:1] not in (["nobody"], ["nothing"], ["no-one"], ["none"]):
+            return None
+        return "negated" if all(w in ADVERBS for w in cause[size:]) else "unclear"
 
     def _second_hand(self, before: list[str]) -> bool:
         """True for "She thought I was angry", false for "I told her I was angry"."""
@@ -424,6 +495,9 @@ class _Sentence:
     def _unrecognized(self) -> list[Feeling]:
         """ "I felt" plus a feeling-shaped word: worth asking about, never worth guessing."""
         words = [t.word for t in self.t]
+        if "i just love it when" in " ".join(words):
+            span = (self.t[0].start, self.t[-1].end)
+            return [Feeling("unclear", "love", "unknown", *span, NOT_LITERAL)]
         for i, word in enumerate(words):
             if word not in ("feel", "felt") or self.t[i].quoted:
                 continue

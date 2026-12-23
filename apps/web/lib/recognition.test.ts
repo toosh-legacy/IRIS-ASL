@@ -87,6 +87,71 @@ describe("Recognition", () => {
     recognition.follow("paused");
     expect(recognition.get().phase).toBe("idle");
   });
+
+  describe("with a live call", () => {
+    const track = { kind: "video" } as MediaStreamTrack;
+    let closed = 0;
+    let channel: { onmessage?: (message: { data: string }) => void };
+    const say = (event: unknown) => channel.onmessage?.({ data: JSON.stringify(event) });
+
+    beforeEach(() => {
+      closed = 0;
+      channel = {};
+      vi.stubGlobal("RTCPeerConnection", class {
+        localDescription = { sdp: "offer" };
+        createDataChannel = () => channel;
+        addTransceiver = () => {};
+        getTransceivers = () => [];
+        createOffer = async () => ({});
+        setLocalDescription = async () => {};
+        setRemoteDescription = async () => {};
+        close = () => closed++;
+      });
+    });
+    async function begin() {
+      const recognition = new Recognition("s", () => true);
+      recognition.setTrack(track);
+      void recognition.start();
+      const calls_url = "https://provider.example/v1/realtime/calls";
+      requests[0].reply({
+        status: 200,
+        body: { mode: "live", stream_id: "st", credentials: { modality: "slr", ice_servers: [], calls_url } },
+      });
+      await flush();
+      return recognition;
+    }
+
+    it("closes when the other person stops before the provider lets us in", async () => {
+      const recognition = await begin();
+      recognition.follow("starting");
+      say({ type: "session.waiting", queue_position: 2 });
+      expect(recognition.get().phase).toBe("waiting");
+      recognition.follow("paused");
+      expect(closed).toBe(1);
+      expect(recognition.get().phase).toBe("idle");
+    });
+
+    it("closes on the other person's hold even if every status before it was missed", async () => {
+      const recognition = await begin();
+      recognition.follow("paused", true);
+      expect(closed).toBe(1);
+      expect(recognition.get().phase).toBe("idle");
+    });
+
+    it("keeps retrying when the pause is only its own failure coming back", async () => {
+      const recognition = await begin();
+      say({ type: "error", fatal: true, error: { code: "internal_error" } });
+      recognition.follow("starting");
+      recognition.follow("paused");
+      expect(recognition.get().phase).toBe("retrying");
+    });
+
+    it("ignores provider messages that are not objects", async () => {
+      const recognition = await begin();
+      expect(() => say(null)).not.toThrow();
+      expect(recognition.get().phase).toBe("starting");
+    });
+  });
 });
 
 it("retries only what trying again can fix", () => {

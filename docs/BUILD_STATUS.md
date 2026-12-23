@@ -27,6 +27,7 @@ against a fake provider, never the real service.
 | Longitudinal comparison | Verified |
 | Notes and source-linked summary | Verified |
 | Signed memory search | Fixture verified; live stand-in only |
+| Patient and therapist portals, calendar, published records, check-ins, patterns, search assistant | Verified. Added at the user's request; not in the handoff |
 | Signed interface prompts (stretch) | Excluded: needs qualified, consenting signers |
 
 ## External blockers
