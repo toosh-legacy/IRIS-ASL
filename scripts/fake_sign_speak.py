@@ -112,9 +112,9 @@ class Call:
         self.fake.admit()
 
     async def answer(self, sdp: str) -> str:
-        from aiortc import RTCPeerConnection, RTCSessionDescription
+        from aiortc import RTCConfiguration, RTCPeerConnection, RTCSessionDescription
 
-        self.pc = pc = RTCPeerConnection()
+        self.pc = pc = RTCPeerConnection(RTCConfiguration(iceServers=[]))
         pc.on("datachannel", self.opened)
 
         async def state() -> None:
