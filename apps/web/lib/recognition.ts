@@ -138,6 +138,7 @@ class ProviderCall {
       } catch {
         return;
       }
+      if (!event || typeof event !== "object") return;
       this.hooks.event(event);
       // With autotrigger on, the provider starts and stops by itself.
       if (
@@ -247,7 +248,8 @@ export class Recognition extends Store<RecognitionState> {
   private failures = 0;
   private starting: Promise<RecognitionStart> | null = null;
   private call: ProviderCall | null = null;
-  private seenActive = false;
+  /** The server has reported this run as under way, so a later "not running" is about this run. */
+  private seenLive = false;
   /** The live stream the server believes this browser is feeding. */
   private streamId: string | null = null;
   private track: MediaStreamTrack | null = null;
@@ -304,12 +306,19 @@ export class Recognition extends Store<RecognitionState> {
     this.call?.replaceTrack(track);
   }
 
-  /** The other person, a consent change or the server can end the stream; follow it. */
-  follow(state: ProcessingState) {
-    if (state === "active") this.seenActive = true;
-    else if (state !== "starting" && this.seenActive) {
-      this.seenActive = false;
-      if (this.state.phase === "running" || this.state.phase === "waiting") this.stop();
+  /**
+   * The other person, a consent change or the server can end the stream; follow it at once, even
+   * before the provider admits us. The server's own hang-up can fail, so closing here is what
+   * guarantees that no more video leaves this browser.
+   */
+  follow(state: ProcessingState, heldByOther = false) {
+    if (heldByOther && this.call) return this.stop();
+    if (state === "active" || state === "starting") this.seenLive = true;
+    else if (this.seenLive) {
+      this.seenLive = false;
+      // While retrying nothing is being sent, and the pause is our own failure report coming back.
+      if (this.state.phase !== "idle" && this.state.phase !== "failed" && this.state.phase !== "retrying")
+        this.stop();
     }
   }
 
@@ -366,7 +375,7 @@ export class Recognition extends Store<RecognitionState> {
     this.call?.close();
     this.call = null;
     this.streamId = null;
-    this.seenActive = false;
+    this.seenLive = false;
   }
 }
 
