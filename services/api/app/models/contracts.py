@@ -587,5 +587,14 @@ class AnnotationList(Wire):
 
 class SummaryPatch(Body):
     items: list[SummaryItem] = Field(max_length=100)
+
+    @field_validator("items")
+    @classmethod
+    def room_for_prefix(cls, items: list[SummaryItem]) -> list[SummaryItem]:
+        """Saving puts "item_" in front of an id. Past the limit it could not be read back."""
+        if any(len(i.id) > 190 for i in items):
+            raise ValueError("id too long")
+        return items
+
     status: Literal["draft", "approved"]
     expected_revision: Annotated[int, Field(ge=1)]
