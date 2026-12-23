@@ -9,6 +9,8 @@ export interface Prefs {
   cameraId: string | null;
   micId: string | null;
   captionSize: number;
+  /** The session this tab left on purpose. Back and refresh must not turn the camera on again. */
+  left?: string;
 }
 export const CAPTION_SIZES = [
   { px: 18, label: "Small" },

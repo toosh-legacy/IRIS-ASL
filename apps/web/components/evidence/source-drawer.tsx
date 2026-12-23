@@ -54,12 +54,12 @@ export function SourceDrawer({
               opener.current.focus();
           }}
           onInteractOutside={(event) => event.preventDefault()}
-          className={`source-drawer fixed inset-y-0 right-0 z-60 flex w-full max-w-[26rem] flex-col border-l shadow-[-12px_0_32px_-16px_rgb(0_0_0/0.35)] ${
+          className={`source-drawer fixed inset-y-0 right-0 z-60 flex pr-[env(safe-area-inset-right)] w-full max-w-[26rem] flex-col border-l shadow-[-12px_0_32px_-16px_rgb(0_0_0/0.35)] ${
             dark ? "dark-surface border-line bg-panel-2 text-paper" : "border-paper-line bg-paper text-ink"
           }`}
         >
           <div
-            className={`flex items-center justify-between border-b py-2 pr-2 pl-5 ${dark ? "border-line" : "border-paper-line"}`}
+            className={`flex items-center justify-between border-b pt-[max(0.5rem,env(safe-area-inset-top))] pr-2 pb-2 pl-5 ${dark ? "border-line" : "border-paper-line"}`}
           >
             <Dialog.Title className="text-base font-semibold">{title}</Dialog.Title>
             <Dialog.Close
@@ -69,7 +69,7 @@ export function SourceDrawer({
               <X aria-hidden size={20} />
             </Dialog.Close>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
             {intro}
             {evidence ? (
               <EvidenceDetail evidence={evidence} dark={dark} />

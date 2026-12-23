@@ -181,7 +181,7 @@ export function MeetingRoom({
   );
 
   return (
-    <div className="dark-surface flex h-dvh flex-col overflow-hidden bg-slate text-paper">
+    <div className="dark-surface meeting-shell flex h-dvh flex-col overflow-hidden bg-slate pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-paper tiny:h-auto tiny:min-h-dvh tiny:overflow-visible">
       <MeetingHeader
         session={session}
         role={role}
@@ -194,10 +194,12 @@ export function MeetingRoom({
           Connection to SignMind lost. Trying again. New captions won&apos;t show until it&apos;s back.
         </p>
       )}
-      <div className={`grid min-h-0 flex-1 ${insights && wide ? "grid-cols-[minmax(0,68fr)_minmax(0,32fr)]" : ""}`}>
+      <div className={`grid min-h-0 flex-1 ${insights && wide ? "grid-cols-[minmax(0,68fr)_minmax(0,32fr)]" : "grid-cols-[minmax(0,1fr)]"}`}>
         <main
-          className={`grid min-h-0 min-w-0 ${
-            shown ? "grid-rows-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1.35fr)_minmax(0,1fr)]" : "grid-rows-[minmax(0,1fr)_auto]"
+          className={`grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] ${
+            shown
+              ? "grid-rows-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1.35fr)_minmax(0,1fr)] short:grid-cols-2 short:grid-rows-[minmax(0,1fr)] tiny:grid-rows-[12rem_16rem]"
+              : "grid-rows-[minmax(0,1fr)_auto] tiny:grid-rows-[12rem_auto]"
           }`}
         >
           <VideoStage meeting={meeting} session={session} role={role} />

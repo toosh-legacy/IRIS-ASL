@@ -57,8 +57,8 @@ export function Calendar({
           </Button>
         </div>
       </div>
-      <table className="mt-1 w-full table-fixed text-center text-[0.9375rem] tabular-nums">
-        <caption aria-live="polite" className="pb-2 text-left font-medium">
+      <table className="mt-1 -mx-2 w-[calc(100%+1rem)] table-fixed text-center text-[0.9375rem] tabular-nums">
+        <caption aria-live="polite" className="px-2 pb-2 text-left font-medium">
           {month}
         </caption>
         <thead>
@@ -79,7 +79,7 @@ export function Calendar({
                 const here = busy.get(key)?.length ?? 0;
                 const number = <span className={key === today ? "underline decoration-2 underline-offset-4" : ""}>{date.getDate()}</span>;
                 return (
-                  <td key={column} aria-current={key === today ? "date" : undefined} className="p-0.5">
+                  <td key={column} aria-current={key === today ? "date" : undefined} className="p-px sm:p-0.5">
                     {here ? (
                       <button
                         type="button"

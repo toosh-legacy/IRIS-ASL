@@ -187,7 +187,10 @@ function Records({
   const [writing, setWriting] = useState(false);
   const [saved, setSaved] = useState("");
   return (
-    <section aria-label={published ? "Published records" : "Personal records"}>
+    <section aria-labelledby={published ? "published-title" : "personal-title"}>
+      <h2 id={published ? "published-title" : "personal-title"} className="sr-only">
+        {published ? "Published records" : "Personal records"}
+      </h2>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="max-w-prose text-ink-2">
           {published ? `${name} can read these.` : `Only you can read these. ${name} is not told they exist.`}

@@ -163,3 +163,18 @@
 [data-tone="dark"].evidence-flow .react-flow__attribution a {
   color: var(--color-mist);
 }
+
+@media (forced-colors: active) {
+  .evidence-kind {
+    --node-fill: Canvas !important;
+    --node-line: CanvasText !important;
+    --node-text: CanvasText !important;
+    --node-soft: CanvasText !important;
+  }
+  .evidence-edge {
+    stroke: CanvasText !important;
+  }
+  .react-flow__edge:focus-visible .evidence-edge {
+    stroke: Highlight !important;
+  }
+}

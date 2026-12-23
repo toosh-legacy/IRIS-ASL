@@ -10,6 +10,7 @@ import { isProcessing, personOf, type CaptionStatus } from "./status";
 import { TranscriptLine, type LineHandlers } from "./transcript-line";
 
 const NEAR_BOTTOM = 40;
+const shape = (box: HTMLElement) => `${box.clientWidth} ${box.clientHeight} ${box.scrollHeight}`;
 
 export function TranscriptPanel({
   session,
@@ -29,6 +30,8 @@ export function TranscriptPanel({
   handlers: LineHandlers;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
+  /** The box as it was when last pinned. A different one means the layout moved, not the person. */
+  const pinnedBox = useRef("");
   const [following, setFollowing] = useState(true);
   const [editing, setEditing] = useState<string | null>(null);
   const pinned = following && editing === null;
@@ -38,6 +41,7 @@ export function TranscriptPanel({
     if (!pinned || !box) return;
     const pin = () => {
       box.scrollTop = box.scrollHeight;
+      pinnedBox.current = shape(box);
     };
     pin();
     const observer = new ResizeObserver(pin);
@@ -53,13 +57,18 @@ export function TranscriptPanel({
   return (
     <section
       aria-label="Transcript"
-      className="relative flex min-h-0 flex-col border-t border-line bg-panel-2"
+      className="relative flex min-h-0 flex-col border-t border-line bg-panel-2 short:border-t-0 short:border-l"
     >
       <div className="flex shrink-0 items-center gap-3 border-b border-line py-1 pr-2 pl-4 sm:pl-5">
         <p className="min-w-0 flex-1 text-sm text-mist">
-          {saves
-            ? "Confirming one of your lines saves it to approved history."
-            : "Confirming marks your line as right. It isn't saved, because you haven't allowed saving."}
+          <span className="max-sm:hidden short:hidden">
+            {saves
+              ? "Confirming one of your lines saves it to approved history."
+              : "Confirming marks your line as right. It isn't saved, because you haven't allowed saving."}
+          </span>
+          <span className="hidden max-sm:inline short:inline">
+            {saves ? "Confirming your line saves it." : "Confirming your line doesn't save it."}
+          </span>
         </p>
         <div className="flex shrink-0 items-center" role="group" aria-label="Caption size">
           <Button variant="ghost" size="icon" aria-label="Smaller captions" disabled={at <= 0} onClick={() => step(-1)}>
@@ -85,9 +94,11 @@ export function TranscriptPanel({
         tabIndex={0}
         role="region"
         aria-label="Caption history"
-        onScroll={({ currentTarget: box }) =>
-          setFollowing(box.scrollHeight - box.scrollTop - box.clientHeight < NEAR_BOTTOM)
-        }
+        onScroll={({ currentTarget: box }) => {
+          const near = box.scrollHeight - box.scrollTop - box.clientHeight < NEAR_BOTTOM;
+          // Turning the phone also scrolls. Only a person scrolling up stops the captions following.
+          if (near || !pinned || shape(box) === pinnedBox.current) setFollowing(near);
+        }}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain -outline-offset-2"
       >
         {transcripts.length === 0 ? (

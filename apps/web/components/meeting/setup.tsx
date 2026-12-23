@@ -167,7 +167,7 @@ function SetupForm({ role, name, session }: { role: Role; name: string; session:
           </p>
         )}
 
-        <div className="mt-8 grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           <div className="space-y-8">
             <CameraPreview media={media} signer={signer} onToggle={toggleCamera} />
             <section aria-labelledby={`${id}-devices`}>
@@ -220,7 +220,7 @@ function SetupForm({ role, name, session }: { role: Role; name: string; session:
               </div>
               <p
                 className="mt-3 rounded-panel bg-slate px-5 py-4 leading-snug text-paper"
-                style={{ fontSize: prefs.captionSize }}
+                style={{ fontSize: `${prefs.captionSize / 16}rem` }}
               >
                 Captions will look like this.
               </p>
@@ -271,7 +271,7 @@ function SetupForm({ role, name, session }: { role: Role; name: string; session:
                 {joining ? "Joining" : "Join session"}
               </Button>
               {!scopes.live_processing && (
-                <Button onClick={join} disabled={joining} className="flex-1 basis-52">
+                <Button onClick={join} disabled={joining} className="flex-1 shrink! basis-52">
                   Join without captions
                 </Button>
               )}

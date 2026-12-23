@@ -47,21 +47,36 @@ export function VideoStage({ meeting, session, role }: { meeting: Meeting; sessi
   );
 
   return (
-    <section aria-label="Video" className="flex min-h-0 flex-col gap-2 p-2 sm:p-3 lg:flex-row lg:gap-3">
-      <div className="relative min-h-0 flex-1 overflow-hidden rounded-panel bg-black/40">
+    <section aria-label="Video" className="grid min-h-0 grid-cols-[minmax(0,1fr)_5.5rem] grid-rows-[minmax(0,1fr)_auto] gap-2 p-2 sm:grid-cols-[minmax(0,1fr)_8rem] sm:p-3 lg:grid-cols-[minmax(0,1fr)_11rem] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-3 xl:grid-cols-[minmax(0,1fr)_13rem] short:grid-cols-[minmax(0,1fr)_5.5rem] short:gap-2 short:p-2">
+      <div className="relative min-h-0 overflow-hidden rounded-panel bg-black/40 lg:row-span-2">
         <div key={selfLarge ? "self" : "remote"} className="absolute inset-0">
           {selfLarge ? ownPicture : remotePicture}
         </div>
         <Name text={selfLarge ? (companion ? "Companion mode" : "You") : name} muted={!selfLarge && remote.remoteMedia?.mic === false} />
       </div>
-      <div className="flex shrink-0 items-start gap-3 lg:w-44 lg:flex-col xl:w-52">
-        <div className="relative aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-control border border-line bg-black/40 sm:w-32 lg:w-full">
+      <div className="min-w-0">
+        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-control border border-line bg-black/40">
           <div key={selfLarge ? "remote" : "self"} className="absolute inset-0">
             {selfLarge ? remotePicture : ownPicture}
           </div>
         </div>
-        <div className="min-w-0 flex-1 text-sm text-mist lg:w-full lg:flex-none">
-          {failed ? (
+        {!failed && (
+          <button
+            type="button"
+            onClick={() => setSwapped(!swapped)}
+            className="mt-1 flex min-h-11 w-full items-center gap-2 rounded-control text-left text-sm text-mist hover:bg-current/8 max-lg:justify-center lg:mt-2 lg:px-2"
+          >
+            <ArrowsLeftRightIcon aria-hidden size={18} className="shrink-0" />
+            <span className="max-lg:sr-only">{swapped ? `Show ${name} large` : "Show me large"}</span>
+            <span aria-hidden className="lg:hidden">
+              Swap
+            </span>
+          </button>
+        )}
+      </div>
+      {(failed || local.camera.error || local.mic.error) && (
+        <div className="max-h-28 min-w-0 overflow-y-auto text-sm text-mist max-lg:col-span-2 lg:max-h-none">
+          {failed && (
             <>
               <p>
                 {companion
@@ -72,15 +87,6 @@ export function VideoStage({ meeting, session, role }: { meeting: Meeting; sessi
                 Try video again
               </Button>
             </>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setSwapped(!swapped)}
-              className="-ml-2 flex min-h-11 items-center gap-2 rounded-control px-2 hover:bg-current/8 lg:ml-0"
-            >
-              <ArrowsLeftRightIcon aria-hidden size={18} />
-              {swapped ? `Show ${name} large` : "Show me large"}
-            </button>
           )}
           {local.camera.error && (
             <p role="alert" className="mt-2 text-amber">
@@ -93,7 +99,7 @@ export function VideoStage({ meeting, session, role }: { meeting: Meeting; sessi
             </p>
           )}
         </div>
-      </div>
+      )}
     </section>
   );
 }

@@ -63,7 +63,7 @@ function GraphBody({ clientId }: { clientId: string }) {
     setTo("");
   };
 
-  const label = "grid gap-1 text-[0.9375rem] font-medium";
+  const label = "grid min-w-0 gap-1 text-[0.9375rem] font-medium";
   return (
     <div className="space-y-16">
       <div>
@@ -106,7 +106,7 @@ function GraphBody({ clientId }: { clientId: string }) {
               ))}
             </select>
           </label>
-          <label className={label}>
+          <label className={`${label} max-[24rem]:col-span-2`}>
             From
             <input
               type="date"
@@ -116,7 +116,7 @@ function GraphBody({ clientId }: { clientId: string }) {
               onChange={(event) => setFrom(event.target.value)}
             />
           </label>
-          <label className={label}>
+          <label className={`${label} max-[24rem]:col-span-2`}>
             To
             <input
               type="date"

@@ -70,7 +70,7 @@ export function Assistant({ client }: { client: ClientRef }) {
       {turns.length ? null : (
         <div className="mt-4 flex flex-wrap gap-2">
           {[`How did ${name} feel about family?`, "What was said about team meetings?", "Show published notes"].map((text) => (
-            <Button key={text} onClick={() => ask(text)} className="whitespace-normal">
+            <Button key={text} onClick={() => ask(text)} className="max-w-full shrink! py-2 text-left whitespace-normal!">
               {text}
             </Button>
           ))}

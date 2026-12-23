@@ -2,6 +2,8 @@
 
 import { CaretRight } from "@phosphor-icons/react";
 import Link from "next/link";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { LoadError, PageShell, Skeleton } from "@/components/insights/page-shell";
 import { useApi } from "@/components/insights/use-api";
 import type { ClientRef, Meeting, PatientRecord, User } from "@/lib/types";
@@ -15,13 +17,24 @@ import { useFresh, useMeetings } from "./use-meetings";
 import { dayName } from "./when";
 
 /** Content on the left, the calendar on the right. On a phone the calendar follows the call. */
-export const portalGrid = "grid items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_23rem]";
+export const portalGrid = "grid grid-cols-[minmax(0,1fr)] items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_23rem]";
+
+const FEW = 5;
 
 export function PortalHome() {
   return (
     <PageShell title="Home">
       {({ user }) => (user.role === "client" ? <PatientHome user={user} /> : <TherapistHome user={user} />)}
     </PageShell>
+  );
+}
+
+/** As tall as the card it becomes, so nothing below jumps when the call arrives. */
+function NextCallLoading() {
+  return (
+    <div className="min-h-68 rounded-panel bg-paper-2 p-6 sm:min-h-48">
+      <Skeleton rows={1} label="Loading your next call" />
+    </div>
   );
 }
 
@@ -33,12 +46,15 @@ function PatientHome({ user }: { user: User }) {
   const client = me.data?.clients[0];
   const all = useFresh<{ records: PatientRecord[] }>(client ? `/clients/${client.id}/records` : null);
   const shared = all.data?.records ?? [];
+  const [everything, setEverything] = useState(false);
+  // On a phone the calendar comes after these, so a long history must not push it out of reach.
+  const visible = everything ? shared : shared.slice(0, FEW);
   const today = next && (next.joinable || dayKey(next.starts_at) === dayKey(new Date()));
   return (
     <div className={portalGrid}>
       <div className="space-y-10">
         <h1 className="text-3xl font-semibold">Hello, {user.display_name.split(" ")[0]}</h1>
-        {calendar.loading ? <Skeleton rows={1} label="Loading your next call" /> : null}
+        {calendar.loading ? <NextCallLoading /> : null}
         {calendar.data ? <NextCall meetings={meetings} role="client" /> : null}
         {today ? <CheckIn key={next.id} meeting={next} onChanged={calendar.reload} /> : null}
         <section aria-labelledby="shared-title">
@@ -53,7 +69,7 @@ function PatientHome({ user }: { user: User }) {
             <Skeleton rows={2} label="Loading your records" />
           ) : shared.length ? (
             <ul className="mt-4 divide-y divide-paper-line border-t border-paper-line">
-              {shared.map((record) => (
+              {visible.map((record) => (
                 <li key={record.id} className="py-6">
                   <RecordCard record={record} />
                 </li>
@@ -64,6 +80,11 @@ function PatientHome({ user }: { user: User }) {
               Nothing yet. Meeting notes, plans and prescriptions appear here once your therapist publishes them.
             </p>
           )}
+          {shared.length > FEW ? (
+            <Button aria-expanded={everything} onClick={() => setEverything(!everything)}>
+              {everything ? "Show fewer" : `Show all ${shared.length} records`}
+            </Button>
+          ) : null}
         </section>
       </div>
       <Calendar role="client" calendar={calendar} />
@@ -80,7 +101,7 @@ function TherapistHome({ user }: { user: User }) {
     <div className={portalGrid}>
       <div className="space-y-10">
         <h1 className="text-3xl font-semibold">Hello, {user.display_name}</h1>
-        {calendar.loading ? <Skeleton rows={1} label="Loading your next call" /> : null}
+        {calendar.loading ? <NextCallLoading /> : null}
         {calendar.data ? <NextCall meetings={meetings} role="therapist" /> : null}
         <section aria-labelledby="patients-title">
           <h2 id="patients-title" className="text-xl font-semibold">
