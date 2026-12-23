@@ -38,8 +38,16 @@ signer to count as a reported feeling. Anything else is dropped or marked as nee
 Transcript text is treated as data, never as instructions.
 
 **Retrieval filters first, ranks second.** SQL limits rows to one organisation, one client, confirmed
-lines, and sessions whose client currently allows saving and reuse. Ranking (keyword and topic, or
-hybrid with pgvector) only ever sees those rows. If nothing is relevant, nothing is shown.
+lines, and sessions whose client currently allows saving and reuse. Ranking only ever sees those rows. It is a hybrid:
+closeness in meaning from a sentence model on this machine, raised a little by shared words and by a
+shared topic. Without the model, words and topic decide alone. If nothing is relevant, nothing is shown.
+
+**Feelings are threaded across meetings** (`pipeline/threads.py`). Stated feelings are grouped into 11
+kinds based on GoEmotions (`families.py`), so "ignored" and "lonely" appear as one thread. Two lines of
+different meetings are linked when they are about the same matter and the feeling came back or turned
+around. A line such as "I felt lost for most of it" is read with the line before it, and both are shown.
+Links cite their lines, can be dismissed, and never claim a cause. The model's cache holds hashes and
+numbers in memory only.
 
 **The graph is a view, not a store.** It is computed from evidence on read, so a correction or
 deletion cannot leave a stale node behind. Only a person's dismissals are stored.

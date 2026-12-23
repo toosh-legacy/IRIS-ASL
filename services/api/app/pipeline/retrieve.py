@@ -4,7 +4,7 @@ import asyncio
 import logging
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any
 
@@ -18,7 +18,7 @@ from app.models.contracts import (
 from app.pipeline.extract import client_feelings
 from app.pipeline.feelings import find_feelings
 from app.pipeline.lexicon import DIRECTION, PEOPLE, concepts, words
-from app.providers import embedding
+from app.providers import embedding, meaning
 
 log = logging.getLogger(__name__)
 
@@ -29,6 +29,14 @@ VECTOR_WEIGHT = 0.6
 VECTOR_FLOOR = 0.3  # cosine below this says nothing about relatedness
 PERSON_WEIGHT = 0.3  # "my manager" alone does not make two lines about the same matter
 UNSEEN_WEIGHT = 2.5  # a query idea no record has; fixed, so a long history does not inflate it
+# With the local model, closeness in meaning leads and the two signals above only help it.
+# Chosen on tune.json and locked.json; tests/eval/fresh.json was kept back to check the result.
+WORD_BONUS = 0.1
+SEARCH_WORD_BONUS = 0.5  # somebody who types a word wants the lines that have it
+TOPIC_BONUS = 0.2
+CLOSE = 0.52
+CLOSE_ON_TOPIC = 0.36  # the topic already says they belong together
+MAX_COMPARED = 400  # newest lines the model reads; older ones still match by their words
 MAX_DIMS = 16_000  # the most a pgvector column value can hold
 MAX_ROWS = 5000
 MAX_RELATED_LINES = 100  # the pairwise pass is quadratic
@@ -116,6 +124,7 @@ class Record:
     topic: str | None
     occurred_at: datetime
     similarity: float | None = None
+    closeness: float | None = None  # from the local model
 
 
 @dataclass
@@ -126,7 +135,9 @@ class Match:
     same_topic: bool = False
 
 
-def rank(text: str, topic: str | None, records: Sequence[Record]) -> list[Match]:
+def rank(
+    text: str, topic: str | None, records: Sequence[Record], search: bool = False
+) -> list[Match]:
     if not records:
         return []
     query = concepts(text)
@@ -149,7 +160,16 @@ def rank(text: str, topic: str | None, records: Sequence[Record]) -> list[Match]
         own = concepts(record.text)
         shared = query.keys() & own.keys()
         same_topic = topic is not None and topic == record.topic
-        score = sum(weight[k] for k in shared) / total + TOPIC_WEIGHT * same_topic
+        overlap = sum(weight[k] for k in shared) / total
+        if record.closeness is not None:
+            bonus = SEARCH_WORD_BONUS if search else WORD_BONUS
+            score = record.closeness + bonus * overlap + TOPIC_BONUS * same_topic
+            # A short search is often a single word, which says little about meaning.
+            bar = CLOSE_ON_TOPIC if same_topic else CLOSE
+            if score >= bar or (topic is None and overlap >= THRESHOLD):
+                matches.append(Match(record, score, sorted(own[k] for k in shared), same_topic))
+            continue
+        score = overlap + TOPIC_WEIGHT * same_topic
         if record.similarity is not None:
             above = max(0.0, record.similarity - VECTOR_FLOOR) / (1 - VECTOR_FLOOR)
             score += VECTOR_WEIGHT * above
@@ -157,17 +177,45 @@ def rank(text: str, topic: str | None, records: Sequence[Record]) -> list[Match]
             matches.append(Match(record, score, sorted(own[k] for k in shared), same_topic))
     # The sort is stable, so among equals the newest stays first.
     matches.sort(key=lambda m: -round(m.score, 3))
-    return [m for m in matches if m.score >= RELATIVE_CUTOFF * matches[0].score]
+    # Somebody who searches for a feeling wants every line that states it, however weak the rest.
+    return [
+        m
+        for m in matches
+        if m.score >= RELATIVE_CUTOFF * matches[0].score
+        or (search and any(term in DIRECTION for term in m.terms))
+    ]
+
+
+async def with_closeness(text: str, records: Sequence[Record]) -> list[Record]:
+    """The records, newest first, with how close each is in meaning when the model is there."""
+    newest = sorted(records, key=lambda r: r.occurred_at, reverse=True)
+    close = await meaning.compare(text, [r.text for r in newest[:MAX_COMPARED]])
+    if close is None:
+        return newest
+    # Beyond the limit a line is judged by its words alone, on the same scale.
+    known = [*close, *[0.0] * (len(newest) - len(close))]
+    return [replace(r, closeness=c) for r, c in zip(newest, known, strict=True)]
 
 
 def relate(evidence: Sequence[Evidence], dismissed: set[tuple[str, str]]) -> list[tuple[str, str]]:
-    """(later line, earlier line) pairs across sessions, ranked the way retrieval ranks them."""
+    """(later line, earlier line) pairs across sessions, ranked the way retrieval ranks them.
+
+    Runs the model, so call it from a thread.
+    """
     recent = list(evidence)[-MAX_RELATED_LINES:]
+    found = meaning.vectors([e.text for e in recent])
+    near = None if found is None else (found @ found.T).tolist()
     pairs = []
-    for line in recent:
+    for i, line in enumerate(recent):
         earlier = [
-            Record(e.utterance_id, e.text, e.topic, e.occurred_at)
-            for e in recent
+            Record(
+                e.utterance_id,
+                e.text,
+                e.topic,
+                e.occurred_at,
+                closeness=near[i][j] if near else None,
+            )
+            for j, e in enumerate(recent)
             if e.occurred_at < line.occurred_at
             and e.session_id != line.session_id
             and (line.utterance_id, e.utterance_id) not in dismissed
@@ -189,7 +237,7 @@ def _reason(match: Match, contrast: bool, feelings: list[RelatedFeeling]) -> str
     if match.terms:
         parts.append(f"Shared wording: {', '.join(match.terms)}.")
     if not parts:
-        parts.append("Similar wording overall.")
+        parts.append("Close in meaning.")
     if contrast:
         named = ", ".join(dict.fromkeys(f.value.lower() for f in feelings))
         parts.append(f"A different feeling was reported in this line: {named}.")
@@ -243,7 +291,9 @@ async def retrieve(
         Record(r["id"], r["approved_text"], r["topic"], r["occurred_at"], r["similarity"])
         for r in rows
     ]
-    matches = rank(text, topic, records)[:limit]
+    records = await with_closeness(text, records)
+    close = any(r.closeness is not None for r in records)
+    matches = rank(text, topic, records, search=exclude_utterance_id is None)[:limit]
     items = await _items(conn, [m.record.id for m in matches])
     current = _directions(
         [f.label for f in find_feelings(text) if f.verdict == "client" and f.time != "hypothetical"]
@@ -274,7 +324,7 @@ async def retrieve(
         )
     return Retrieval(
         for_utterance_id=exclude_utterance_id,
-        ranking_mode="hybrid_vector" if vector else "lexical",
+        ranking_mode="hybrid_vector" if vector or close else "lexical",
         results=results,
     )
 

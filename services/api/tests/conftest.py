@@ -21,7 +21,7 @@ os.environ.update(
     SIGN_SPEAK_API_KEY="",
     STT_PROVIDER="",
     LLM_PROVIDER="",
-    EMBEDDING_PROVIDER="",
+    EMBEDDING_PROVIDER="words",
 )
 
 import asyncpg

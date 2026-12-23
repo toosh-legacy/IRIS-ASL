@@ -122,7 +122,8 @@ test("the therapist reads patterns, follows a topic and asks about the history",
   await page.goto("/portal");
   await page.getByRole("link", { name: /Jordan Vale/ }).click();
   await page.getByRole("button", { name: /^Excluded, said in 1 line/ }).click();
-  await expect(page.locator("mark")).toContainText(/excluded/i);
+  await expect(page.getByRole("region", { name: "Check-ins and feelings by meeting" }).locator("mark")).toContainText(/excluded/i);
+  await page.getByRole("tab", { name: "Connections" }).click();
   const topic = page.getByRole("list", { name: "Topics" }).getByRole("button", { name: "Family" });
   await topic.click();
   await expect(topic).toHaveAttribute("aria-pressed", "true");

@@ -11,6 +11,8 @@ dependencies = [
   "httpx>=0.28",
   "anthropic>=0.60",
   "pixeltable-pgserver>=0.7.2",
+  "fastembed>=0.8",
+  "numpy>=2",
 ]
 
 [dependency-groups]

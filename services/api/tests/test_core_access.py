@@ -34,6 +34,7 @@ ROUTES = [
     ("POST", f"{S}/related/dismiss", DISMISS, True),
     ("GET", f"{S}/graph", None, True),
     ("GET", f"{C}/graph", None, True),
+    ("GET", f"{C}/threads", None, True),
     ("POST", f"{C}/invite", {}, True),
     ("GET", f"{C}/sessions", None, False),
     ("GET", f"{C}/evidence", None, False),

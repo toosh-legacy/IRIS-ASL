@@ -62,6 +62,7 @@ All under `/api`, JSON, `Authorization: Bearer`. Errors are `ApiError` with a st
 | POST `/sessions/{id}/related/dismiss` | therapist | `{from_utterance_id,to_utterance_id}` -> 204 |
 | GET `/sessions/{id}/graph` | therapist | `Graph`, current session candidates + related approved history |
 | GET `/clients/{id}/graph` `?topic=&session_id=&from=&to=` | therapist | `Graph`, approved only |
+| GET `/clients/{id}/threads` | therapist | `Threads`: stated feelings by kind, and links between lines of different meetings. Suggestions, never causes |
 | GET `/clients/{id}/sessions` | therapist or that client | `{sessions: SessionSummary[], next_cursor}` `?cursor=&limit=` |
 | GET `/clients/{id}/evidence` | therapist or that client | `{evidence: Evidence[]}`; for the client `items` is always `[]` |
 | GET `/clients/{id}/compare` `?topic=` | therapist | `{topic, entries: Evidence[]}` chronological, feelings only |
@@ -120,10 +121,11 @@ app/routers/*.py        sessions, consent, recognition, events, utterances, demo
                         annotations                                                       [core]
 app/services/retention.py  persist_confirmed / purge_utterance / apply_consent_change     [core]
 app/services/seed.py    clone_seed(conn, org_id) from fixtures/mock.json                  [core]
-app/providers/*.py      iris.py, fixture.py, base.py; llm.py, embedding.py                [pipeline]
+app/providers/*.py      iris.py, fixture.py, base.py; llm.py, embedding.py, meaning.py    [pipeline]
 app/pipeline/reducer.py  phrase snapshots -> Transcript upserts                           [pipeline]
 app/pipeline/extract.py  extraction + validation                                          [pipeline]
 app/pipeline/retrieve.py scoped retrieval                                                 [pipeline]
+app/pipeline/threads.py  feelings by kind, links between meetings; families.py: the kinds  [pipeline]
 app/pipeline/graph.py    projection                                                       [pipeline]
 app/pipeline/summary.py  draft builder                                                    [pipeline]
 app/routers/memory.py    related, graph, search, query-captures, compare, evidence, summary [pipeline]

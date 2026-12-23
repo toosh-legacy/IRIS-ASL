@@ -77,8 +77,9 @@ test("the demo script works as it is written", async ({ page: patient, context }
   await therapist.goto("/portal");
   await therapist.getByRole("link", { name: /Jordan Vale/ }).click();
   await expect(therapist.getByRole("heading", { name: "How it has been going" })).toBeVisible();
-  await expect(therapist.getByRole("heading", { name: "What connects" })).toBeVisible();
   await shot(therapist, "08-patterns");
+  await therapist.getByRole("tab", { name: "Connections" }).click();
+  await expect(therapist.getByRole("heading", { name: "Records, topics and feelings" })).toBeVisible();
   await therapist.getByRole("link", { name: "Open every line in EvidenceChain" }).click();
   await expect(therapist.getByRole("button", { name: /fit/i })).toBeVisible();
   await shot(therapist, "09-graph");

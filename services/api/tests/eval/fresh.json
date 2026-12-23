@@ -1,0 +1,972 @@
+{
+ "sentences": [],
+ "retrieval": [
+  {
+   "id": "standup-dread",
+   "category": "paraphrase",
+   "query": "I was nervous before the daily standup.",
+   "records": [
+    {
+     "text": "I dreaded the morning catch-up with my team all week.",
+     "relevant": true
+    },
+    {
+     "text": "I had butterflies before speaking to the group at work.",
+     "relevant": true
+    },
+    {
+     "text": "I was nervous when the dog ran at me.",
+     "relevant": false
+    },
+    {
+     "text": "I stood up on the bus for an old man.",
+     "relevant": false
+    },
+    {
+     "text": "My team won the football match.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "presenting-better",
+   "category": "contrast",
+   "query": "I gave a talk at work and I felt proud.",
+   "records": [
+    {
+     "text": "I was terrified of presenting to the managers.",
+     "relevant": true
+    },
+    {
+     "text": "My hands were shaking when I had to show my results in front of everybody.",
+     "relevant": true
+    },
+    {
+     "text": "I was proud of my nephew at his school play.",
+     "relevant": false
+    },
+    {
+     "text": "I talked to my neighbor about the fence.",
+     "relevant": false
+    },
+    {
+     "text": "Work was quiet on Friday.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "waiting-room",
+   "category": "paraphrase",
+   "query": "Nobody told me it was my turn at the doctor.",
+   "records": [
+    {
+     "text": "They shouted my name at the hospital and I missed it.",
+     "relevant": true
+    },
+    {
+     "text": "I sat in the clinic for two hours because the nurse only called out loud.",
+     "relevant": true
+    },
+    {
+     "text": "It was my turn to wash the dishes.",
+     "relevant": false
+    },
+    {
+     "text": "My doctor moved to another city.",
+     "relevant": false
+    },
+    {
+     "text": "I waited for the bus in the rain.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "appointment-text",
+   "category": "contrast",
+   "query": "The clinic sent me a message when they were ready and I was relieved.",
+   "records": [
+    {
+     "text": "I was anxious that I would not hear them call my name at the clinic.",
+     "relevant": true
+    },
+    {
+     "text": "I missed my appointment because they rang me instead of writing.",
+     "relevant": true
+    },
+    {
+     "text": "My sister sent me a message about her new job.",
+     "relevant": false
+    },
+    {
+     "text": "I was relieved that the exam was over.",
+     "relevant": false
+    },
+    {
+     "text": "I am ready to paint the bedroom.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "mum-signing",
+   "category": "contrast",
+   "query": "My mother learned to sign my name and I was so happy.",
+   "records": [
+    {
+     "text": "I was sad that my parents never learned any signs.",
+     "relevant": true
+    },
+    {
+     "text": "I feel alone at home because nobody signs with me.",
+     "relevant": true
+    },
+    {
+     "text": "My mother planted roses.",
+     "relevant": false
+    },
+    {
+     "text": "I was happy with my new shoes.",
+     "relevant": false
+    },
+    {
+     "text": "I signed the contract for the flat.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "family-talking-fast",
+   "category": "paraphrase",
+   "query": "At the holiday table everyone talked over each other and I gave up.",
+   "records": [
+    {
+     "text": "I felt invisible when my relatives chatted at the birthday lunch.",
+     "relevant": true
+    },
+    {
+     "text": "Family dinners tire me out because I have to lipread the whole evening.",
+     "relevant": true
+    },
+    {
+     "text": "I gave up sugar in January.",
+     "relevant": false
+    },
+    {
+     "text": "We bought a new table for the kitchen.",
+     "relevant": false
+    },
+    {
+     "text": "My holiday flight was delayed.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "never-mind",
+   "category": "paraphrase",
+   "query": "My brother said never mind when I asked him to repeat the joke.",
+   "records": [
+    {
+     "text": "My brother laughs and tells me it is not important when I ask what he said.",
+     "relevant": true
+    },
+    {
+     "text": "I hate it when people at home say they will tell me later.",
+     "relevant": true
+    },
+    {
+     "text": "My brother fixed my bicycle.",
+     "relevant": false
+    },
+    {
+     "text": "I told a joke to my colleague.",
+     "relevant": false
+    },
+    {
+     "text": "I asked for a repeat of my prescription.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "brother-improves",
+   "category": "contrast",
+   "query": "My brother wrote the whole story down for me this time.",
+   "records": [
+    {
+     "text": "I felt ignored when my brother would not repeat what was funny.",
+     "relevant": true
+    },
+    {
+     "text": "My brother forgets to face me when he speaks.",
+     "relevant": true
+    },
+    {
+     "text": "I am reading a long story about a sailor.",
+     "relevant": false
+    },
+    {
+     "text": "My brother is taller than me.",
+     "relevant": false
+    },
+    {
+     "text": "I wrote down the shopping list.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "cannot-sleep",
+   "category": "paraphrase",
+   "query": "I was awake until four again.",
+   "records": [
+    {
+     "text": "I have trouble sleeping before work days.",
+     "relevant": true
+    },
+    {
+     "text": "I lay in bed thinking about the meeting and could not switch off.",
+     "relevant": true
+    },
+    {
+     "text": "My shift ends at four.",
+     "relevant": false
+    },
+    {
+     "text": "I bought a new bed frame.",
+     "relevant": false
+    },
+    {
+     "text": "The baby next door is awake early.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "rested",
+   "category": "contrast",
+   "query": "I slept through the night and woke up calm.",
+   "records": [
+    {
+     "text": "I was exhausted because I kept waking up.",
+     "relevant": true
+    },
+    {
+     "text": "My mind races at night and I cannot rest.",
+     "relevant": true
+    },
+    {
+     "text": "I woke my sister up by accident.",
+     "relevant": false
+    },
+    {
+     "text": "It was a calm day at the sea.",
+     "relevant": false
+    },
+    {
+     "text": "We watched a film late at night.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "boss-forgets",
+   "category": "paraphrase",
+   "query": "My supervisor booked another training without an interpreter.",
+   "records": [
+    {
+     "text": "I was furious when the workshop had nobody signing.",
+     "relevant": true
+    },
+    {
+     "text": "My boss keeps forgetting to arrange access for me.",
+     "relevant": true
+    },
+    {
+     "text": "My supervisor has a birthday next week.",
+     "relevant": false
+    },
+    {
+     "text": "I booked a table for four.",
+     "relevant": false
+    },
+    {
+     "text": "I am training for a race.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "boss-remembers",
+   "category": "contrast",
+   "query": "My boss had already arranged an interpreter and I felt respected.",
+   "records": [
+    {
+     "text": "I felt like a burden when I asked for an interpreter again.",
+     "relevant": true
+    },
+    {
+     "text": "I was angry that they planned the course without thinking of me.",
+     "relevant": true
+    },
+    {
+     "text": "My boss arranged flowers on his desk.",
+     "relevant": false
+    },
+    {
+     "text": "I respect my grandfather.",
+     "relevant": false
+    },
+    {
+     "text": "The course starts in May.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "group-chat",
+   "category": "paraphrase",
+   "query": "My friends made plans by voice notes and I found out too late.",
+   "records": [
+    {
+     "text": "I was hurt that they went to the beach and nobody texted me.",
+     "relevant": true
+    },
+    {
+     "text": "My friends send audio messages that I cannot use.",
+     "relevant": true
+    },
+    {
+     "text": "I made a plan to save money.",
+     "relevant": false
+    },
+    {
+     "text": "My voice was tired after the lesson.",
+     "relevant": false
+    },
+    {
+     "text": "I left a note on the fridge.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "friends-text",
+   "category": "contrast",
+   "query": "My friends switched to writing in the group and I felt included.",
+   "records": [
+    {
+     "text": "I felt left behind because my friends talk on calls without me.",
+     "relevant": true
+    },
+    {
+     "text": "I found out about the party from a photo.",
+     "relevant": true
+    },
+    {
+     "text": "I am writing a book.",
+     "relevant": false
+    },
+    {
+     "text": "My friend changed jobs.",
+     "relevant": false
+    },
+    {
+     "text": "The group project got a good grade.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "rent-money",
+   "category": "paraphrase",
+   "query": "I am scared I will not be able to pay the rent.",
+   "records": [
+    {
+     "text": "I worry about bills every month.",
+     "relevant": true
+    },
+    {
+     "text": "My hours were cut and I do not have enough for the flat.",
+     "relevant": true
+    },
+    {
+     "text": "I am scared of spiders.",
+     "relevant": false
+    },
+    {
+     "text": "I paid for coffee for my colleague.",
+     "relevant": false
+    },
+    {
+     "text": "The rent office is on the corner.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "money-better",
+   "category": "contrast",
+   "query": "I got more hours and I can breathe again about money.",
+   "records": [
+    {
+     "text": "I was stressed because I could not afford the electricity.",
+     "relevant": true
+    },
+    {
+     "text": "I borrowed from my sister to get through the month and I was ashamed.",
+     "relevant": true
+    },
+    {
+     "text": "I spent hours in the garden.",
+     "relevant": false
+    },
+    {
+     "text": "My doctor checked my breathing.",
+     "relevant": false
+    },
+    {
+     "text": "I found a coin in my pocket.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "police-stop",
+   "category": "paraphrase",
+   "query": "The officer kept talking while I pointed at my ear and I panicked.",
+   "records": [
+    {
+     "text": "I was afraid when the security guard did not understand that I am deaf.",
+     "relevant": true
+    },
+    {
+     "text": "I froze when a policeman shouted something behind me.",
+     "relevant": true
+    },
+    {
+     "text": "I pointed at the map for a tourist.",
+     "relevant": false
+    },
+    {
+     "text": "My ear itches in the winter.",
+     "relevant": false
+    },
+    {
+     "text": "My cousin wants to be a police officer.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "new-job",
+   "category": "paraphrase",
+   "query": "I have an interview on Tuesday and my stomach is in knots.",
+   "records": [
+    {
+     "text": "I am anxious about applying for the new position.",
+     "relevant": true
+    },
+    {
+     "text": "I was turned down after the last interview when I asked for captions.",
+     "relevant": true
+    },
+    {
+     "text": "I had a stomach bug last month.",
+     "relevant": false
+    },
+    {
+     "text": "On Tuesday I go swimming.",
+     "relevant": false
+    },
+    {
+     "text": "I watched an interview with a singer.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "got-job",
+   "category": "contrast",
+   "query": "They offered me the job and I am over the moon.",
+   "records": [
+    {
+     "text": "I was crushed when the company rejected me.",
+     "relevant": true
+    },
+    {
+     "text": "I was sure nobody would hire a deaf person.",
+     "relevant": true
+    },
+    {
+     "text": "The moon was bright last night.",
+     "relevant": false
+    },
+    {
+     "text": "My sister offered me some cake.",
+     "relevant": false
+    },
+    {
+     "text": "I am tired of cleaning.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "grief-dad",
+   "category": "paraphrase",
+   "query": "I miss my father most on Sundays.",
+   "records": [
+    {
+     "text": "Since dad died the house feels empty.",
+     "relevant": true
+    },
+    {
+     "text": "I cried when I found his old jacket.",
+     "relevant": true
+    },
+    {
+     "text": "I missed the train on Sunday.",
+     "relevant": false
+    },
+    {
+     "text": "My father-in-law has a boat.",
+     "relevant": false
+    },
+    {
+     "text": "The house next door is empty.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "breakup",
+   "category": "paraphrase",
+   "query": "My girlfriend and I split up and I do not know what to do with my evenings.",
+   "records": [
+    {
+     "text": "I feel lonely since the relationship ended.",
+     "relevant": true
+    },
+    {
+     "text": "We argued all the time before she left me.",
+     "relevant": true
+    },
+    {
+     "text": "We split the bill at the restaurant.",
+     "relevant": false
+    },
+    {
+     "text": "My evening class was cancelled.",
+     "relevant": false
+    },
+    {
+     "text": "She left her umbrella at my desk.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "deaf-club",
+   "category": "paraphrase",
+   "query": "At the deaf club I did not have to explain myself and I felt at home.",
+   "records": [
+    {
+     "text": "When everybody signs I can finally relax.",
+     "relevant": true
+    },
+    {
+     "text": "I felt connected at the signing cafe.",
+     "relevant": true
+    },
+    {
+     "text": "I stayed at home on Saturday.",
+     "relevant": false
+    },
+    {
+     "text": "I explained the rules of the game.",
+     "relevant": false
+    },
+    {
+     "text": "The golf club is expensive.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "deaf-club-first",
+   "category": "contrast",
+   "query": "I was worried that my signing is not good enough for the deaf club.",
+   "records": [
+    {
+     "text": "I felt welcome at the deaf meetup.",
+     "relevant": true
+    },
+    {
+     "text": "People at the signing group were patient with me and I was glad.",
+     "relevant": true
+    },
+    {
+     "text": "I was worried about the weather.",
+     "relevant": false
+    },
+    {
+     "text": "My handwriting is not good.",
+     "relevant": false
+    },
+    {
+     "text": "The club played loud music.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "hearing-aid-noise",
+   "category": "paraphrase",
+   "query": "Everything is too loud with the new hearing aids and I get overwhelmed.",
+   "records": [
+    {
+     "text": "I take my hearing aids out by noon because the noise wears me down.",
+     "relevant": true
+    },
+    {
+     "text": "The office sounds give me headaches since the audiologist changed the settings.",
+     "relevant": true
+    },
+    {
+     "text": "My new neighbor is loud.",
+     "relevant": false
+    },
+    {
+     "text": "I was overwhelmed by the number of cakes.",
+     "relevant": false
+    },
+    {
+     "text": "I aid my father with his taxes.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "school-meeting",
+   "category": "paraphrase",
+   "query": "I could not follow the teacher at my son's school evening.",
+   "records": [
+    {
+     "text": "I felt like a bad parent because I missed what they said about my child.",
+     "relevant": true
+    },
+    {
+     "text": "The school did not provide an interpreter for the parents' meeting.",
+     "relevant": true
+    },
+    {
+     "text": "I follow a teacher on social media.",
+     "relevant": false
+    },
+    {
+     "text": "My son is good at chess.",
+     "relevant": false
+    },
+    {
+     "text": "The evening was cold.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "school-better",
+   "category": "contrast",
+   "query": "The teacher wrote to me about my son and I felt like a real part of it.",
+   "records": [
+    {
+     "text": "I was embarrassed at the parents' evening because I understood nothing.",
+     "relevant": true
+    },
+    {
+     "text": "I felt shut out of decisions about my child's class.",
+     "relevant": true
+    },
+    {
+     "text": "My son took part in a race.",
+     "relevant": false
+    },
+    {
+     "text": "I wrote a poem.",
+     "relevant": false
+    },
+    {
+     "text": "The teacher retired.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "partner-interprets",
+   "category": "paraphrase",
+   "query": "I hate that my wife has to interpret for me everywhere.",
+   "records": [
+    {
+     "text": "I feel like a child when my wife speaks for me.",
+     "relevant": true
+    },
+    {
+     "text": "I was ashamed that she had to explain my symptoms to the doctor.",
+     "relevant": true
+    },
+    {
+     "text": "My wife hates olives.",
+     "relevant": false
+    },
+    {
+     "text": "The interpreter wore a blue shirt.",
+     "relevant": false
+    },
+    {
+     "text": "We go everywhere by bike.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "on-my-own",
+   "category": "contrast",
+   "query": "I went to the bank with an app that writes what they say and did it all by myself.",
+   "records": [
+    {
+     "text": "I felt helpless when I needed my wife to talk to the bank.",
+     "relevant": true
+    },
+    {
+     "text": "I want to do my own errands without help.",
+     "relevant": true
+    },
+    {
+     "text": "I sat by myself on the river bank.",
+     "relevant": false
+    },
+    {
+     "text": "I deleted an app from my phone.",
+     "relevant": false
+    },
+    {
+     "text": "She writes for a newspaper.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "captions-freeze",
+   "category": "paraphrase",
+   "query": "The subtitles lagged and I lost the thread of the discussion.",
+   "records": [
+    {
+     "text": "I was frustrated because the captions were wrong in the big meeting.",
+     "relevant": true
+    },
+    {
+     "text": "I pretended to understand when the text on the screen stopped.",
+     "relevant": true
+    },
+    {
+     "text": "I lost a thread from my sweater.",
+     "relevant": false
+    },
+    {
+     "text": "There was a discussion about lunch.",
+     "relevant": false
+    },
+    {
+     "text": "The film had good actors.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "none-guitar",
+   "category": "none",
+   "query": "I am learning to bake bread.",
+   "records": [
+    {
+     "text": "I was angry at my supervisor.",
+     "relevant": false
+    },
+    {
+     "text": "I felt alone at the wedding.",
+     "relevant": false
+    },
+    {
+     "text": "The clinic changed my tablets.",
+     "relevant": false
+    },
+    {
+     "text": "I worry about the rent.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "none-angry-parking",
+   "category": "none",
+   "query": "I was angry that someone scratched my car.",
+   "records": [
+    {
+     "text": "I was angry when the captions stopped.",
+     "relevant": false
+    },
+    {
+     "text": "I was angry with my brother for not writing things down.",
+     "relevant": false
+    },
+    {
+     "text": "I was angry that the interpreter was cancelled.",
+     "relevant": false
+    },
+    {
+     "text": "I took the train to work.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "none-happy-weather",
+   "category": "none",
+   "query": "I was happy that the sun came out.",
+   "records": [
+    {
+     "text": "I was happy when my mother signed to me.",
+     "relevant": false
+    },
+    {
+     "text": "I was happy that I got the job.",
+     "relevant": false
+    },
+    {
+     "text": "I sleep badly before meetings.",
+     "relevant": false
+    },
+    {
+     "text": "My friends forgot to text me.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "none-worried-cat",
+   "category": "none",
+   "query": "I am worried about my cat because she is not eating.",
+   "records": [
+    {
+     "text": "I am worried about the interview.",
+     "relevant": false
+    },
+    {
+     "text": "I am worried that my boss will forget the interpreter.",
+     "relevant": false
+    },
+    {
+     "text": "I was worried about the party because nobody signs.",
+     "relevant": false
+    },
+    {
+     "text": "I eat lunch at my desk.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "none-meeting-word",
+   "category": "none",
+   "query": "I am meeting my cousin at the airport.",
+   "records": [
+    {
+     "text": "I was excluded at the team meeting.",
+     "relevant": false
+    },
+    {
+     "text": "The meeting had no captions.",
+     "relevant": false
+    },
+    {
+     "text": "The company meeting was moved to Monday.",
+     "relevant": false
+    },
+    {
+     "text": "I felt ignored by my manager.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "none-tired-moving",
+   "category": "none",
+   "query": "I am tired from carrying boxes to the new flat.",
+   "records": [
+    {
+     "text": "I am tired of asking people to repeat themselves.",
+     "relevant": false
+    },
+    {
+     "text": "I am tired after lipreading all day.",
+     "relevant": false
+    },
+    {
+     "text": "I was drained by the family dinner.",
+     "relevant": false
+    },
+    {
+     "text": "I felt respected by my boss.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "none-sad-film",
+   "category": "none",
+   "query": "I cried at the end of the film.",
+   "records": [
+    {
+     "text": "I was sad when my cousin forgot to invite me.",
+     "relevant": false
+    },
+    {
+     "text": "I miss my father.",
+     "relevant": false
+    },
+    {
+     "text": "I felt left out at work.",
+     "relevant": false
+    },
+    {
+     "text": "The captions were late.",
+     "relevant": false
+    }
+   ]
+  },
+  {
+   "id": "none-call",
+   "category": "none",
+   "query": "The plumber came to fix the shower.",
+   "records": [
+    {
+     "text": "My brother calls me on the phone and forgets I cannot hear.",
+     "relevant": false
+    },
+    {
+     "text": "I was nervous before the presentation.",
+     "relevant": false
+    },
+    {
+     "text": "The nurse called my name.",
+     "relevant": false
+    },
+    {
+     "text": "I was proud of my son.",
+     "relevant": false
+    }
+   ]
+  }
+ ]
+}

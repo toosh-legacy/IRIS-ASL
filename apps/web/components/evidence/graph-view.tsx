@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowLeft } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -67,7 +68,14 @@ function GraphBody({ clientId }: { clientId: string }) {
   return (
     <div className="space-y-16">
       <div>
-        <h1 className="text-3xl font-semibold">EvidenceChain{name ? ` for ${name}` : ""}</h1>
+        <Link
+          href={`/portal/patients/${clientId}?tab=connections`}
+          className="-ml-1 inline-flex min-h-11 items-center gap-2 text-[0.9375rem] underline-offset-4 hover:underline"
+        >
+          <ArrowLeft aria-hidden size={18} />
+          Back to {name ?? "the patient"}
+        </Link>
+        <h1 className="mt-1 text-3xl font-semibold">EvidenceChain{name ? ` for ${name}` : ""}</h1>
         <p className="mt-3 max-w-prose text-ink-2">
           Approved lines, linked by what they are about. Lines show shared topics and dates, never cause. Open any shape
           or line to read its source.

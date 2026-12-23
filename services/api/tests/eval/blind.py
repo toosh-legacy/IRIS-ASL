@@ -4,6 +4,7 @@ See README.md for the labels. `locked` prints counts only unless -v is given, so
 for a number does not reveal what to fix.
 """
 
+import asyncio
 import json
 import sys
 from collections import Counter
@@ -12,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from app.pipeline.extract import client_feelings, extract_with_rules
-from app.pipeline.retrieve import Record, rank
+from app.pipeline.retrieve import Record, rank, with_closeness
 from tests.eval.run import ratio
 
 TOPIC = {
@@ -111,6 +112,7 @@ def score_retrieval(cases: list[dict[str, Any]]) -> tuple[Counter[str], list[str
             for i, r in enumerate(case["records"])
         ]
         want = {str(i) for i, r in enumerate(case["records"]) if r["relevant"]}
+        records = asyncio.run(with_closeness(case["query"], records))
         got = [m.record.id for m in rank(case["query"], topic(case["query"]), records)[:3]]
         n["hit"] += len(want & set(got))
         n["shown"] += len(got)

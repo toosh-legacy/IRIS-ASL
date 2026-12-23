@@ -39,3 +39,11 @@ def test_length_of_history_does_not_hide_a_match():
     line = "The dog next door barks at night."
     filler = [f"Line {'abcdefghij'[i % 10]}{'klmnopqrst'[i // 10]} about soup." for i in range(99)]
     assert found("That dog barks and I cannot rest.", line, *filler)[:1] == [line]
+
+
+def test_a_search_for_a_feeling_keeps_every_line_that_states_it():
+    far = Record("far", "I was excluded from the choir.", None, NOW, closeness=0.1)
+    near = Record("near", "I left the meeting out of boredom.", None, NOW, closeness=0.9)
+    question = "When was I excluded from a meeting?"
+    assert {m.record.id for m in rank(question, None, [near, far], search=True)} == {"near", "far"}
+    assert [m.record.id for m in rank(question, None, [near, far])] == ["near"]

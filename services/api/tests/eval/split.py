@@ -47,9 +47,9 @@ def sentences():
     return out
 
 
-def cases():
+def cases(source="retrieval.txt"):
     out = []
-    for line in (HERE / "retrieval.txt").read_text(encoding="utf-8").splitlines():
+    for line in (HERE / source).read_text(encoding="utf-8").splitlines():
         code, _, value = line.partition(" ")
         if code == "=":
             name, kind = value.split(" | ")
@@ -82,3 +82,6 @@ if __name__ == "__main__":
         data = {"sentences": text[i], "retrieval": found[i]}
         (HERE / f"{name}.json").write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
         print(name, len(text[i]), len(found[i]))
+    # Written later, before the semantic matcher existed, and never used to tune anything.
+    data = {"sentences": [], "retrieval": cases("fresh.txt")}
+    (HERE / "fresh.json").write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")

@@ -234,6 +234,9 @@ def web_installed() -> bool:
 
 def bootstrap(browsers: bool = False) -> None:
     call([uv(), "sync", "--frozen", "--quiet"], API)
+    if not any((ROOT / ".local" / "models").glob("models--*/snapshots/*/onnx/*.onnx")):
+        print("Downloading the language model (130 MB, once)")
+        call([PY, "-m", "app.providers.meaning"], API)
     if not web_installed():
         print("Installing web dependencies")
         call([tool("npm"), "ci", "--no-audit", "--no-fund"], WEB)

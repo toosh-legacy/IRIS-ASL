@@ -21,7 +21,7 @@ from app.models.contracts import (
 from app.pipeline.extract import client_feelings
 from app.pipeline.feelings import Feeling, find_feelings
 from app.pipeline.lexicon import topic_of, words
-from app.pipeline.retrieve import Record, load_evidence, rank, retrieve
+from app.pipeline.retrieve import Record, load_evidence, rank, retrieve, with_closeness
 from app.security import AuthUser
 
 LIMIT = 5
@@ -241,7 +241,12 @@ async def _find(
     notes = [
         by_id[m.record.id]
         for m in rank(
-            text, None, [Record(r.id, f"{r.title}. {r.body}", None, r.created_at) for r in records]
+            text,
+            None,
+            await with_closeness(
+                text, [Record(r.id, f"{r.title}. {r.body}", None, r.created_at) for r in records]
+            ),
+            search=True,
         )[:3]
     ]
     if not lines and not notes:

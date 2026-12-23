@@ -41,3 +41,32 @@ One author wrote the sentences, the labels and the rules, and remembered the loc
 writing word lists. Treat the locked numbers as optimistic. No signer has reviewed the text. The
 locked mismatches have now been read, so the next honest measurement needs new sentences, ideally
 from somebody else.
+
+## Matching by meaning (23 December 2026)
+
+37 new cases (`fresh.txt`) were written before the model was added. They are hard on purpose: the
+wrong records repeat a word or a person from the query. The model and its settings were chosen on
+`tune` and `locked` together, so only the `fresh` column measures anything new. It was scored once
+with the final settings. Typed searches were
+adjusted afterwards, because a browser test showed a missed line; that does not affect these cases, and
+the score is the same.
+
+| Retrieval | tune | locked | **fresh, words only** | **fresh, with the model** |
+|---|---|---|---|---|
+| Precision@3 | 24/29 | 18/24 | 15/33 (45%) | 24/41 (59%) |
+| Recall@3 | 24/27 | 18/20 | 15/58 (26%) | 24/58 (41%) |
+| No match shows nothing | 4/4 | 5/5 | 8/8 | 7/8 |
+
+So it finds 24 of 58 where words found 15, and is right more often, but it still misses more than
+half of the hard cases, and about 4 in 10 of what it shows there is not about the same matter. That is
+why every link shows its source lines and can be removed.
+
+Compared on `tune` and `locked` by average precision, model alone: all-MiniLM-L12-v2 0.90,
+all-mpnet-base-v2 0.89, all-MiniLM-L6-v2 0.88, bge-small-en-v1.5 0.77, bge-base-en-v1.5 0.73,
+paraphrase-multilingual-MiniLM-L12-v2 0.71; cross-encoders stsb-distilroberta-base 0.76 and
+ms-marco-MiniLM-L-6-v2 0.70. Adding a shared topic took the first to 0.92.
+
+The links between feelings (`pipeline/threads.py`) have unit tests, but no labelled set: they were
+read by eye on the sample patients.
+
+`python -m tests.eval.blind fresh -v` repeats it; `EMBEDDING_PROVIDER=words` turns the model off.

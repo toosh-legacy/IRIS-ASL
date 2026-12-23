@@ -1,0 +1,251 @@
+= standup-dread | paraphrase
+Q I was nervous before the daily standup.
++ I dreaded the morning catch-up with my team all week.
++ I had butterflies before speaking to the group at work.
+- I was nervous when the dog ran at me.
+- I stood up on the bus for an old man.
+- My team won the football match.
+= presenting-better | contrast
+Q I gave a talk at work and I felt proud.
++ I was terrified of presenting to the managers.
++ My hands were shaking when I had to show my results in front of everybody.
+- I was proud of my nephew at his school play.
+- I talked to my neighbor about the fence.
+- Work was quiet on Friday.
+= waiting-room | paraphrase
+Q Nobody told me it was my turn at the doctor.
++ They shouted my name at the hospital and I missed it.
++ I sat in the clinic for two hours because the nurse only called out loud.
+- It was my turn to wash the dishes.
+- My doctor moved to another city.
+- I waited for the bus in the rain.
+= appointment-text | contrast
+Q The clinic sent me a message when they were ready and I was relieved.
++ I was anxious that I would not hear them call my name at the clinic.
++ I missed my appointment because they rang me instead of writing.
+- My sister sent me a message about her new job.
+- I was relieved that the exam was over.
+- I am ready to paint the bedroom.
+= mum-signing | contrast
+Q My mother learned to sign my name and I was so happy.
++ I was sad that my parents never learned any signs.
++ I feel alone at home because nobody signs with me.
+- My mother planted roses.
+- I was happy with my new shoes.
+- I signed the contract for the flat.
+= family-talking-fast | paraphrase
+Q At the holiday table everyone talked over each other and I gave up.
++ I felt invisible when my relatives chatted at the birthday lunch.
++ Family dinners tire me out because I have to lipread the whole evening.
+- I gave up sugar in January.
+- We bought a new table for the kitchen.
+- My holiday flight was delayed.
+= never-mind | paraphrase
+Q My brother said never mind when I asked him to repeat the joke.
++ My brother laughs and tells me it is not important when I ask what he said.
++ I hate it when people at home say they will tell me later.
+- My brother fixed my bicycle.
+- I told a joke to my colleague.
+- I asked for a repeat of my prescription.
+= brother-improves | contrast
+Q My brother wrote the whole story down for me this time.
++ I felt ignored when my brother would not repeat what was funny.
++ My brother forgets to face me when he speaks.
+- I am reading a long story about a sailor.
+- My brother is taller than me.
+- I wrote down the shopping list.
+= cannot-sleep | paraphrase
+Q I was awake until four again.
++ I have trouble sleeping before work days.
++ I lay in bed thinking about the meeting and could not switch off.
+- My shift ends at four.
+- I bought a new bed frame.
+- The baby next door is awake early.
+= rested | contrast
+Q I slept through the night and woke up calm.
++ I was exhausted because I kept waking up.
++ My mind races at night and I cannot rest.
+- I woke my sister up by accident.
+- It was a calm day at the sea.
+- We watched a film late at night.
+= boss-forgets | paraphrase
+Q My supervisor booked another training without an interpreter.
++ I was furious when the workshop had nobody signing.
++ My boss keeps forgetting to arrange access for me.
+- My supervisor has a birthday next week.
+- I booked a table for four.
+- I am training for a race.
+= boss-remembers | contrast
+Q My boss had already arranged an interpreter and I felt respected.
++ I felt like a burden when I asked for an interpreter again.
++ I was angry that they planned the course without thinking of me.
+- My boss arranged flowers on his desk.
+- I respect my grandfather.
+- The course starts in May.
+= group-chat | paraphrase
+Q My friends made plans by voice notes and I found out too late.
++ I was hurt that they went to the beach and nobody texted me.
++ My friends send audio messages that I cannot use.
+- I made a plan to save money.
+- My voice was tired after the lesson.
+- I left a note on the fridge.
+= friends-text | contrast
+Q My friends switched to writing in the group and I felt included.
++ I felt left behind because my friends talk on calls without me.
++ I found out about the party from a photo.
+- I am writing a book.
+- My friend changed jobs.
+- The group project got a good grade.
+= rent-money | paraphrase
+Q I am scared I will not be able to pay the rent.
++ I worry about bills every month.
++ My hours were cut and I do not have enough for the flat.
+- I am scared of spiders.
+- I paid for coffee for my colleague.
+- The rent office is on the corner.
+= money-better | contrast
+Q I got more hours and I can breathe again about money.
++ I was stressed because I could not afford the electricity.
++ I borrowed from my sister to get through the month and I was ashamed.
+- I spent hours in the garden.
+- My doctor checked my breathing.
+- I found a coin in my pocket.
+= police-stop | paraphrase
+Q The officer kept talking while I pointed at my ear and I panicked.
++ I was afraid when the security guard did not understand that I am deaf.
++ I froze when a policeman shouted something behind me.
+- I pointed at the map for a tourist.
+- My ear itches in the winter.
+- My cousin wants to be a police officer.
+= new-job | paraphrase
+Q I have an interview on Tuesday and my stomach is in knots.
++ I am anxious about applying for the new position.
++ I was turned down after the last interview when I asked for captions.
+- I had a stomach bug last month.
+- On Tuesday I go swimming.
+- I watched an interview with a singer.
+= got-job | contrast
+Q They offered me the job and I am over the moon.
++ I was crushed when the company rejected me.
++ I was sure nobody would hire a deaf person.
+- The moon was bright last night.
+- My sister offered me some cake.
+- I am tired of cleaning.
+= grief-dad | paraphrase
+Q I miss my father most on Sundays.
++ Since dad died the house feels empty.
++ I cried when I found his old jacket.
+- I missed the train on Sunday.
+- My father-in-law has a boat.
+- The house next door is empty.
+= breakup | paraphrase
+Q My girlfriend and I split up and I do not know what to do with my evenings.
++ I feel lonely since the relationship ended.
++ We argued all the time before she left me.
+- We split the bill at the restaurant.
+- My evening class was cancelled.
+- She left her umbrella at my desk.
+= deaf-club | paraphrase
+Q At the deaf club I did not have to explain myself and I felt at home.
++ When everybody signs I can finally relax.
++ I felt connected at the signing cafe.
+- I stayed at home on Saturday.
+- I explained the rules of the game.
+- The golf club is expensive.
+= deaf-club-first | contrast
+Q I was worried that my signing is not good enough for the deaf club.
++ I felt welcome at the deaf meetup.
++ People at the signing group were patient with me and I was glad.
+- I was worried about the weather.
+- My handwriting is not good.
+- The club played loud music.
+= hearing-aid-noise | paraphrase
+Q Everything is too loud with the new hearing aids and I get overwhelmed.
++ I take my hearing aids out by noon because the noise wears me down.
++ The office sounds give me headaches since the audiologist changed the settings.
+- My new neighbor is loud.
+- I was overwhelmed by the number of cakes.
+- I aid my father with his taxes.
+= school-meeting | paraphrase
+Q I could not follow the teacher at my son's school evening.
++ I felt like a bad parent because I missed what they said about my child.
++ The school did not provide an interpreter for the parents' meeting.
+- I follow a teacher on social media.
+- My son is good at chess.
+- The evening was cold.
+= school-better | contrast
+Q The teacher wrote to me about my son and I felt like a real part of it.
++ I was embarrassed at the parents' evening because I understood nothing.
++ I felt shut out of decisions about my child's class.
+- My son took part in a race.
+- I wrote a poem.
+- The teacher retired.
+= partner-interprets | paraphrase
+Q I hate that my wife has to interpret for me everywhere.
++ I feel like a child when my wife speaks for me.
++ I was ashamed that she had to explain my symptoms to the doctor.
+- My wife hates olives.
+- The interpreter wore a blue shirt.
+- We go everywhere by bike.
+= on-my-own | contrast
+Q I went to the bank with an app that writes what they say and did it all by myself.
++ I felt helpless when I needed my wife to talk to the bank.
++ I want to do my own errands without help.
+- I sat by myself on the river bank.
+- I deleted an app from my phone.
+- She writes for a newspaper.
+= captions-freeze | paraphrase
+Q The subtitles lagged and I lost the thread of the discussion.
++ I was frustrated because the captions were wrong in the big meeting.
++ I pretended to understand when the text on the screen stopped.
+- I lost a thread from my sweater.
+- There was a discussion about lunch.
+- The film had good actors.
+= none-guitar | none
+Q I am learning to bake bread.
+- I was angry at my supervisor.
+- I felt alone at the wedding.
+- The clinic changed my tablets.
+- I worry about the rent.
+= none-angry-parking | none
+Q I was angry that someone scratched my car.
+- I was angry when the captions stopped.
+- I was angry with my brother for not writing things down.
+- I was angry that the interpreter was cancelled.
+- I took the train to work.
+= none-happy-weather | none
+Q I was happy that the sun came out.
+- I was happy when my mother signed to me.
+- I was happy that I got the job.
+- I sleep badly before meetings.
+- My friends forgot to text me.
+= none-worried-cat | none
+Q I am worried about my cat because she is not eating.
+- I am worried about the interview.
+- I am worried that my boss will forget the interpreter.
+- I was worried about the party because nobody signs.
+- I eat lunch at my desk.
+= none-meeting-word | none
+Q I am meeting my cousin at the airport.
+- I was excluded at the team meeting.
+- The meeting had no captions.
+- The company meeting was moved to Monday.
+- I felt ignored by my manager.
+= none-tired-moving | none
+Q I am tired from carrying boxes to the new flat.
+- I am tired of asking people to repeat themselves.
+- I am tired after lipreading all day.
+- I was drained by the family dinner.
+- I felt respected by my boss.
+= none-sad-film | none
+Q I cried at the end of the film.
+- I was sad when my cousin forgot to invite me.
+- I miss my father.
+- I felt left out at work.
+- The captions were late.
+= none-call | none
+Q The plumber came to fix the shower.
+- My brother calls me on the phone and forgets I cannot hear.
+- I was nervous before the presentation.
+- The nurse called my name.
+- I was proud of my son.

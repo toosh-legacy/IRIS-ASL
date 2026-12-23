@@ -169,6 +169,7 @@ function MeetingRow({ meeting, role, onChanged }: { meeting: Meeting; role: Role
   const [problem, setProblem] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   const off = meeting.status === "cancelled";
+  const cancellable = role === "therapist" && meeting.status === "upcoming" && !meeting.session_id;
   async function cancel() {
     try {
       await api(`/meetings/${meeting.id}/cancel`, { body: {} });
@@ -181,8 +182,15 @@ function MeetingRow({ meeting, role, onChanged }: { meeting: Meeting; role: Role
   return (
     <li className="py-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className={`font-semibold [overflow-wrap:anywhere] ${off ? "line-through" : ""}`}>{meeting.title}</h3>
+        <div className={cancellable ? "min-w-0 flex-1" : "min-w-0"}>
+          <div className="flex items-center justify-between gap-3">
+            <h3 className={`font-semibold [overflow-wrap:anywhere] ${off ? "line-through" : ""}`}>{meeting.title}</h3>
+            {cancellable && !asking ? (
+              <Button variant="ghost" className="-my-2.5 -mr-4 text-ink-2" onClick={() => setAsking(true)}>
+                Cancel<span className="sr-only"> meeting {meeting.title}</span>
+              </Button>
+            ) : null}
+          </div>
           <p className="text-[0.9375rem]">
             {dayName(meeting.starts_at)}, {timeRange(meeting)}
           </p>
@@ -213,22 +221,14 @@ function MeetingRow({ meeting, role, onChanged }: { meeting: Meeting; role: Role
           <span className="sr-only"> from {meeting.title}</span>
         </Link>
       ) : null}
-      {role === "therapist" && meeting.status === "upcoming" && !meeting.session_id ? (
+      {cancellable && asking ? (
         <div className="-ml-4 flex flex-wrap">
-          {asking ? (
-            <>
-              <Button variant="ghost" className="text-stop-deep" autoFocus onClick={cancel}>
-                Yes, cancel it
-              </Button>
-              <Button variant="ghost" onClick={() => setAsking(false)}>
-                Keep it
-              </Button>
-            </>
-          ) : (
-            <Button variant="ghost" onClick={() => setAsking(true)}>
-              Cancel meeting<span className="sr-only"> {meeting.title}</span>
-            </Button>
-          )}
+          <Button variant="ghost" className="text-stop-deep" autoFocus onClick={cancel}>
+            Yes, cancel it
+          </Button>
+          <Button variant="ghost" onClick={() => setAsking(false)}>
+            Keep it
+          </Button>
         </div>
       ) : null}
       {problem ? (

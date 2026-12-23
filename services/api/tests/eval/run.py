@@ -1,5 +1,6 @@
 """python -m tests.eval.run [-v]: rules engine and lexical ranking on fictional labelled cases."""
 
+import asyncio
 import json
 import sys
 from datetime import UTC, datetime, timedelta
@@ -7,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from app.pipeline.extract import extract_with_rules
-from app.pipeline.retrieve import Record, rank
+from app.pipeline.retrieve import Record, rank, with_closeness
 
 CASES = json.loads((Path(__file__).parent / "cases.json").read_text(encoding="utf-8"))
 Result = tuple[dict[str, str], list[str]]
@@ -63,7 +64,8 @@ def score_retrieval(cases: list[dict[str, Any]]) -> Result:
     for case in cases:
         related = case["mode"] == "related"
         topic = extract_with_rules(case["text"], case["id"], 1, []).topic if related else None
-        got = [m.record.id for m in rank(case["text"], topic, corpus)[:3]]
+        near = asyncio.run(with_closeness(case["text"], corpus))
+        got = [m.record.id for m in rank(case["text"], topic, near, search=not related)[:3]]
         want = set(case["relevant"])
         hit += len(want & set(got))
         shown += len(got)

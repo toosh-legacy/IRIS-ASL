@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { Evidence, PatientRecord } from "@/lib/types";
-import { connect } from "./model";
+import { connect, type Kinds } from "./model";
+import { TONE } from "./patterns";
 
 /** Heights are drawn in these units and shown in rem, so larger text gets larger boxes. */
 const ROW = 64;
@@ -14,15 +15,16 @@ const X = { noteEnd: 30, topicStart: 36, topicEnd: 65, feelingStart: 71 };
 const FEW = 8;
 
 /** Records on the left, feelings on the right, joined only by the topic they share. */
-export function Connections({ records, evidence }: { records: PatientRecord[]; evidence: Evidence[] }) {
+export function Connections({ records, evidence, kinds }: { records: PatientRecord[]; evidence: Evidence[]; kinds: Kinds }) {
   const [topic, setTopic] = useState<string | null>(null);
   const [all, setAll] = useState(false);
-  const everything = connect(records, evidence);
+  const everything = connect(records, evidence, Infinity, kinds);
   const more = everything.notes.length > FEW || everything.feelings.length > FEW;
-  const links = all || !more ? everything : connect(records, evidence, FEW);
+  const links = all || !more ? everything : connect(records, evidence, FEW, kinds);
   if (!links.topics.length)
     return <p className="max-w-prose text-ink-2">Nothing to connect yet. Records and approved lines link up when they share a topic.</p>;
 
+  const direction = new Map([...kinds.values()].map((kind) => [kind.label, kind.direction]));
   const rows = Math.max(links.notes.length, links.topics.length, links.feelings.length);
   const height = rows * ROW;
   // Shorter columns are centred so the lines stay close to level.
@@ -110,7 +112,7 @@ export function Connections({ records, evidence }: { records: PatientRecord[]; e
               return (
                 <li
                   key={feeling}
-                  className={`${cell} bg-mint/30 font-medium ${dim(from.some((link) => lit(link.topic)))}`}
+                  className={`${cell} border font-medium ${TONE[direction.get(feeling) ?? 0].chip} ${dim(from.some((link) => lit(link.topic)))}`}
                   style={{ ...place(index, links.feelings.length), left: `${X.feelingStart}%`, width: `${100 - X.feelingStart}%` }}
                 >
                   {feeling}
@@ -129,7 +131,7 @@ export function Connections({ records, evidence }: { records: PatientRecord[]; e
       </p>
       {more ? (
         <Button className="mt-3" aria-expanded={all} onClick={() => setAll(!all)}>
-          {all ? "Show fewer" : `Show all ${everything.notes.length} records and ${everything.feelings.length} feelings`}
+          {all ? "Show fewer" : `Show all ${everything.notes.length} records and ${everything.feelings.length} kinds of feeling`}
         </Button>
       ) : null}
     </div>

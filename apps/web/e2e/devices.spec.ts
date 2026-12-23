@@ -26,7 +26,7 @@ test("the patient page fits the smallest phone and opens patterns on the newest 
   const demo = await launch(request);
   const { page, problems } = await person(browser, demo, "therapist", { viewport: SMALLEST });
   const home = `/portal/patients/${demo.client_id}`;
-  for (const path of ["/portal", home, `${home}?tab=personal`, `${home}?tab=transcripts`, `/graph/${demo.client_id}`]) {
+  for (const path of ["/portal", home, `${home}?tab=connections`, `${home}?tab=personal`, `${home}?tab=transcripts`, `/graph/${demo.client_id}`]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.waitForLoadState("networkidle");

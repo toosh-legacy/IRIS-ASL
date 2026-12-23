@@ -82,6 +82,13 @@ simulated captions.
 > local stand-in. **It has not been run against the real service**: that needs a key and a consenting
 > signer. See [docs/PROVIDER_CONTRACT.md](docs/PROVIDER_CONTRACT.md).
 
+Earlier lines are matched by meaning with a small open model,
+[all-MiniLM-L12-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L12-v2) (Apache-2.0), run
+by [FastEmbed](https://github.com/qdrant/fastembed) on this machine. It is free, needs no key, and no
+words leave the server. The first start downloads it once (130 MB). Without it, or with
+`EMBEDDING_PROVIDER=words`, lines are matched by shared words. Kinds of feeling follow the
+[GoEmotions](https://arxiv.org/abs/2005.00547) categories, applied only to words the signer said.
+
 Optional: `LLM_PROVIDER=anthropic` extracts context with Claude instead of the built-in rules, and an
 OpenAI-compatible embedding endpoint adds vector ranking (with the built-in database on Linux, only on
 processors with AVX-512). Both send approved or live caption text to

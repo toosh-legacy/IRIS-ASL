@@ -116,6 +116,21 @@ async def test_dismissing_hides_one_pair_and_keeps_the_evidence(demo, provider):
     assert (await demo.therapist.post(path, unknown)).status_code == 404
 
 
+async def test_feelings_are_threaded_across_meetings_for_the_therapist(demo):
+    base = f"/clients/{demo.client_id}"
+    found = await ok(await demo.therapist.get(f"{base}/threads"))
+    evidence = (await ok(await demo.therapist.get(f"{base}/evidence")))["evidence"]
+    lines = {e["utterance_id"]: e for e in evidence}
+    assert found["families"]
+    for family in found["families"]:
+        for m in family["mentions"]:
+            assert m["value"] in {i["value"] for i in lines[m["utterance_id"]]["items"]}
+    for link in found["links"]:
+        then, now = lines[link["from_utterance_id"]], lines[link["to_utterance_id"]]
+        assert then["session_id"] != now["session_id"]
+        assert then["occurred_at"] < now["occurred_at"]
+
+
 async def test_a_pair_in_the_history_graph_can_be_dismissed(demo):
     path = f"/clients/{demo.client_id}/graph"
 

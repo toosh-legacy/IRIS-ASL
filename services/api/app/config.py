@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     llm_provider: str = ""
     llm_api_key: str = ""
     llm_model: str = "claude-opus-5-6"
-    embedding_provider: str = ""
+    embedding_provider: str = "local"
     embedding_base_url: str = ""
     embedding_api_key: str = ""
     embedding_model: str = ""

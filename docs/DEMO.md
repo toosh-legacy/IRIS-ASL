@@ -18,7 +18,7 @@ simulated conversation runs for about 40 seconds and plays once per demo.
 | 1:20 | Related experiences, then the graph with its fit button | Two weeks ago a colleague offered to send the slides early. Today, relieved. Each link opens its source. |
 | 1:50 | Paste the note, save, **Publish to patient**, then **Leave** and **End session** | The therapist decides what to share. |
 | 2:15 | The patient's home page | It is on the meeting it belongs to. |
-| 2:30 | The therapist's patient page: check-ins, feelings said, connections | The patient's own answers and words over time. Counts, not scores. |
+| 2:30 | The therapist's patient page: check-ins, threads of feelings, then **Connections** | The patient's own words over time. The same kind of feeling is joined up, and links show where it came back or turned around. No scores. |
 | 2:45 | Test results and limits | State what was measured, and what has not been verified. |
 
 **The "stopped" line is a deliberate simulated misrecognition** so the correction can be shown.

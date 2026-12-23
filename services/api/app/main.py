@@ -11,6 +11,7 @@ from app import db
 from app.config import get_settings
 from app.errors import error_response, install_error_handlers, log_exception
 from app.live import registry
+from app.providers import meaning
 from app.routers import (
     annotations,
     auth,
@@ -113,8 +114,11 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         async with pool.acquire() as conn:
             await db.migrate(conn)
         sweeper = asyncio.create_task(_sweep_forever())
+        # Loading takes a second or two; better now than during the first caption.
+        warming = asyncio.create_task(asyncio.to_thread(meaning.vectors, ["ready"]))
         yield
         sweeper.cancel()
+        await warming
         with contextlib.suppress(asyncio.CancelledError):
             await sweeper
         await registry.close()

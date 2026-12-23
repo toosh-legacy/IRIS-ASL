@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, NotePencil } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowRight, NotePencil } from "@phosphor-icons/react";
 import * as Tabs from "@radix-ui/react-tabs";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -9,19 +9,23 @@ import { formatDate } from "@/components/evidence/format";
 import { LoadError, PageShell, Skeleton } from "@/components/insights/page-shell";
 import { useApi } from "@/components/insights/use-api";
 import { Button, buttonClass } from "@/components/ui/button";
-import type { ClientRef, Evidence, Me, Meeting, PatientRecord, SessionSummary } from "@/lib/types";
+import type { Evidence, Me, Meeting, PatientRecord, SessionSummary, Threads } from "@/lib/types";
 import { Assistant } from "./assistant";
 import { Calendar } from "./calendar";
 import { Connections } from "./connections";
+import { FeelingLinks } from "./feeling-links";
 import { portalGrid } from "./home";
 import { Patterns } from "./patterns";
 import { RecordCard } from "./record-card";
 import { RecordForm } from "./record-form";
 import { InvitePatient } from "./invite";
+import { JoinButton } from "./join-button";
+import { kindsOf, nextMeeting } from "./model";
 import { useMeetings } from "./use-meetings";
 
 const TABS = [
   ["overview", "Overview"],
+  ["connections", "Connections"],
   ["published", "Published records"],
   ["personal", "Personal records"],
   ["transcripts", "Transcripts"],
@@ -56,10 +60,13 @@ function Body({ clientId }: { clientId: string }) {
   const calendar = useMeetings(clientId);
   const records = useApi<{ records: PatientRecord[] }>(`/clients/${clientId}/records`);
   const evidence = useApi<{ evidence: Evidence[] }>(`/clients/${clientId}/evidence`);
+  const threads = useApi<Threads>(`/clients/${clientId}/threads`);
+  const kinds = kindsOf(threads.data);
   const meetings = calendar.data?.meetings ?? [];
+  const next = nextMeeting(meetings);
   const all = records.data?.records ?? [];
   const lines = evidence.data?.evidence ?? [];
-  const problem = me.error ?? records.error ?? evidence.error;
+  const problem = me.error ?? records.error ?? evidence.error ?? threads.error;
   const changed = () => {
     records.reload();
     calendar.reload();
@@ -90,7 +97,15 @@ function Body({ clientId }: { clientId: string }) {
           <ArrowLeft aria-hidden size={18} />
           All patients
         </Link>
-        <h1 className="mt-1 text-3xl font-semibold [overflow-wrap:anywhere]">{client.display_name}</h1>
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-semibold [overflow-wrap:anywhere]">{client.display_name}</h1>
+          {/* On a narrow screen the calendar, with its own button, is far below. */}
+          {next?.joinable ? (
+            <div className="lg:hidden">
+              <JoinButton meeting={next} />
+            </div>
+          ) : null}
+        </div>
         {me.data?.waiting.includes(client.id) ? <InvitePatient client={client} /> : null}
         <Tabs.Root
           value={tab}
@@ -116,6 +131,7 @@ function Body({ clientId }: { clientId: string }) {
                 onRetry={() => {
                   changed();
                   evidence.reload();
+                  threads.reload();
                 }}
               />
             </div>
@@ -125,20 +141,51 @@ function Body({ clientId }: { clientId: string }) {
               <h2 id="patterns-title" className="mb-4 text-xl font-semibold">
                 How it has been going
               </h2>
-              {evidence.loading || calendar.loading ? (
+              {evidence.loading || calendar.loading || threads.loading ? (
                 <Skeleton label="Loading patterns" />
               ) : (
-                <Patterns meetings={meetings} evidence={lines} name={name} />
+                <Patterns meetings={meetings} evidence={lines} kinds={kinds} name={name} />
               )}
+            </section>
+            {threads.data?.links.length ? (
+              <section aria-labelledby="latest-title">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4">
+                  <h2 id="latest-title" className="text-xl font-semibold">
+                    Latest links between meetings
+                  </h2>
+                  <Link href={`/portal/patients/${clientId}?tab=connections`} scroll={false} className={`${buttonClass("ghost")} max-sm:-ml-4 sm:-mr-4`}>
+                    See all {threads.data.links.length}
+                    <span className="sr-only"> links</span>
+                    <ArrowRight aria-hidden size={18} />
+                  </Link>
+                </div>
+                <FeelingLinks threads={threads.data} evidence={lines} kinds={kinds} limit={2} onDismissed={threads.reload} />
+              </section>
+            ) : null}
+          </Tabs.Content>
+          <Tabs.Content value="connections" className="space-y-12 pt-8">
+            <section aria-labelledby="links-title">
+              <h2 id="links-title" className="text-xl font-semibold">
+                Feelings linked between meetings
+              </h2>
+              <p className="mt-1 mb-4 max-w-prose text-ink-2">
+                Each pair is about the same matter, on two dates. SignMind suggests them from the words alone, and never says why
+                a feeling changed.
+              </p>
+              {evidence.loading || threads.loading ? (
+                <Skeleton label="Loading links" />
+              ) : threads.data ? (
+                <FeelingLinks threads={threads.data} evidence={lines} kinds={kinds} onDismissed={threads.reload} />
+              ) : null}
             </section>
             <section aria-labelledby="connections-title">
               <h2 id="connections-title" className="mb-4 text-xl font-semibold">
-                What connects
+                Records, topics and feelings
               </h2>
-              {evidence.loading || records.loading ? (
+              {evidence.loading || records.loading || threads.loading ? (
                 <Skeleton label="Loading connections" />
               ) : (
-                <Connections records={all} evidence={lines} />
+                <Connections records={all} evidence={lines} kinds={kinds} />
               )}
               <Link href={`/graph/${clientId}`} className={`${buttonClass("quiet")} mt-4`}>
                 Open every line in EvidenceChain

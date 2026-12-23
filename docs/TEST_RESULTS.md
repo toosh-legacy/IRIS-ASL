@@ -93,10 +93,11 @@ recognition quality, latency, quotas and the real event stream are all untested.
 
 ## Also not tested
 
-- Language-model extraction and embeddings (no keys). The defaults, rules and lexical ranking, were used.
+- Language-model extraction and hosted embeddings (no keys). The defaults were used: rules for
+  extraction, and the local sentence model for matching (measured in `services/api/tests/eval/README.md`).
 - Two people on different networks, or any TURN server.
 - Video in Safari, a physical phone, or a real screen reader.
-- The GitHub Actions workflow and the files in `deploy/`, which have never been run.
+- The files in `deploy/`, which have never been run.
 - Use by Deaf signers or clinicians.
 
 ## Known gaps

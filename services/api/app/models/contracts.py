@@ -200,6 +200,40 @@ class Graph(Wire):
     evidence: dict[str, Evidence] = Field(default_factory=dict)
 
 
+class FeelingMention(Wire):
+    utterance_id: str
+    session_id: str
+    value: str
+
+
+class FeelingFamily(Wire):
+    id: str
+    label: str
+    direction: int  # -1 unpleasant, 1 pleasant, 0 neither
+    mentions: list[FeelingMention]
+
+
+class FeelingLink(Wire):
+    """Two lines from different meetings about the same matter. A suggestion, never a cause."""
+
+    kind: Literal["changed", "returned"]
+    from_utterance_id: str
+    to_utterance_id: str
+    from_value: str
+    to_value: str
+    # The line just before, when the feeling itself does not say what it is about.
+    from_about_id: str | None = None
+    to_about_id: str | None = None
+    topic: str | None = None
+    shared: list[str] = Field(default_factory=list)
+
+
+class Threads(Wire):
+    families: list[FeelingFamily] = Field(default_factory=list)
+    links: list[FeelingLink] = Field(default_factory=list)
+    by_meaning: bool = False
+
+
 class Annotation(Wire):
     id: str
     session_id: str

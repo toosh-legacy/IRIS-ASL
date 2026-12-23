@@ -172,6 +172,32 @@ export interface Graph {
   evidence: Record<string, Evidence>;
 }
 
+export interface FeelingFamily {
+  id: string;
+  label: string;
+  /** -1 unpleasant, 1 pleasant, 0 neither. */
+  direction: number;
+  mentions: { utterance_id: string; session_id: string; value: string }[];
+}
+/** Two lines from different meetings about the same matter. A suggestion, never a cause. */
+export interface FeelingLink {
+  kind: "changed" | "returned";
+  from_utterance_id: string;
+  to_utterance_id: string;
+  from_value: string;
+  to_value: string;
+  /** The line just before, when the feeling itself does not say what it is about. */
+  from_about_id: string | null;
+  to_about_id: string | null;
+  topic: string | null;
+  shared: string[];
+}
+export interface Threads {
+  families: FeelingFamily[];
+  links: FeelingLink[];
+  by_meaning: boolean;
+}
+
 export interface Annotation {
   id: string;
   session_id: string;

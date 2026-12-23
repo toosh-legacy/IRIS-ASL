@@ -1,5 +1,6 @@
 """Therapist context (related, graph, compare, summary) and approved-memory search."""
 
+import asyncio
 from collections.abc import Iterable
 from datetime import UTC, datetime, time, timedelta
 from typing import Annotated, Any
@@ -25,12 +26,14 @@ from app.models.contracts import (
     Summary,
     SummaryItem,
     SummaryPatch,
+    Threads,
     Transcript,
 )
 from app.pipeline import captures, summary
 from app.pipeline.extract import client_feelings
 from app.pipeline.graph import Observation, build_graph
 from app.pipeline.retrieve import load_evidence, relate, retrieve
+from app.pipeline.threads import thread
 from app.providers import ProviderError
 from app.security import AuthUser, CurrentUser, command_limit
 
@@ -205,6 +208,25 @@ def _moment(text: str | None, end: bool = False) -> datetime | None:
     return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
 
 
+async def _dismissed(conn: Any, user: AuthUser, client: Any) -> set[tuple[str, str]]:
+    rows = await conn.fetch(
+        "SELECT from_utterance_id, to_utterance_id FROM dismissals"
+        " WHERE user_id = $1 AND client_id = $2",
+        user.id,
+        client["id"],
+    )
+    return {(r["from_utterance_id"], r["to_utterance_id"]) for r in rows}
+
+
+@router.get("/clients/{client_id}/threads")
+async def threads(client_id: str, user: CurrentUser) -> Threads:
+    client = await client_for(user, client_id, "therapist")
+    own = [e for e in await _history(user, client) if e.speaker == "client"]
+    async with pool().acquire() as conn:
+        dismissed = await _dismissed(conn, user, client)
+    return await asyncio.to_thread(thread, own, dismissed)
+
+
 @router.get("/clients/{client_id}/graph")
 async def client_graph(
     client_id: str,
@@ -227,13 +249,8 @@ async def client_graph(
     ]
     async with pool().acquire() as conn:
         observations = await _observations(conn, {e.session_id for e in evidence})
-        rows = await conn.fetch(
-            "SELECT from_utterance_id, to_utterance_id FROM dismissals"
-            " WHERE user_id = $1 AND client_id = $2",
-            user.id,
-            client["id"],
-        )
-    pairs = relate(evidence, {(r["from_utterance_id"], r["to_utterance_id"]) for r in rows})
+        dismissed = await _dismissed(conn, user, client)
+    pairs = await asyncio.to_thread(relate, evidence, dismissed)
     return build_graph(evidence, pairs, observations)
 
 

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import type { Evidence, Meeting, PatientRecord } from "@/lib/types";
-import { connect, feelingRows, monthWeeks, nextMeeting } from "./model";
+import type { Evidence, Meeting, PatientRecord, Threads } from "@/lib/types";
+import { connect, feelingRows, kindsOf, monthWeeks, nextMeeting } from "./model";
 
 const meeting = (id: string, extra: Partial<Meeting> = {}) =>
   ({ id, session_id: `s-${id}`, status: "ended", joinable: false, ...extra }) as Meeting;
@@ -39,8 +39,32 @@ it("counts a feeling once per line and leaves out other people and hypotheticals
     line("elsewhere", "Work", ["Worried"]),
   ];
   const rows = feelingRows([meeting("a"), meeting("b")], evidence);
-  expect(rows.map((row) => [row.value, row.total, row.cells.map((cell) => cell.length)])).toEqual([
+  expect(rows.map((row) => [row.label, row.total, row.cells.map((cell) => cell.length)])).toEqual([
     ["Worried", 2, [1, 1]],
+  ]);
+});
+
+it("puts words of one kind in one row, and the kind that returns most first", () => {
+  const kinds = kindsOf({
+    families: [
+      { label: "Left out", direction: -1, mentions: [{ value: "Ignored" }, { value: "Lonely" }] },
+      { label: "Happy", direction: 1, mentions: [{ value: "Glad" }] },
+    ],
+  } as unknown as Threads);
+  const evidence = [
+    line("s-a", null, ["Glad"]),
+    line("s-a", null, ["Ignored"]),
+    line("s-b", null, ["Lonely"]),
+    line("s-b", null, ["Lonely"]),
+  ];
+  const rows = feelingRows([meeting("a"), meeting("b")], evidence, kinds);
+  expect(rows.map((row) => [row.label, row.direction, row.meetings, row.total])).toEqual([
+    ["Left out", -1, 2, 3],
+    ["Happy", 1, 1, 1],
+  ]);
+  expect(rows[0].cells.map((cell) => cell.map((word) => [word.value, word.lines.length]))).toEqual([
+    [["Ignored", 1]],
+    [["Lonely", 2]],
   ]);
 });
 
