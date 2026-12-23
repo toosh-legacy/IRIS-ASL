@@ -151,7 +151,7 @@ class Fake:
         self.requests: list[dict[str, Any]] = []
         self.sent: list[dict[str, Any]] = []
         self.problems: list[str] = []
-        self.faults: dict[str, list[Any]] = {"mint": [], "call": [], "models": []}
+        self.faults: dict[str, list[Any]] = {"mint": [], "call": [], "models": [], "hangup": []}
         self.hold = False  # nobody is admitted
         self.linger = 0.0
         self.slots = 2
@@ -274,6 +274,8 @@ class Fake:
         if call is None or call.status == "ended":
             raise Refused("not_found")
         if request.method == "DELETE":
+            if by == "server":
+                self.fault("hangup")
             asyncio.get_running_loop().create_task(call.end("hung_up", by))
             return JSONResponse({"id": call.id, "deleted": True})
         if request.headers.get("content-type") != "application/trickle-ice-sdpfrag":
