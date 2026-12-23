@@ -33,6 +33,18 @@ the web app, and prints the address (normally http://localhost:3000).
 
 `make <command>` works too. The walkthrough is in [docs/DEMO.md](docs/DEMO.md).
 
+## The portal
+
+The first page has two doors. Both open onto a home page with the next call, a **Join call** button and a
+calendar of every meeting.
+
+- **Patient:** calls, an optional "How are you today?", and the notes, plans and prescriptions their
+  therapist chose to publish. Also their own saved words, to correct or delete.
+- **Therapist:** a list of patients. Each opens to patterns over time, published records, personal
+  records, and transcripts with a search assistant that cites its sources and gives no opinion.
+
+To see both sides, open the address in two tabs and choose one door in each.
+
 ## Two modes, never mixed
 
 **Fixture mode** (default) plays typed, simulated captions through the same event, consent, evidence

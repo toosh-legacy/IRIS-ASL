@@ -66,7 +66,7 @@ export function InsightsSidebar({ session, transcripts, contexts, retrieval, gra
         )}
       </Section>
       <Section title="Session note">
-        <SessionNotes sessionId={session.id} dark />
+        <SessionNotes sessionId={session.id} clientId={session.client.id} dark />
         {/* rel="opener" lets the new tab inherit this tab's identity while the call keeps running here. */}
         <a href={`/review/${session.id}`} target="_blank" rel="opener" className={`${buttonClass("ghost")} mt-2 -ml-4`}>
           Open the draft summary

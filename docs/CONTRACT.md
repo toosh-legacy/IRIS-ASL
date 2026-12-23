@@ -73,6 +73,24 @@ Further codes: 409 `mode_mismatch`, `stopped`, `session_ended`, `not_settled`, `
 `invalid_cursor`. `confirm` and `request_clarification` keep the revision; `correct` increments it
 and counts as confirmed. `/recognition/call` returns 204.
 
+### Portal
+
+A `Meeting` is the calendar entry; it owns at most one session, opened by the first person to join.
+A `PatientRecord` is a note, plan or prescription the therapist writes. The patient only ever receives
+records with `published_at` set; everything else is absent from their responses, not flagged.
+
+| Route | Who | Body / result |
+|---|---|---|
+| GET `/meetings` `?client_id=` | both | `{meetings: Meeting[]}`, oldest first, each with the records the caller may read |
+| POST `/meetings` | therapist | `{client_id, title, starts_at, duration_min}` -> `Meeting`; `starts_at` needs a time zone |
+| POST `/meetings/{id}/join` | both | `{session_id}`; from 15 minutes before; `too_early`, `meeting_over`, `meeting_cancelled`, `session_ended` |
+| POST `/meetings/{id}/cancel` | therapist | `Meeting` |
+| POST `/meetings/{id}/checkin` | patient | `{rating: 1-5 or null}`; the patient's own answer, never inferred |
+| GET `/clients/{id}/records` | both | `{records: PatientRecord[]}`; published only for the patient |
+| POST `/clients/{id}/records` | therapist | `{kind, title, body, publish, meeting_id?, session_id?}` |
+| PATCH / DELETE `/records/{id}` | its author | `{title?, body?, publish?}` |
+| POST `/clients/{id}/ask` | therapist | `{question}` -> `AskAnswer`: a search with sources. It declines to assess, explain or advise |
+
 ## WebSocket
 
 First frame `{type:"auth",token}` within 5 s, else close 4401; non-member 4404; bad origin 4403.

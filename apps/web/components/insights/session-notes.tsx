@@ -4,13 +4,22 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { RequestError, api } from "@/lib/api";
 import { useIdentity } from "@/lib/session-store";
-import type { Annotation } from "@/lib/types";
+import type { Annotation, PatientRecord } from "@/lib/types";
 import { useApi } from "./use-api";
 
 const messageOf = (cause: unknown, fallback: string) => (cause instanceof RequestError ? cause.message : fallback);
 
-export function SessionNotes({ sessionId, dark = false }: { sessionId: string; dark?: boolean }) {
+export function SessionNotes({
+  sessionId,
+  clientId,
+  dark = false,
+}: {
+  sessionId: string;
+  clientId: string;
+  dark?: boolean;
+}) {
   const { data, error, loading, reload } = useApi<{ annotations: Annotation[] }>(`/sessions/${sessionId}/annotations`);
+  const shared = useApi<{ records: PatientRecord[] }>(`/clients/${clientId}/records`);
   const identity = useIdentity();
   const [kind, setKind] = useState<Annotation["kind"]>("note");
   const [body, setBody] = useState("");
@@ -94,6 +103,19 @@ export function SessionNotes({ sessionId, dark = false }: { sessionId: string; d
               mine={note.author_name === identity?.user.display_name}
               soft={soft}
               field={field}
+              published={shared.data?.records.some((r) => r.published_at && r.mine && r.body === note.body) ?? false}
+              onPublish={async () => {
+                await api(`/clients/${clientId}/records`, {
+                  body: {
+                    kind: "meeting_note",
+                    title: note.kind === "note" ? "Meeting note" : "Observation",
+                    body: note.body,
+                    session_id: sessionId,
+                    publish: true,
+                  },
+                });
+                shared.reload();
+              }}
               onChanged={reload}
             />
           ))}
@@ -108,12 +130,17 @@ function NoteRow({
   mine,
   soft,
   field,
+  published,
+  onPublish,
   onChanged,
 }: {
   note: Annotation;
   mine: boolean;
   soft: string;
   field: string;
+  /** The patient can already read these exact words. */
+  published: boolean;
+  onPublish: () => Promise<void>;
   onChanged: () => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -129,6 +156,17 @@ function NoteRow({
       onChanged();
     } catch (cause) {
       setProblem(messageOf(cause, "That did not save. Try again."));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function publish() {
+    setBusy(true);
+    setProblem(null);
+    try {
+      await onPublish();
+    } catch (cause) {
+      setProblem(messageOf(cause, "The note was not published. Try again."));
     } finally {
       setBusy(false);
     }
@@ -155,9 +193,16 @@ function NoteRow({
         <p className={`mt-1 text-sm ${soft}`}>The signer has withdrawn the line this was written about.</p>
       ) : null}
       {mine ? (
-        <div className="flex">
+        <div className="flex flex-wrap">
           {draft === null ? (
             <>
+              {published ? (
+                <span className={`inline-flex min-h-11 items-center pr-4 text-sm ${soft}`}>Published to patient</span>
+              ) : note.status === "active" ? (
+                <button type="button" className={action} disabled={busy} onClick={publish}>
+                  Publish to patient
+                </button>
+              ) : null}
               <button type="button" className={action} onClick={() => setDraft(note.body)}>
                 Edit<span className="sr-only"> note</span>
               </button>

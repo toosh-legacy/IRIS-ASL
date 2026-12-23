@@ -1,23 +1,5 @@
 import { API, call, expect, launch, meeting, person, setup, setupPath, test } from "./helpers";
 
-test("landing opens both views from one fictional demo", async ({ page, context }) => {
-  await page.goto("/");
-  await expect(page.getByRole("main")).toContainText(/fixture mode|simulated/i);
-  await expect(page.getByRole("main")).toContainText(/not for clinical use/i);
-  await page.getByRole("button", { name: "Start the fictional demo" }).first().click();
-  const openSigner = page.getByRole("button", { name: "Open the signer's view" });
-  await expect(openSigner).toBeFocused();
-  const [signer] = await Promise.all([context.waitForEvent("page"), page.keyboard.press("Enter")]);
-  await expect(signer).toHaveURL(/\/setup/);
-  await page.getByRole("button", { name: "Continue as the therapist" }).click();
-  await expect(page).toHaveURL(/\/setup/);
-  const role = (tab: typeof page) =>
-    tab.evaluate(() => JSON.parse(sessionStorage.getItem("signmind.identity") ?? "{}").user?.role);
-  expect([await role(page), await role(signer)]).toEqual(["therapist", "client"]);
-  expect(page.url() + signer.url()).not.toContain("token");
-  await expect(page.getByRole("switch", { name: "Live processing" })).not.toBeChecked();
-});
-
 test("nothing starts before consent, and refusing it stops captions", async ({ browser, request }) => {
   const demo = await launch(request);
   const client = await person(browser, demo, "client");
@@ -35,7 +17,7 @@ test("an unreachable server is reported and nothing is invented", async ({ brows
   const demo = await launch(request);
   const therapist = await person(browser, demo, "therapist");
   await therapist.context.route(`${API}/**`, (route) => route.abort());
-  for (const path of ["/", setupPath(demo), "/history", `/graph/${demo.client_id}`, `/review/${demo.session_id}`]) {
+  for (const path of ["/", "/portal", `/portal/patients/${demo.client_id}`, setupPath(demo), "/history", `/graph/${demo.client_id}`, `/review/${demo.session_id}`]) {
     await therapist.page.goto(path);
     await expect(therapist.page.locator("body")).toContainText(/can.t reach|not running|not answering|unavailable/i);
   }

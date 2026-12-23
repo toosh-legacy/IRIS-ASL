@@ -24,7 +24,7 @@ export function LoginForm() {
         body: { email: form.get("email"), password: form.get("password") },
       });
       setIdentity(identity);
-      router.push("/history");
+      router.push("/portal");
     } catch (cause) {
       setProblem(
         cause instanceof RequestError && cause.status !== 401
