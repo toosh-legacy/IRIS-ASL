@@ -1,6 +1,7 @@
 "use client";
 
 import { CaretLeft, CaretRight, Paperclip } from "@phosphor-icons/react";
+import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { RequestError, api } from "@/lib/api";
@@ -190,6 +191,15 @@ function MeetingRow({ meeting, role, onChanged }: { meeting: Meeting; role: Role
           </div>
         </details>
       ))}
+      {meeting.status === "ended" && meeting.session_id ? (
+        <Link
+          href={`/review/${meeting.session_id}`}
+          className="inline-flex min-h-11 items-center text-[0.9375rem] font-medium text-mint-deep underline underline-offset-4"
+        >
+          {role === "client" ? "Check your lines" : "Open the review"}
+          <span className="sr-only"> from {meeting.title}</span>
+        </Link>
+      ) : null}
       {role === "therapist" && meeting.status === "upcoming" && !meeting.session_id ? (
         <div className="-ml-4 flex flex-wrap">
           {asking ? (

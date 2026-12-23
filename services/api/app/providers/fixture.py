@@ -144,7 +144,7 @@ async def _play(talk: _Conversation, stream: FixtureStream, role: Role, emit: Em
             if role == "client":
                 await emit(ProviderUpdate(activity="idle"))
         talk.notify()
-    await emit(ProviderUpdate(state="idle"))
+    await emit(ProviderUpdate(state="idle", code="script_finished"))
 
 
 def start_query(emit: Emit, speed: float) -> FixtureStream:

@@ -29,7 +29,7 @@ export function scopesFor(role: Role, mode: Mode): ScopeInfo[] {
     scopes.push({
       scope: "memory_retrieval",
       label: "Use in memory search",
-      detail: "Lets your therapist see your saved lines from earlier sessions when they relate to this one.",
+      detail: "Shows your therapist your earlier saved lines during this session, and lets them look back at the ones you save today.",
       note: "Optional",
     });
   return scopes;

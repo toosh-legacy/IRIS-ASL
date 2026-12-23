@@ -1,5 +1,5 @@
 import { call, expect, meeting, rest, test, transcripts } from "./helpers";
-import type { Evidence, Graph } from "../lib/types";
+import type { Evidence, Graph, SessionState } from "../lib/types";
 
 const RELIEF = "Today I felt relieved because a colleague shared the slides ahead of time.";
 const STOPPED = "I stopped asking for the slides early.";
@@ -114,4 +114,44 @@ test("either person can stop, and only that person can start again", async ({ br
   await expect(meeting.start(client.page)).toBeEnabled();
   await meeting.start(client.page).click();
   await expect.poll(() => transcripts(client).length).toBeGreaterThan(count);
+});
+
+test("leaving stops the signer's captions at once, and a double-click on Start does not stop them", async ({
+  browser,
+  request,
+}) => {
+  const { demo, therapist, client } = await call(browser, request);
+  await meeting.start(client.page).dblclick();
+  await expect(therapist.page.locator("[data-utterance-id]").first()).toBeVisible();
+  await expect(meeting.stop(client.page)).toBeEnabled();
+
+  await meeting.leave(client.page).click();
+  await expect(client.page.getByRole("heading", { name: "You left the session" })).toBeVisible();
+  await expect(meeting.stop(therapist.page)).toBeHidden();
+  const count = transcripts(therapist).length;
+  await therapist.page.waitForTimeout(1500);
+  expect(transcripts(therapist).length).toBe(count);
+  const { processing_hold } = await rest<SessionState>(request, demo, "therapist", `/sessions/${demo.session_id}`);
+  expect(processing_hold).toBeNull();
+});
+
+test("after the session the signer can still check lines, and close a past session to the therapist", async ({
+  browser,
+  request,
+}) => {
+  const { demo, therapist, client } = await call(browser, request);
+  await meeting.start(client.page).click();
+  await meeting.settled(client.page, "relieved because").waitFor();
+  await meeting.end(therapist.page);
+  await client.page.getByRole("link", { name: "Check your lines" }).click();
+  await client.page.getByRole("button", { name: /^Confirm/ }).first().click();
+  await client.page.goto("/history");
+  await expect(client.page.getByRole("main")).toContainText("I felt relieved because");
+
+  await client.page.getByRole("switch", { name: "My therapist can look back at Session 2" }).click();
+  const seen = async () => {
+    const { evidence } = await rest<{ evidence: Evidence[] }>(request, demo, "therapist", `/clients/${demo.client_id}/evidence`);
+    return [...new Set(evidence.map((line) => line.session_label))];
+  };
+  await expect.poll(seen).toEqual(["Session 1", "Session 3", "Session 4"]);
 });

@@ -64,6 +64,8 @@ MAX_SOCKETS_PER_USER = 5
 
 STATUS_MESSAGES = {
     "disconnected": "Captions stopped because the speaker's connection was lost.",
+    "script_finished": "The simulated conversation has finished. For another run, choose"
+    " Start over with a fresh demo on the first page.",
     "provider_failed": "Captions stopped because of a provider problem. You can start them again.",
 }
 
@@ -140,7 +142,8 @@ class LiveSession:
     # Lines a person confirmed, corrected, retracted or deleted. Provider updates never touch them.
     sealed: set[str] = field(default_factory=set)
     jobs: dict[str, Job] = field(default_factory=dict)
-    sequence: int = 0
+    # One count per role: a shared one would let the patient count the therapist's private work.
+    sequences: dict[Role, int] = field(default_factory=lambda: {"client": 0, "therapist": 0})
     job_order: int = 0
     shown_order: int = 0
     expires_at: float | None = None
@@ -163,6 +166,12 @@ class LiveSession:
         consent = self.consents.get(self.client_user_id or "")
         granted = consent is not None and consent.scopes["live_processing"]
         return self.state == "open" and not self.holds and granted
+
+    @property
+    def memory_allowed(self) -> bool:
+        """Whether the client lets earlier sessions show up in this one."""
+        client = self.member_id("client")
+        return bool(client and self.consents[client].scopes["memory_retrieval"])
 
     def member_id(self, role: Role) -> str | None:
         return next((m.user_id for m in self.members.values() if m.role == role), None)
@@ -196,7 +205,6 @@ class LiveSession:
         roles: Iterable[Role] | None = None,
         only: Connection | None = None,
     ) -> None:
-        self.sequence += 1
         if event.type in THERAPIST_ONLY:
             roles = ("therapist",)
         targets = [
@@ -204,17 +212,20 @@ class LiveSession:
             for c in ([only] if only else self.connections)
             if roles is None or c.user.role in roles
         ]
-        if targets:
-            text = json.dumps(
-                {
-                    "schema_version": 1,
-                    "session_id": self.id,
-                    "sequence": self.sequence,
-                    **event.model_dump(mode="json", by_alias=True),
-                }
-            )
+        if not targets:
+            return
+        content = event.model_dump(mode="json", by_alias=True)
+        for role in {c.user.role for c in targets}:
+            self.sequences[role] += 1
+            envelope = {
+                "schema_version": 1,
+                "session_id": self.id,
+                "sequence": self.sequences[role],
+            }
+            text = json.dumps(envelope | content)
             for connection in targets:
-                connection.send(text)
+                if connection.user.role == role:
+                    connection.send(text)
 
     def broadcast_state(self) -> None:
         self.broadcast(SessionStateEvent(session=self.view()))
@@ -492,6 +503,16 @@ class LiveSession:
             self.broadcast(RetrievalEvent(retrieval=self.retrieval))
         self.broadcast(GraphEvent())
 
+    def memory_changed(self) -> None:
+        """The client switched memory on or off for this session: redo what is on screen."""
+        shown, self.retrieval = self.retrieval, None
+        if shown:
+            self.broadcast(RetrievalEvent(retrieval=Retrieval()))
+        self.broadcast(GraphEvent())
+        lines = [t for t in self.ordered_transcripts() if t.utterance_id in self.contexts]
+        if self.memory_allowed and lines:
+            self.derive(lines[-1], self.contexts[lines[-1].utterance_id])
+
     def _is_current(self, uid: str, revision: int) -> bool:
         line = self.transcripts.get(uid)
         return (
@@ -566,6 +587,8 @@ class LiveSession:
         therapist = self.member_id("therapist") or ""
         while True:
             epoch = registry.epochs.get(self.client.id, 0)
+            if not self.memory_allowed:
+                return Retrieval(for_utterance_id=line.utterance_id, source_revision=line.revision)
             async with pool().acquire() as conn:
                 result = await retrieve(
                     conn,

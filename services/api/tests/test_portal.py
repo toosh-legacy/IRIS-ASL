@@ -1,6 +1,9 @@
 import asyncio
 from datetime import UTC, datetime, timedelta
 
+from app.db import pool
+from app.routers import portal
+
 
 async def meetings(actor, **match):
     found = (await actor.get("/meetings")).json()["meetings"]
@@ -134,6 +137,8 @@ async def test_the_assistant_finds_and_cites(demo):
     assert [x["quote"] for x in said["lines"]] == [
         "I felt worried at the clinic because the nurse spoke too fast."
     ]
+    said = await ask(demo, "What did Jordan say about family?")
+    assert len(said["lines"]) == 3
     felt = await ask(demo, "How did Jordan feel about family?")
     assert "Lonely (2), Happy (1)" in felt["text"] and len(felt["lines"]) == 3
     assert len((await ask(demo, "When was Jordan worried?"))["lines"]) == 2
@@ -162,3 +167,30 @@ async def test_a_session_started_directly_is_on_the_calendar(demo):
     made = (await demo.therapist.post("/sessions", {"client_id": demo.client_id})).json()
     [entry] = await meetings(demo.client, session_id=made["id"])
     assert entry["status"] == "open" and entry["joinable"]
+
+
+async def test_a_record_is_only_shared_by_a_real_true(demo):
+    path = f"/clients/{demo.client_id}/records"
+    body = {"kind": "plan", "title": "Draft", "body": "Not ready"}
+    made = (await demo.therapist.post(path, body)).json()
+    for value in ("yes", "true", 1):
+        sent = await demo.therapist.post(path, {**body, "publish": value})
+        edited = await demo.therapist.patch(f"/records/{made['id']}", {"publish": value})
+        assert sent.status_code == edited.status_code == 422
+
+
+async def test_a_record_deleted_meanwhile_is_not_logged_as_published(demo, monkeypatch):
+    path = f"/clients/{demo.client_id}/records"
+    body = {"kind": "plan", "title": "Draft", "body": "Not ready"}
+    made = (await demo.therapist.post(path, body)).json()["id"]
+    allowed = portal._own_record
+
+    async def deleted_after_the_check(user, record_id):
+        await allowed(user, record_id)
+        await pool().execute("DELETE FROM records WHERE id = $1", record_id)
+
+    monkeypatch.setattr(portal, "_own_record", deleted_after_the_check)
+    reply = await demo.therapist.patch(f"/records/{made}", {"publish": True})
+    assert reply.status_code == 404
+    logged = await pool().fetch("SELECT action FROM audit_events WHERE object_id = $1", made)
+    assert [r["action"] for r in logged] == ["record.created"]

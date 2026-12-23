@@ -334,8 +334,9 @@ export class Recognition extends Store<RecognitionState> {
         if (this.starting === request) this.starting = null;
       });
       if (run !== this.run) return;
-      if (!credentials) return this.set({ phase: "running" });
+      // Kept in demo mode too, so that leaving can end the stream at once.
       streamId = this.streamId = stream_id;
+      if (!credentials) return this.set({ phase: "running" });
       if (!this.track) throw new RecognitionError(credentials.modality === "slr" ? "no_camera" : "no_microphone");
       const call = new ProviderCall(credentials, this.track, {
         event: (event) => {

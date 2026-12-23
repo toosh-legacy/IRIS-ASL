@@ -8,7 +8,7 @@ import { inputClass } from "@/components/insights/page-shell";
 import { useApi } from "@/components/insights/use-api";
 import { Button } from "@/components/ui/button";
 import { type Identity, RequestError, api } from "@/lib/api";
-import type { Role } from "@/lib/types";
+import type { Mode, Role } from "@/lib/types";
 import { enterDemo, signIn } from "./demo";
 
 const DOORS: { role: Role; title: string; text: string; demo: string; Icon: Icon }[] = [
@@ -30,7 +30,7 @@ const DOORS: { role: Role; title: string; text: string; demo: string; Icon: Icon
 
 export function Entrance() {
   const router = useRouter();
-  const config = useApi<{ demo_available: boolean }>("/config");
+  const config = useApi<{ demo_available: boolean; mode: Mode }>("/config");
   const [role, setRole] = useState<Role>("client");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -67,7 +67,7 @@ export function Entrance() {
       </header>
       <main className="mx-auto my-auto w-full max-w-3xl px-5 pt-6 pb-16">
         <h1 className="text-4xl leading-tight font-semibold tracking-[-0.02em]">Who is coming in?</h1>
-        <p className="mt-3 max-w-prose text-lg text-ink-2">Captioned video calls in ASL, and one place for what comes after.</p>
+        <p className="mt-3 max-w-prose text-lg text-ink-2">Video calls where ASL becomes captions both people can read, and one place for the notes that follow.</p>
 
         <fieldset className="mt-8 grid gap-4 sm:grid-cols-2">
           <legend className="sr-only">Choose your portal</legend>
@@ -115,7 +115,8 @@ export function Entrance() {
                 {busy ? "Opening" : `Enter as ${door.demo}`}
               </Button>
               <p className="max-w-prose text-ink-2">
-                Everyone here is fictional, and this is not for clinical use. To see both sides, open this page in a
+                Everyone here is fictional, and this is not for clinical use.
+                {config.data.mode === "fixture" ? " The captions are simulated from a written script." : null} To see both sides, open this page in a
                 second tab and choose the other person.
               </p>
               <p className="-ml-4 flex flex-wrap">

@@ -50,13 +50,13 @@ export function MeetingPage({ sessionId }: { sessionId: string }) {
             <Button variant="primary" onClick={() => savePrefs({ ...prefs, left: undefined })}>
               Join again
             </Button>
-            <Link href="/history" className={buttonClass()}>
-              Open session history
+            <Link href="/portal" className={buttonClass()}>
+              Back to your home page
             </Link>
           </>
         }
       >
-        <p>Your camera and microphone are off. The session is still open for the other person.</p>
+        <p>Your camera, microphone and captions are off. Until the session is ended, you can join it again.</p>
       </NoticePage>
     );
   return (

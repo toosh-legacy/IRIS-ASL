@@ -52,6 +52,8 @@ def _client_lines(live: LiveSession) -> list[Transcript]:
 
 async def _related(conn: Any, live: LiveSession, line: Transcript, user_id: str) -> Retrieval:
     """What the sidebar already shows for this line, else a fresh local lookup."""
+    if not live.memory_allowed:
+        return Retrieval(for_utterance_id=line.utterance_id, source_revision=line.revision)
     shown = live.retrieval
     if (
         shown

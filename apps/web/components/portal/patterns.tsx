@@ -8,6 +8,7 @@ import { feelingRows } from "./model";
 import { MOODS, moodOf } from "./moods";
 
 const LANE = 168;
+const SHOWN = 8;
 const lineY = (rating: number) => ((MOODS.length - rating + 0.5) / MOODS.length) * LANE;
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
@@ -23,9 +24,9 @@ export function Patterns({ meetings, evidence, name }: { meetings: Meeting[]; ev
   }, []);
   const [picked, setPicked] = useState<{ value: string; meeting: string } | null>(null);
   const said = new Set(evidence.map((line) => line.session_id));
-  const columns = meetings
-    .filter((m) => m.checkin !== null || (m.session_id && said.has(m.session_id)))
-    .slice(-8);
+  const recorded = meetings
+    .filter((m) => m.checkin !== null || (m.session_id && said.has(m.session_id)));
+  const columns = recorded.slice(-SHOWN);
   const rows = feelingRows(columns, evidence);
   if (!columns.length)
     return (
@@ -186,6 +187,7 @@ export function Patterns({ meetings, evidence, name }: { meetings: Meeting[]; ev
           </ul>
         ) : (
           <p className="text-[0.9375rem] text-ink-2">
+            {recorded.length > SHOWN ? `The last ${SHOWN} of ${recorded.length} meetings. ` : null}
             Faces are {name}&apos;s own check-ins. Dots count approved lines that state the feeling; press one to read the
             words. Neither is a diagnosis or a score.
           </p>

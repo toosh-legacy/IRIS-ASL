@@ -67,6 +67,7 @@ async def test_two_holds_need_both_people_and_never_deadlock(demo, provider) -> 
 
 async def test_captions_flow_and_insights_stay_private(demo, provider) -> None:
     therapist, client = await demo.therapist.connect(), await demo.client.connect()
+    await demo.client.consent(memory_retrieval=True)
     await begin(demo)
     await provider.say("client", "I felt", key="a", final=False)
     await provider.say("client", FELT, key="a")

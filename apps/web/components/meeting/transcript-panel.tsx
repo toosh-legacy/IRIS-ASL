@@ -63,11 +63,11 @@ export function TranscriptPanel({
         <p className="min-w-0 flex-1 text-sm text-mist">
           <span className="max-sm:hidden short:hidden">
             {saves
-              ? "Confirming one of your lines saves it to approved history."
+              ? "Each person confirms their own lines. A confirmed line is saved."
               : "Confirming marks your line as right. It isn't saved, because you haven't allowed saving."}
           </span>
           <span className="hidden max-sm:inline short:inline">
-            {saves ? "Confirming your line saves it." : "Confirming your line doesn't save it."}
+            {saves ? "Confirming your own line saves it." : "Confirming your own line doesn't save it."}
           </span>
         </p>
         <div className="flex shrink-0 items-center" role="group" aria-label="Caption size">

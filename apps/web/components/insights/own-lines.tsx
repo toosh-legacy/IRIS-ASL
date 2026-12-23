@@ -7,13 +7,14 @@ import { formatClock, formatDate } from "@/components/evidence/format";
 import { groupBySession } from "@/components/evidence/graph-model";
 import { Button } from "@/components/ui/button";
 import { RequestError, api } from "@/lib/api";
-import type { Evidence, Transcript } from "@/lib/types";
+import type { Evidence, SessionSummary, Transcript } from "@/lib/types";
 import { LoadError, Skeleton, inputClass } from "./page-shell";
 import { useApi } from "./use-api";
 
 /** The signer's own saved words. Nothing derived from them is shown here. */
 export function OwnLines({ clientId }: { clientId: string }) {
   const { data, error, loading, reload } = useApi<{ evidence: Evidence[] }>(`/clients/${clientId}/evidence`);
+  const sessions = useApi<{ sessions: SessionSummary[] }>(`/clients/${clientId}/sessions?limit=100`);
   if (loading) return <Skeleton label="Loading your lines" />;
   if (error && !data) return <LoadError error={error} what="Your lines" onRetry={reload} />;
   const own = (data?.evidence ?? []).filter((line) => line.speaker === "client");
@@ -38,6 +39,11 @@ export function OwnLines({ clientId }: { clientId: string }) {
               {session.label}
               <span className="ml-3 text-[0.9375rem] font-normal text-ink-2">{formatDate(session.occurred_at)}</span>
             </h3>
+            <SessionMemory
+              key={String(sessions.data?.sessions.find((item) => item.id === session.id)?.memory_allowed)}
+              session={sessions.data?.sessions.find((item) => item.id === session.id)}
+              onChanged={sessions.reload}
+            />
             <ul className="mt-3 border-t border-paper-line">
               {session.lines.map((line) => (
                 <OwnLine
@@ -54,6 +60,39 @@ export function OwnLines({ clientId }: { clientId: string }) {
           </li>
         ))}
     </ol>
+  );
+}
+
+/** The same choice as "Use in memory search" at setup, still open after the session is over. */
+function SessionMemory({ session, onChanged }: { session: SessionSummary | undefined; onChanged: () => void }) {
+  const [allowed, setAllowed] = useState(session?.memory_allowed ?? false);
+  const [problem, setProblem] = useState<string | null>(null);
+  if (!session) return null;
+  async function change(next: boolean) {
+    setAllowed(next);
+    setProblem(null);
+    try {
+      await api(`/sessions/${session!.id}/consent`, { body: { scopes: { memory_retrieval: next } } });
+      onChanged();
+    } catch (cause) {
+      setAllowed(!next);
+      setProblem(cause instanceof RequestError ? cause.message : "That was not saved. Try again.");
+    }
+  }
+  return (
+    <>
+      <label className="mt-1 flex min-h-11 w-fit items-center gap-3">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={allowed}
+          onChange={(event) => change(event.target.checked)}
+          className="size-5 accent-mint-deep"
+        />
+        My therapist can look back at {session.label}
+      </label>
+      {problem ? <p role="alert">{problem}</p> : null}
+    </>
   );
 }
 

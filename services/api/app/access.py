@@ -3,12 +3,20 @@
 Anything outside the caller's scope is a 404, so existence is never revealed.
 """
 
+import asyncio
+from dataclasses import dataclass
+from typing import Annotated
+
 import asyncpg
+from fastapi import Depends, Header
 
 from app.db import pool
-from app.errors import ApiException, not_found
+from app.errors import ApiException, log_exception, not_found
+from app.live import LiveSession, registry
 from app.models.contracts import Role
-from app.security import AuthUser
+from app.security import AuthUser, read_token, require_user
+
+LOOKUP_S = 1.0  # how long captions may run on while a stop waits for the database
 
 
 def require_role(user: AuthUser, role: Role | None) -> None:
@@ -58,3 +66,37 @@ async def client_for(user: AuthUser, client_id: str, role: Role | None = None) -
         raise not_found()
     require_role(user, role)
     return row
+
+
+@dataclass(frozen=True)
+class Found:
+    user: AuthUser
+    live: LiveSession
+    recorded: bool  # False when the database could not be reached
+
+
+async def reach(session_id: str, authorization: Annotated[str, Header()] = "") -> Found:
+    """The caller and their live session, for requests that must work without the database.
+
+    If it is down, a valid token of someone who is in the session in this process is enough. Only
+    use that to stop things.
+    """
+    try:
+        async with asyncio.timeout(LOOKUP_S):
+            user = await require_user(authorization)
+            await session_for(user, session_id)
+            return Found(user, await registry.open(session_id), True)
+    except ApiException:
+        raise
+    except Exception as exc:
+        claims = read_token(authorization.partition(" ")[2].strip())
+        live = registry.get(session_id)
+        member = live.members.get(claims[0]) if live and claims else None
+        if live is None or member is None:
+            raise
+        log_exception("session lookup", exc)
+        user = AuthUser(member.user_id, live.org_id, member.display_name, member.role)
+        return Found(user, live, False)
+
+
+Reached = Annotated[Found, Depends(reach)]

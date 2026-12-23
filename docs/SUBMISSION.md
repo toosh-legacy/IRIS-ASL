@@ -16,7 +16,9 @@ tested with Deaf signers or clinicians.
 
 **What it does:** Two people meet by video. Signing becomes captions both can see. A private sidebar
 organises what the signer said, finds earlier approved lines on the same topic, and links them in an
-evidence graph. The signer confirms, corrects or deletes their own lines, and changes carry through.
+evidence graph. Both have a portal with a shared calendar: the patient joins calls and reads what the
+therapist publishes, and the therapist sees check-ins and stated feelings over time and can search the
+history with a cited assistant. The signer confirms, corrects or deletes their own lines, and changes carry through.
 It never infers emotion from appearance.
 
 **How Sign-Speak is integrated (under 1000 characters):** The signer's browser opens a WebRTC call to
@@ -28,16 +30,16 @@ English with `asr.1` and accept a signed search of past sessions. Activity detec
 connection status, never as emotion.
 
 *Confirm this paragraph with a real live run before submitting. It describes code that has only been
-tested against a fake transport.*
+tested against a local stand-in.*
 
-**Which parts are new:** The repository held only a one-line README and the project brief before this build.
+**Which parts are new:** The first commit held only a one-line README. Everything else was built after it.
 Check the commit dates fall inside 16 to 31 December 2026.
 
 ## Rubric map
 
 | Criterion | Weight | Where to look |
 |---|---:|---|
-| Community impact | 30% | Signer controls correction, storage and stopping. Community feedback: none yet |
+| Community impact | 30% | Signer controls correction, storage, memory and stopping. Community feedback: none yet |
 | Technical implementation | 25% | [Architecture](ARCHITECTURE.md), [test results](TEST_RESULTS.md) |
 | Innovation | 20% | Correctable, source-linked memory of signed conversation |
 | Accessibility and UX | 15% | Captions beside the video, resizable text, keyboard paths, list form of the graph |

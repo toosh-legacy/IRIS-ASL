@@ -5,8 +5,9 @@ import { type ReactNode, useId, useState } from "react";
 import { Quote, VerificationStatus } from "@/components/evidence/evidence-detail";
 import { KIND_LABEL, feelingHeading, formatClock, formatDate, timeLabel } from "@/components/evidence/format";
 import { buttonClass } from "@/components/ui/button";
+import { hasScope } from "@/components/consent/scopes";
 import { RequestError, api } from "@/lib/api";
-import type { Graph, RelatedRecord, Retrieval, SessionState, Transcript, UtteranceContext } from "@/lib/types";
+import type { ContextItem, Graph, RelatedRecord, Retrieval, SessionState, Transcript, UtteranceContext } from "@/lib/types";
 import { EvidenceChainPreview } from "./evidence-chain-preview";
 import { type Insight, type StatedFeeling, currentInsight, earlierFeeling } from "./insight-model";
 import { SessionNotes } from "./session-notes";
@@ -42,6 +43,7 @@ export function InsightsSidebar({ session, transcripts, contexts, retrieval, gra
           key={retrieval?.for_utterance_id}
           sessionId={session.id}
           retrieval={retrieval}
+          allowed={hasScope(session, "client", "memory_retrieval")}
           waiting={insight.status === "empty"}
           onOpenSource={onOpenSource}
         />
@@ -136,12 +138,16 @@ function Feeling({
   if (status === "error") {
     return <p className="text-[0.9375rem] text-mist">The latest line could not be read. Its caption is unaffected.</p>;
   }
-  const feelings = insight.items.filter((item) => item.kind === "reported_feeling");
+  const reported = insight.items.filter((item) => item.kind === "reported_feeling");
+  const feelings = reported.filter((item) => item.subject === "client");
+  // Someone else's feeling must never be what a glance takes for the patient's own.
+  const others = reported.filter((item) => item.subject === "other");
   if (!feelings.length) {
     return (
       <>
-        <p className="text-lg font-medium">No feeling stated</p>
+        <p className="text-lg font-medium">{others.length ? "No feeling of their own stated" : "No feeling stated"}</p>
         <p className="mt-1 text-sm text-mist">In the line at {formatClock(line.t_start_ms)}</p>
+        <OtherFeelings items={others} />
         {earlier ? (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4">
             <p className="text-[0.9375rem]">
@@ -166,7 +172,6 @@ function Feeling({
         <li key={item.id}>
           <p className="text-sm text-mist">{feelingHeading(item.time_context)}</p>
           <p className="text-2xl leading-8 font-semibold [overflow-wrap:anywhere]">{item.value}</p>
-          {item.subject === "other" ? <p className="text-sm text-mist">Said about someone else</p> : null}
           <p className="mt-1.5 text-[0.9375rem] leading-6 [overflow-wrap:anywhere]">
             <Quote text={line.text} spans={[item.source_span]} dark />
           </p>
@@ -183,7 +188,19 @@ function Feeling({
           </div>
         </li>
       ))}
+      {others.length ? (
+        <li>
+          <OtherFeelings items={others} />
+        </li>
+      ) : null}
     </ul>
+  );
+}
+
+function OtherFeelings({ items }: { items: ContextItem[] }) {
+  if (!items.length) return null;
+  return (
+    <p className="mt-1 text-sm text-mist">Said about someone else: {items.map((item) => item.value.toLowerCase()).join(", ")}</p>
   );
 }
 
@@ -236,21 +253,29 @@ function CurrentContext({ insight, onOpenSource }: { insight: Insight; onOpenSou
 function Related({
   sessionId,
   retrieval,
+  allowed,
   waiting,
   onOpenSource,
 }: {
   sessionId: string;
+  allowed: boolean;
   retrieval: Retrieval | null;
   waiting: boolean;
   onOpenSource: Props["onOpenSource"];
 }) {
   const [dismissed, setDismissed] = useState<string[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
+  if (!allowed)
+    return (
+      <p className="text-[0.9375rem] text-mist">
+        Off. The patient has not turned on memory search for this session, so earlier lines stay hidden.
+      </p>
+    );
   if (!retrieval) {
     return (
       <p className="text-[0.9375rem] text-mist">
         {waiting
-          ? "Earlier lines on the same topic appear here, only from this client's approved records."
+          ? "Earlier lines on the same topic appear here, only from this patient's approved records."
           : "No related records yet."}
       </p>
     );
@@ -306,7 +331,7 @@ function Related({
         <p className="text-[0.9375rem] text-mist">
           {dismissed.length
             ? "You dismissed the records shown here. They stay saved in history."
-            : "No relevant evidence in this client's approved records."}
+            : "No relevant evidence in this patient's approved records."}
         </p>
       )}
       {problem ? (

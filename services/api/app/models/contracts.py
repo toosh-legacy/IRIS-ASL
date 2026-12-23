@@ -279,6 +279,7 @@ class SessionSummary(Wire):
     feelings: list[str] = Field(default_factory=list)
     approved_count: int = 0
     note_count: int = 0
+    memory_allowed: bool = False
 
 
 class LiveCredentials(Wire):
@@ -538,7 +539,7 @@ class RecordBody(Body):
     kind: RecordKind
     title: Title
     body: RecordText
-    publish: bool = False
+    publish: StrictBool = False
     meeting_id: Id | None = None
     session_id: Id | None = None
 
@@ -546,7 +547,7 @@ class RecordBody(Body):
 class RecordPatch(Body):
     title: Title | None = None
     body: RecordText | None = None
-    publish: bool | None = None
+    publish: StrictBool | None = None
 
 
 class Meeting(Wire):

@@ -20,7 +20,8 @@ interfaces in `apps/web/lib/types.ts`; the API mirrors them in `app/models/contr
   clarification, dismiss a relationship, annotate and summarise.
 - **Live captions stay in memory.** A row reaches `utterances` only when the speaker confirms it and
   has `transcript_persistence`. It is retrievable only while that session's client also has
-  `memory_retrieval` granted.
+  `memory_retrieval` granted. During a session, related lines and the session graph also need the grant of
+  that session. The client can change either for a past session.
 - **Stop is sticky.** Whoever stops processing holds it; only that person can lift the hold.
   If both people stop, each lifts their own hold; the API reports one at a time.
 - **Corrections** drop summary items citing the old text and return the summary to draft. Linked notes
@@ -94,9 +95,9 @@ records with `published_at` set; everything else is absent from their responses,
 ## WebSocket
 
 First frame `{type:"auth",token}` within 5 s, else close 4401; non-member 4404; bad origin 4403.
-The server replies with `snapshot`, then `ServerEvent`s with a per-connection-visible, session-wide
-increasing `sequence`. Gaps are normal for clients (therapist-only events use numbers too), so
-the browser drops `sequence <= last` and never infers a loss; on reconnect it gets a new snapshot.
+The server replies with `snapshot`, then `ServerEvent`s with an increasing `sequence`, counted
+per role so that a patient cannot infer private therapist activity from it. Gaps are normal (replies
+to another tab of the same person use numbers too), so the browser drops `sequence <= last` and never infers a loss; on reconnect it gets a new snapshot.
 `context.updated`, `retrieval.updated`, `graph.updated` and `snapshot.therapist` go to the
 therapist only. Frames over 64 KB or 40/s close the socket. `signal` is relayed to the other role.
 The therapist is the *polite* WebRTC peer; the client makes the first offer after both send `ready`.
