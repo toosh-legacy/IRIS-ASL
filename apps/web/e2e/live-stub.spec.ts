@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { expect, test, type APIRequestContext, type Browser, type Page } from "@playwright/test";
-import { API, join, launch, meeting, person, type Person } from "./helpers";
+import { type APIRequestContext, type Browser, type Page } from "@playwright/test";
+import { API, expect, join, launch, meeting, person, type Person, test } from "./helpers";
 
 /**
  * The browser half of live captions against a stand-in for the provider. No request reaches

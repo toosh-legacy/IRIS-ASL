@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-import { API, call, launch, meeting, person, setup, setupPath } from "./helpers";
+import { API, call, expect, launch, meeting, person, setup, setupPath, test } from "./helpers";
 
 test("landing opens both views from one fictional demo", async ({ page, context }) => {
   await page.goto("/");

@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-import { axe, join, launch, noOverflow, person, rest } from "./helpers";
+import { axe, expect, join, launch, noOverflow, person, rest, test } from "./helpers";
 
 test("a therapist opens a session and the signer joins it, with no demo launch or shared link", async ({
   browser,

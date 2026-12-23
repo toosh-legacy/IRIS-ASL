@@ -1,6 +1,18 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type APIRequestContext, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test as base, type APIRequestContext, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import type { Role, ServerEvent, Transcript, User } from "../lib/types";
+
+export { expect };
+/** Closes every page a test opened. Left alone, old calls keep running and starve the tests after them. */
+export const test = base.extend<{ tidy: void }>({
+  tidy: [
+    async ({ browser }, use) => {
+      await use();
+      await Promise.all(browser.contexts().map((context) => context.close()));
+    },
+    { auto: true },
+  ],
+});
 
 interface Seat {
   token: string;
@@ -112,6 +124,12 @@ export async function call(browser: Browser, request: APIRequestContext) {
 }
 
 export async function axe(page: Page) {
+  // Colours are only meaningful once a fade has finished. Two frames let a resize start its own.
+  await page.evaluate(async () => {
+    for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+    const ending = document.getAnimations().filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime));
+    await Promise.allSettled(ending.map((a) => a.finished));
+  });
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
