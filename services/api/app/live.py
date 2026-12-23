@@ -133,6 +133,8 @@ class LiveSession:
     holds: dict[str, Role] = field(default_factory=dict)
     connections: list[Connection] = field(default_factory=list)
     streams: dict[Role, Stream] = field(default_factory=dict)
+    # Streams whose owner just lost their last socket, by user id. Coming back cancels it.
+    orphans: dict[str, asyncio.Task[None]] = field(default_factory=dict)
     closed_streams: dict[str, Stream] = field(default_factory=dict)
     statuses: dict[Role, ProviderStatus] = field(default_factory=dict)
     # Lines a person confirmed, corrected, retracted or deleted. Provider updates never touch them.
@@ -223,6 +225,8 @@ class LiveSession:
             self.connections.remove(old)
             old.close(1008)
         self.connections.append(connection)
+        if orphan := self.orphans.pop(connection.user.id, None):
+            orphan.cancel()
         therapist = None
         if connection.user.role == "therapist":
             therapist = TherapistSnapshot(
@@ -244,7 +248,9 @@ class LiveSession:
         self.broadcast_state()
         stream = self.streams.get(user.role)
         if stream and stream.owner_id == user.id:
-            spawn(self._end_orphan(stream))
+            if waiting := self.orphans.pop(user.id, None):
+                waiting.cancel()
+            self.orphans[user.id] = spawn(self._end_orphan(stream))
 
     async def _end_orphan(self, stream: Stream) -> None:
         await asyncio.sleep(OWNER_GRACE_S)

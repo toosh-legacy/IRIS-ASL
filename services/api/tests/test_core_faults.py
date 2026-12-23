@@ -4,6 +4,7 @@ import asyncio
 import base64
 import json
 from collections import Counter
+from datetime import timedelta
 
 import pytest
 
@@ -158,3 +159,28 @@ async def test_nul_in_a_socket_path_is_just_unknown(demo) -> None:
     socket = Socket("/sessions/\0/events")
     await socket.send({"type": "auth", "token": demo.client.token})
     assert await socket.closed() == 4404
+
+
+async def test_a_second_drop_gets_its_own_grace_period(demo, provider, monkeypatch) -> None:
+    monkeypatch.setattr("app.live.OWNER_GRACE_S", 0.6)
+    await demo.client.consent(live_processing=True)
+    first = await demo.client.connect()
+    await demo.client.post(f"/sessions/{demo.session_id}/recognition/start")
+    await first.close()
+    await asyncio.sleep(0.4)
+    second = await demo.client.connect()
+    await second.close()
+    await asyncio.sleep(0.4)  # past the first deadline, not the second
+    assert "client" in demo.live.streams
+    await asyncio.sleep(0.5)
+    assert "client" not in demo.live.streams
+
+
+async def test_lines_can_be_saved_in_a_session_left_open_for_weeks(demo, provider) -> None:
+    await demo.client.consent(live_processing=True, transcript_persistence=True)
+    demo.live.started_at -= timedelta(days=40)
+    await demo.client.post(f"/sessions/{demo.session_id}/recognition/start")
+    await provider.say("client", "I felt relieved today.")
+    line = demo.live.ordered_transcripts()[-1].model_dump()
+    response = await demo.client.act(line, "confirm")
+    assert response.status_code == 200 and response.json()["persisted"]
