@@ -6,6 +6,7 @@ import { formatDate } from "@/components/evidence/format";
 import { buttonClass } from "@/components/ui/button";
 import type { ClientRef, SessionSummary, User } from "@/lib/types";
 import { MemorySearch } from "./memory-search";
+import { NewSession, SessionsToJoin, setupPath } from "./open-sessions";
 import { OwnLines } from "./own-lines";
 import { LoadError, PageShell, Skeleton, inputClass } from "./page-shell";
 import { useApi } from "./use-api";
@@ -53,6 +54,7 @@ function HistoryBody() {
             search. Correct or delete any of them at any time.
           </p>
         </div>
+        <SessionsToJoin clientId={client.id} />
         <MemorySearch clientId={client.id} own />
         <section aria-label="Saved lines by session">
           <OwnLines clientId={client.id} />
@@ -84,9 +86,10 @@ function HistoryBody() {
               </select>
             </label>
           ) : null}
-          <Link href={`/graph/${client.id}`} className={buttonClass("solid")}>
+          <Link href={`/graph/${client.id}`} className={buttonClass("quiet")}>
             Open EvidenceChain
           </Link>
+          <NewSession key={client.id} clientId={client.id} />
         </div>
       </div>
       <MemorySearch key={client.id} clientId={client.id} own={false} />
@@ -139,6 +142,11 @@ function SessionList({ clientId }: { clientId: string }) {
                 </p>
               </div>
               <div className="-ml-4 flex flex-wrap md:ml-0">
+                {session.state === "open" ? (
+                  <Link href={setupPath(session.id)} className={buttonClass("ghost")}>
+                    Join<span className="sr-only"> {session.label}</span>
+                  </Link>
+                ) : null}
                 <Link href={`/review/${session.id}`} className={buttonClass("ghost")}>
                   Review<span className="sr-only"> {session.label}</span>
                 </Link>
