@@ -43,12 +43,12 @@ export function MeetingHeader({
   ];
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-1 border-b border-line px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 text-sm sm:px-5 short:flex-nowrap short:gap-x-4 short:py-1">
-      <h1 className="flex min-w-0 flex-1 basis-20 items-baseline sm:basis-40 short:basis-20 gap-3">
+      <h1 className="flex min-w-0 flex-1 basis-20 items-baseline sm:basis-40 short:basis-20 short:max-md:shrink-0 gap-3">
         <span className="text-base font-semibold">SignMind</span>
         <span className="truncate text-mist max-[22.5rem]:hidden short:max-md:hidden">{session.label}</span>
       </h1>
       {session.mode === "fixture" && (
-        <p className="flex items-center gap-1.5 rounded-control bg-amber px-2.5 py-1 font-semibold text-slate">
+        <p className="flex shrink-0 items-center gap-1.5 rounded-control bg-amber px-2.5 py-1 font-semibold whitespace-nowrap text-slate">
           <FlaskIcon aria-hidden size={16} />
           Simulated captions
         </p>

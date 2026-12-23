@@ -30,7 +30,7 @@
 }
 
 /* A phone on its side: video and captions sit next to each other instead of stacking. */
-@custom-variant short (@media (min-width: 34rem) and (max-height: 30rem) and (min-height: 16.01rem));
+@custom-variant short (@media (min-width: 34rem) and (max-height: 34rem) and (min-height: 16.01rem));
 /* Too little height for everything at once, usually strong zoom. The page scrolls instead. */
 @custom-variant tiny (@media (max-width: 33.99rem) and (max-height: 22rem), (max-height: 16rem));
 

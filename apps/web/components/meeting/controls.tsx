@@ -97,13 +97,13 @@ export function Controls({ mic, camera, captions, processing, quiet, onInsights,
           <p className="basis-full text-sm text-mist md:basis-auto">Only {processing.blockedBy} can start captions</p>
         )}
         {processing.canStart && (
-          <Button variant="primary" className="max-md:flex-1 max-md:px-3" onClick={processing.start}>
+          <Button variant="primary" className="max-md:flex-1 max-md:px-3 max-[22.5rem]:px-1 max-[22.5rem]:text-sm" onClick={processing.start}>
             <PlayIcon aria-hidden size={20} className="max-sm:hidden short:max-md:hidden" />
             Start captions
           </Button>
         )}
         {processing.canStop && (
-          <Button variant="stop" className="max-md:flex-1 max-md:px-3" onClick={processing.stop} disabled={processing.stopping}>
+          <Button variant="stop" className="max-md:flex-1 max-md:px-3 max-[22.5rem]:px-1 max-[22.5rem]:text-sm" onClick={processing.stop} disabled={processing.stopping}>
             <StopCircleIcon aria-hidden size={20} className="max-sm:hidden short:max-md:hidden" />
             {processing.stopping ? "Stopping" : "Stop processing"}
           </Button>

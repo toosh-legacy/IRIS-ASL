@@ -35,7 +35,7 @@ export function Sheet({ open, onOpenChange, title, description, place = "side", 
           {...(description ? {} : { "aria-describedby": undefined })}
           className={`dark-surface fixed z-50 flex flex-col bg-panel text-paper transition-[translate,scale,opacity] ${
             place === "side"
-              ? "inset-y-0 right-0 w-full max-w-[26rem] border-l border-line duration-[280ms] ease-drawer starting:translate-x-full"
+              ? "inset-y-0 right-0 w-full max-w-[26rem] pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] border-l border-line duration-[280ms] ease-drawer starting:translate-x-full"
               : "top-1/2 left-1/2 max-h-[85dvh] w-[min(26rem,calc(100vw-2rem))] -translate-1/2 rounded-panel border border-line duration-200 ease-out starting:scale-95 starting:opacity-0"
           }`}
         >
