@@ -19,8 +19,10 @@ def caller_ip(request: Request) -> str:
 @router.post("/auth/login")
 async def login(body: LoginBody, request: Request) -> AuthResult:
     email = body.email.strip().lower()
-    limiter.check("login-ip", caller_ip(request), 20)
-    limiter.check("login-email", email, 10)
+    address = caller_ip(request)
+    limiter.check("login-ip", address, 20)
+    # Per address, so a stranger's wrong guesses cannot lock the owner out of their own account.
+    limiter.check("login-email", f"{address} {email}", 10)
     row = await pool().fetchrow(
         "SELECT id, org_id, display_name, role, password_hash FROM users WHERE email = $1", email
     )

@@ -3,7 +3,16 @@
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, PlainSerializer, StringConstraints
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    PlainSerializer,
+    StrictBool,
+    StringConstraints,
+    field_validator,
+)
 
 Role = Literal["therapist", "client"]
 Mode = Literal["fixture", "live"]
@@ -590,7 +599,8 @@ class JoinResult(Wire):
 
 
 class ConsentBody(Body):
-    scopes: dict[Scope, bool] = Field(min_length=1)
+    # Strict: consent is a real true, never something that merely reads like one.
+    scopes: dict[Scope, StrictBool] = Field(min_length=1)
 
 
 class CallBody(Body):
@@ -630,7 +640,7 @@ class Compare(Wire):
 class MemorySearchBody(Body):
     query: Annotated[str, StringConstraints(min_length=1, max_length=500)]
     source: Literal["typed", "asl"]
-    confirmed: bool
+    confirmed: StrictBool
 
 
 class QueryCaptureBody(Body):
@@ -665,5 +675,14 @@ class AnnotationList(Wire):
 
 class SummaryPatch(Body):
     items: list[SummaryItem] = Field(max_length=100)
+
+    @field_validator("items")
+    @classmethod
+    def room_for_prefix(cls, items: list[SummaryItem]) -> list[SummaryItem]:
+        """Saving puts "item_" in front of an id. Past the limit it could not be read back."""
+        if any(len(i.id) > 190 for i in items):
+            raise ValueError("id too long")
+        return items
+
     status: Literal["draft", "approved"]
     expected_revision: Annotated[int, Field(ge=1)]

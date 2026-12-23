@@ -1,6 +1,6 @@
 import base64
 import binascii
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
@@ -75,13 +75,15 @@ async def end_session(session_id: str, user: CurrentUser) -> SessionState:
     live = await registry.open(session_id)
     if live.state == "open":
         await live.end()
-        async with pool().acquire() as conn, conn.transaction():
-            await conn.execute(
-                "UPDATE sessions SET state = 'ended', ended_at = now()"
-                " WHERE id = $1 AND org_id = $2 AND state = 'open'",
-                session_id,
-                user.org_id,
-            )
+    # Not only when it was open in memory: an earlier attempt may have failed to record it.
+    async with pool().acquire() as conn, conn.transaction():
+        ended = await conn.fetchval(
+            "UPDATE sessions SET state = 'ended', ended_at = now()"
+            " WHERE id = $1 AND org_id = $2 AND state = 'open' RETURNING id",
+            session_id,
+            user.org_id,
+        )
+        if ended:
             await audit(conn, user.org_id, user.id, "session.ended", session_id)
     return live.view()
 
@@ -102,8 +104,9 @@ def _decode_cursor(cursor: str) -> tuple[datetime, str]:
         parsed = datetime.fromisoformat(moment)
         if parsed.tzinfo is None or "\0" in session_id:
             raise ValueError
-        return parsed, session_id
-    except (ValueError, binascii.Error):
+        # The database needs UTC, and the first and last days may not exist there.
+        return parsed.astimezone(UTC), session_id
+    except (ValueError, OverflowError, binascii.Error):
         raise ApiException(422, "invalid_cursor", "That page is not available.") from None
 
 

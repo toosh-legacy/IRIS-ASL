@@ -54,15 +54,19 @@ async def _authenticate(ws: WebSocket, session_id: str) -> tuple[AuthUser, int]:
     try:
         async with asyncio.timeout(AUTH_TIMEOUT_S):
             frame = AuthFrame.model_validate_json(await _receive(ws))
-            found = await user_from_token(frame.token)
     except (TimeoutError, ValidationError):
         raise CloseSocket(4401) from None
-    if found is None:
-        raise CloseSocket(4401)
-    try:
-        await session_for(found[0], session_id)
-    except ApiException:
-        raise CloseSocket(4404) from None
+    if "\0" in session_id:
+        raise CloseSocket(4404)
+    # A slow database is our fault: it ends in 1011, which browsers retry, not in a sign-out.
+    async with asyncio.timeout(AUTH_TIMEOUT_S):
+        found = await user_from_token(frame.token)
+        if found is None:
+            raise CloseSocket(4401)
+        try:
+            await session_for(found[0], session_id)
+        except ApiException:
+            raise CloseSocket(4404) from None
     return found
 
 
