@@ -22,6 +22,7 @@ const MESSAGES: Record<string, string> = {
   no_camera: "Turn on your camera first. Captions are made from your signing.",
   no_microphone: "Turn on your microphone first. Captions are made from your speech.",
   connection_lost: "The connection to the caption service dropped.",
+  no_answer: "The caption service didn't answer. Try again, or type your search.",
 };
 /** Trying again soon will not change these. */
 const PERMANENT = new Set([
@@ -42,6 +43,8 @@ const PERMANENT = new Set([
   "no_microphone",
 ]);
 const MAX_RETRIES = 2;
+/** A signed search gives up if the provider has not let it in by then. */
+const ADMIT_LIMIT_MS = 30_000;
 const retryDelay = (attempt: number) => 1_000 * 3 ** attempt;
 
 export class RecognitionError extends Error {
@@ -391,6 +394,8 @@ export async function startQueryCapture(
     onError: (message: string) => void;
     /** The provider's address for this call, so the server can hang up if this page can't. */
     onCall?: (callUrl: string) => void;
+    /** Cancel: camera off and call closed at once, however far setup had got. */
+    signal?: AbortSignal;
   },
 ): Promise<{ stop: () => Promise<void>; stream: MediaStream | null }> {
   const inert = { stop: async () => {}, stream: null };
@@ -408,27 +413,42 @@ export async function startQueryCapture(
     );
     return inert;
   }
+  if (handlers.signal?.aborted) {
+    stream.getTracks().forEach((track) => track.stop());
+    return inert;
+  }
 
   const query = new QueryText();
   let settled: (() => void) | null = null;
   let over = false;
   const closing = () => call.close();
   const release = () => {
+    clearTimeout(limit);
+    handlers.signal?.removeEventListener("abort", abandon);
     window.removeEventListener("pagehide", closing);
     stream.getTracks().forEach((track) => track.stop());
   };
-  const failed = (error: unknown) => {
-    if (over) return;
+  const abandon = () => {
     over = true;
     call.close();
     release();
     settled?.();
+  };
+  const failed = (error: unknown) => {
+    if (over) return;
+    abandon();
     handlers.onState?.("error");
     handlers.onError(isKnown(error) ? error.message : "The signed search couldn't start. Type your search instead.");
   };
+  let refusal = "no_answer";
+  const limit = setTimeout(() => failed(new RecognitionError(refusal)), ADMIT_LIMIT_MS);
   const call = new ProviderCall(credentials, stream.getTracks()[0], {
     event: (event) => {
-      if (event.type === "session.admitted") handlers.onState?.("active");
+      if (event.type === "session.waiting") refusal = "waiting_timeout";
+      if (event.type === "session.admitted") {
+        clearTimeout(limit);
+        handlers.onState?.("active");
+      }
       const update = query.apply(event);
       if (!update) return;
       handlers.onText(update.text, update.settled);
@@ -437,8 +457,11 @@ export async function startQueryCapture(
     failed,
   });
   window.addEventListener("pagehide", closing);
+  handlers.signal?.addEventListener("abort", abandon);
   try {
-    handlers.onCall?.(await call.open());
+    // On its own line: `onCall?.(await ...)` skips the call itself when nobody passed onCall.
+    const callUrl = await call.open();
+    handlers.onCall?.(callUrl);
   } catch (error) {
     failed(error);
     return inert;

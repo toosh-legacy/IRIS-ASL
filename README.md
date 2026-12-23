@@ -49,12 +49,13 @@ SIGN_SPEAK_API_KEY=<secret key>
 STT_PROVIDER=sign-speak        # optional spoken English captions
 ```
 
-Create accounts with `python -m app.cli create-user --help` from `services/api`, then run
-`python scripts/sm.py demo --live`. If live recognition fails, the app says so. It never switches to
+Check the key with `python scripts/live_check.py` (it sends no video), create accounts with
+`python scripts/sm.py create-user --help`, then run `python scripts/sm.py demo --live`. For the first run
+with a signer, follow [docs/LIVE_RUN.md](docs/LIVE_RUN.md). If live recognition fails, the app says so. It never switches to
 simulated captions.
 
 > The live path is written against Sign-Speak's published `/v1` documentation and tested against a
-> fake transport. **It has not been run against the real service**: that needs a key and a consenting
+> local stand-in. **It has not been run against the real service**: that needs a key and a consenting
 > signer. See [docs/PROVIDER_CONTRACT.md](docs/PROVIDER_CONTRACT.md).
 
 Optional: `LLM_PROVIDER=anthropic` extracts context with Claude instead of the built-in rules, and an
