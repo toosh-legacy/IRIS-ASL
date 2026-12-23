@@ -11,8 +11,8 @@ export default function NotFound() {
           <Link href="/" className={buttonClass("solid")}>
             Go to the start page
           </Link>
-          <Link href="/history" className={buttonClass("quiet")}>
-            See sessions
+          <Link href="/portal" className={buttonClass("quiet")}>
+            Go to your home page
           </Link>
         </>
       }

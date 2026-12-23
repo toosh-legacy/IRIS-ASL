@@ -52,8 +52,8 @@ export function MeetingPage({ sessionId }: { sessionId: string }) {
             <Button variant="primary" onClick={() => setLeft(false)}>
               Join again
             </Button>
-            <Link href="/history" className={buttonClass()}>
-              Open session history
+            <Link href="/portal" className={buttonClass()}>
+              Back to your home page
             </Link>
           </>
         }
