@@ -65,7 +65,7 @@ interface Props {
 /** Two groups that never mix: your call on the left, caption processing on the right. */
 export function Controls({ mic, camera, captions, processing, quiet, onInsights, onLeave }: Props) {
   return (
-    <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-line px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:px-4 md:flex-row md:items-center md:justify-between">
+    <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-line px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:px-4 md:flex-row md:items-center md:justify-between short:flex-row short:items-center short:justify-between short:px-2 short:pt-1.5 short:pb-[max(0.375rem,env(safe-area-inset-bottom))]">
       <div role="group" aria-label="Your call" className="flex items-center gap-2">
         <MediaButton
           icon={mic.on ? MicrophoneIcon : MicrophoneSlashIcon}
@@ -87,24 +87,24 @@ export function Controls({ mic, camera, captions, processing, quiet, onInsights,
           off={!captions.shown}
           onClick={captions.toggle}
         />
-        <Button onClick={onLeave} className="max-md:ml-auto">
-          <SignOutIcon aria-hidden size={20} />
+        <Button onClick={onLeave} className="max-md:ml-auto short:ml-0 short:px-3">
+          <SignOutIcon aria-hidden size={20} className="short:max-md:hidden" />
           Leave
         </Button>
       </div>
-      <div role="group" aria-label="Caption processing" className="flex flex-wrap items-center gap-2 md:justify-end">
+      <div role="group" aria-label="Caption processing" className="flex flex-wrap items-center gap-2 md:justify-end short:justify-end">
         {processing.blockedBy && (
           <p className="basis-full text-sm text-mist md:basis-auto">Only {processing.blockedBy} can start captions</p>
         )}
         {processing.canStart && (
-          <Button variant="primary" className="max-md:flex-1" onClick={processing.start}>
-            <PlayIcon aria-hidden size={20} />
+          <Button variant="primary" className="max-md:flex-1 max-md:px-3" onClick={processing.start}>
+            <PlayIcon aria-hidden size={20} className="max-sm:hidden short:max-md:hidden" />
             Start captions
           </Button>
         )}
         {processing.canStop && (
-          <Button variant="stop" className="max-md:flex-1" onClick={processing.stop} disabled={processing.stopping}>
-            <StopCircleIcon aria-hidden size={20} />
+          <Button variant="stop" className="max-md:flex-1 max-md:px-3" onClick={processing.stop} disabled={processing.stopping}>
+            <StopCircleIcon aria-hidden size={20} className="max-sm:hidden short:max-md:hidden" />
             {processing.stopping ? "Stopping" : "Stop processing"}
           </Button>
         )}
@@ -119,9 +119,9 @@ export function Controls({ mic, camera, captions, processing, quiet, onInsights,
           </Button>
         )}
         {onInsights && (
-          <Button onClick={onInsights}>
+          <Button onClick={onInsights} className="max-md:w-11 max-md:px-0!">
             <SidebarSimpleIcon aria-hidden size={20} className="-scale-x-100" />
-            Insights
+            <span className="max-md:sr-only">Insights</span>
           </Button>
         )}
       </div>

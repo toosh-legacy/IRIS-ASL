@@ -53,13 +53,18 @@ export function TranscriptPanel({
   return (
     <section
       aria-label="Transcript"
-      className="relative flex min-h-0 flex-col border-t border-line bg-panel-2"
+      className="relative flex min-h-0 flex-col border-t border-line bg-panel-2 short:border-t-0 short:border-l"
     >
       <div className="flex shrink-0 items-center gap-3 border-b border-line py-1 pr-2 pl-4 sm:pl-5">
         <p className="min-w-0 flex-1 text-sm text-mist">
-          {saves
-            ? "Confirming one of your lines saves it to approved history."
-            : "Confirming marks your line as right. It isn't saved, because you haven't allowed saving."}
+          <span className="max-sm:hidden short:hidden">
+            {saves
+              ? "Confirming one of your lines saves it to approved history."
+              : "Confirming marks your line as right. It isn't saved, because you haven't allowed saving."}
+          </span>
+          <span className="hidden max-sm:inline short:inline">
+            {saves ? "Confirming your line saves it." : "Confirming your line doesn't save it."}
+          </span>
         </p>
         <div className="flex shrink-0 items-center" role="group" aria-label="Caption size">
           <Button variant="ghost" size="icon" aria-label="Smaller captions" disabled={at <= 0} onClick={() => step(-1)}>

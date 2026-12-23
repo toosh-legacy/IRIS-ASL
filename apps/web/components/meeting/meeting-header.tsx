@@ -42,10 +42,10 @@ export function MeetingHeader({
     status.tone
   ];
   return (
-    <header className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-1 border-b border-line px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 text-sm sm:px-5">
-      <h1 className="flex min-w-0 flex-1 basis-40 items-baseline gap-3">
+    <header className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-1 border-b border-line px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 text-sm sm:px-5 short:flex-nowrap short:gap-x-4 short:py-1">
+      <h1 className="flex min-w-0 flex-1 basis-20 items-baseline sm:basis-40 short:basis-20 gap-3">
         <span className="text-base font-semibold">SignMind</span>
-        <span className="truncate text-mist">{session.label}</span>
+        <span className="truncate text-mist max-[22.5rem]:hidden short:max-md:hidden">{session.label}</span>
       </h1>
       {session.mode === "fixture" && (
         <p className="flex items-center gap-1.5 rounded-control bg-amber px-2.5 py-1 font-semibold text-slate">
@@ -53,11 +53,11 @@ export function MeetingHeader({
           Simulated captions
         </p>
       )}
-      <div className="flex w-full items-center gap-x-4 sm:w-auto sm:gap-x-5">
+      <div className="flex w-full min-w-0 items-center gap-x-4 max-[22.5rem]:gap-x-3 sm:w-auto sm:gap-x-5 short:gap-x-3">
         <Elapsed since={session.started_at} />
         <p className={`flex items-center gap-1.5 ${online ? "text-mist" : "text-amber"}`} role="status">
           <Wifi aria-hidden size={18} />
-          <span className="max-sm:sr-only">{CONNECTION[connection]}</span>
+          <span className="max-sm:sr-only short:sr-only">{CONNECTION[connection]}</span>
         </p>
         <p className={`flex min-w-0 items-center gap-1.5 ${TONE[status.tone]}`} role="status">
           <Captions aria-hidden size={18} className="shrink-0" />
@@ -69,8 +69,8 @@ export function MeetingHeader({
           className="-mr-2 ml-auto flex min-h-11 items-center gap-1.5 rounded-control px-2 text-mist hover:bg-current/8 sm:ml-0"
         >
           <ShieldCheckIcon aria-hidden size={18} />
-          <span className="max-sm:hidden">{consentLabel(session, role)}</span>
-          <span className="sm:hidden">Consent</span>
+          <span className="max-sm:hidden short:hidden">{consentLabel(session, role)}</span>
+          <span className="hidden max-sm:inline short:inline">Consent</span>
         </button>
       </div>
     </header>
@@ -93,7 +93,7 @@ function Elapsed({ since }: { since: string }) {
     return () => clearInterval(timer);
   }, []);
   return (
-    <p className="text-mist tabular-nums">
+    <p className="text-mist tabular-nums max-[22.5rem]:sr-only">
       <span className="sr-only">Elapsed time </span>
       {clock(now - Date.parse(since))}
     </p>
