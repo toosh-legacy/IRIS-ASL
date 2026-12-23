@@ -140,7 +140,8 @@ class LiveSession:
     # Lines a person confirmed, corrected, retracted or deleted. Provider updates never touch them.
     sealed: set[str] = field(default_factory=set)
     jobs: dict[str, Job] = field(default_factory=dict)
-    sequence: int = 0
+    # One count per role: a shared one would let the patient count the therapist's private work.
+    sequences: dict[Role, int] = field(default_factory=lambda: {"client": 0, "therapist": 0})
     job_order: int = 0
     shown_order: int = 0
     expires_at: float | None = None
@@ -196,7 +197,6 @@ class LiveSession:
         roles: Iterable[Role] | None = None,
         only: Connection | None = None,
     ) -> None:
-        self.sequence += 1
         if event.type in THERAPIST_ONLY:
             roles = ("therapist",)
         targets = [
@@ -204,17 +204,20 @@ class LiveSession:
             for c in ([only] if only else self.connections)
             if roles is None or c.user.role in roles
         ]
-        if targets:
-            text = json.dumps(
-                {
-                    "schema_version": 1,
-                    "session_id": self.id,
-                    "sequence": self.sequence,
-                    **event.model_dump(mode="json", by_alias=True),
-                }
-            )
+        if not targets:
+            return
+        content = event.model_dump(mode="json", by_alias=True)
+        for role in {c.user.role for c in targets}:
+            self.sequences[role] += 1
+            envelope = {
+                "schema_version": 1,
+                "session_id": self.id,
+                "sequence": self.sequences[role],
+            }
+            text = json.dumps(envelope | content)
             for connection in targets:
-                connection.send(text)
+                if connection.user.role == role:
+                    connection.send(text)
 
     def broadcast_state(self) -> None:
         self.broadcast(SessionStateEvent(session=self.view()))

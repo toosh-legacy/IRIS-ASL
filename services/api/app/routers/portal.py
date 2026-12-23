@@ -314,15 +314,18 @@ async def add_record(client_id: str, body: RecordBody, user: CurrentUser) -> Pat
 async def edit_record(record_id: str, body: RecordPatch, user: CurrentUser) -> PatientRecord:
     await _own_record(user, record_id)
     async with pool().acquire() as conn, conn.transaction():
-        await conn.execute(
+        changed = await conn.fetchval(
             "UPDATE records SET title = coalesce($2, title), body = coalesce($3, body),"
             " published_at = CASE WHEN $4::boolean IS NULL THEN published_at"
-            "   WHEN $4 THEN coalesce(published_at, now()) END, updated_at = now() WHERE id = $1",
+            "   WHEN $4 THEN coalesce(published_at, now()) END, updated_at = now() WHERE id = $1"
+            " RETURNING id",
             record_id,
             body.title,
             body.body,
             body.publish,
         )
+        if changed is None:  # deleted since it was looked up
+            raise not_found()
         action = {None: "edited", True: "published", False: "unpublished"}[body.publish]
         await audit(conn, user.org_id, user.id, f"record.{action}", record_id)
     return await _one_record(user, record_id)

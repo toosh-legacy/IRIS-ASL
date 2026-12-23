@@ -5,6 +5,7 @@ or meetings it rests on, and it never explains, assesses or advises.
 """
 
 import re
+import unicodedata
 from collections import Counter
 from collections.abc import Sequence
 from typing import Any
@@ -18,6 +19,7 @@ from app.models.contracts import (
     RelatedRecord,
 )
 from app.pipeline.extract import client_feelings
+from app.pipeline.feelings import Feeling, find_feelings
 from app.pipeline.lexicon import topic_of, words
 from app.pipeline.retrieve import Record, load_evidence, rank, retrieve
 from app.security import AuthUser
@@ -31,10 +33,62 @@ RECORD = {
     "meeting_note": ("note", "notes"),
 }
 ANY_RECORD = {"record", "records", "published", "personal", "document", "documents"}
-JUDGEMENT = set(
-    "diagnose diagnosis diagnosed disorder depressed depression anxiety suicidal risk danger "
-    "dangerous should why recommend treat treatment improving worse better severe".split()
+# Only questions with one of these shapes are answered without a refusal in front. A word list of
+# judgements alone misses most phrasings; here an unknown one errs towards "I can't assess".
+_WHO = r"(NAME|he|she|they|we|i|you|the patient|the client|my patient|my client)"
+_MOD = (
+    r"((me|us|my|our|the|a|any|all|every|his|her|their|NAME's|published|personal|shared|private"
+    r"|newest|latest|last|next|previous|upcoming|first|team) )*"
 )
+_THING = (
+    r"(meeting|session|appointment|call|record|document|note|plan|exercise|prescription|line)s?"
+)
+# A subject to search for, never a second clause.
+_TAIL = (
+    r"(?!.*\b(is|are|was|were|am|be|do|does|did|has|have|had|what|who|why|how|if|whether|that"
+    r"|which|when)\b)\S+( \S+){0,6}"
+)
+_ABOUT = rf"( (about|on|of|in|at|during|from|with|to|since|before|after) {_TAIL})?"
+_SAY = r"(say|said|sign|signed|mention|mentioned|talk|talked|report|reported|describe|described)"
+_TELL = r"(tell|told) (me|us)"
+_FEEL = r"(feel|felt)"
+_ASK = rf"(what|when|where|who|how often|how many times|(in )?which {_THING})( else)?"
+_HAS = r"(did|has|have|had)"
+LOOKUPS = (
+    rf"(show|find|list|search|look for|look up|open|give) {_MOD}{_THING}{_ABOUT}",
+    rf"{_ASK} {_HAS} {_WHO}( ever)? ({_SAY}|{_TELL}|{_FEEL}( FEELING)?){_ABOUT}",
+    rf"{_ASK} {_HAS} {_WHO}( ever)? {_FEEL} FEELING about",
+    rf"{_ASK} {_HAS} {_WHO}( ever)? (mention|mentioned) {_TAIL}",
+    rf"how (did|has) {_WHO} {_FEEL}{_ABOUT}",
+    rf"{_HAS} {_WHO}( ever)? ({_SAY}|{_TELL}|{_FEEL} FEELING)( (anything|something))?{_ABOUT}",
+    rf"{_HAS} {_WHO}( ever)? (mention|mentioned|describe|described) {_TAIL}",
+    rf"(when|where) (was|were) {_WHO} FEELING{_ABOUT}",
+    rf"(when|where|what) (is|was|are|were) {_MOD}{_THING}",
+    rf"(which|what|how many|are there|is there) {_MOD}{_THING}"
+    rf"( (are|is) there| (do|did) (i|we) (have|write|publish|share))?{_ABOUT}",
+)
+BARE = re.compile(  # search words on their own
+    r"(?!(is|are|was|were|am|do|does|has|have|why|how|what|who|when|where|which|show|find|list"
+    r"|search|look|open|give)\b)([^\W\d_]|['-])+( (([^\W\d_]|['-])+|\d+)){0,2}"
+)
+JUDGEMENT = re.compile(
+    r"\b((diagnos|depress|disorder|bipolar|trauma|autis|schizo|psych|suicid|symptom|addict|abus"
+    r"|danger|risk|harm|hurt|assess|evaluat|interpret|analy[sz]|summar|explain|recommend|suggest"
+    r"|advi[cs]|improv|recover|relaps|worse|progress|sever|serious|treat|therap|medic|dos(e|age)"
+    r"|caus|predict|prov(e|ing)|pattern|trend|blam"
+    r"|alarm|concern|urgen|critical|crisis|emergenc|lying|honest|compar|mental|burn ?out)\w*"
+    r"|ptsd|adhd|ocd|anxiety|ill|sick|insane|crazy|safe|unsafe|stable|unstable|scale|normal|healthy|okay|ok|fine"
+    r"|wrong|better|best|fit|ready|why|because|reasons?|means?|meant|makes?|made|signs? (of|that)"
+    r"|evidence (of|that)|think|thinks|thoughts?|opinion|view|take|rate|score|odds|likely|probably"
+    r"|should|would|could|can|will|might|may|must|ought|needs?|help|helps|increase|reduce|stop"
+    r"|(and|or|but) (is|was|are|do|does|has|how))\b"
+)
+POLITE = re.compile(
+    r"^((please|hi|hello|hey|ok|and|so)\b[ ,]*|(can|could|would|will) you (please )?)+"
+)
+REFUSAL = "I can't assess, explain or advise."
+# Finding nothing must not read as "no, they are not".
+NOTHING = "Finding nothing does not mean there is nothing."
 # Words of the question itself, which nobody would have signed about.
 FILLER = set(
     "say says said tell told mention mentions mentioned talk talks talked discuss discussed show "
@@ -61,6 +115,35 @@ def _line(e: Evidence, reason: str) -> RelatedRecord:
     )
 
 
+def _feeling(word: str) -> list[Feeling]:
+    return [f for f in find_feelings(f"I felt {word}.") if f.verdict == "client"]
+
+
+def is_lookup(question: str, name: str) -> bool:
+    """Whether every sentence only asks what is on record. `name` is the patient's: bare words
+    that include it read as a statement about them."""
+    asked = unicodedata.normalize("NFKC", question).replace("’", "'").lower()
+    asked = re.sub(r"[ \t\"“”]+", " ", asked)
+    names = {name.lower(), *name.lower().split()}
+    any_name = "|".join(map(re.escape, sorted(names, key=len, reverse=True)))
+
+    def lookup(sentence: str) -> bool:
+        if JUDGEMENT.search(sentence) or len(sentence.split()) > 20:
+            return False
+        if "?" not in asked and not names & set(sentence.split()) and BARE.fullmatch(sentence):
+            return True
+        # One stated feeling, such as "worried", stands in the pattern as FEELING.
+        shapes = [sentence]
+        for word in set(sentence.split()):
+            if _feeling(word):
+                shapes.append(re.sub(rf"(?<!\S){re.escape(word)}(?!\S)", "FEELING", sentence))
+        patterns = [p.replace("NAME", f"(?:{any_name})") for p in LOOKUPS]
+        return any(re.fullmatch(p, shape) for p in patterns for shape in shapes)
+
+    sentences = [POLITE.sub("", s.strip()) for s in re.split(r"[.?!;:,\n]+", asked) if s.strip()]
+    return bool(sentences) and all(map(lookup, sentences))
+
+
 def _count(n: int, one: str) -> str:
     return f"{n} {one}{'' if n == 1 else 's'}"
 
@@ -77,8 +160,8 @@ async def answer(
     asked = set(words(question))
     name = client["display_name"].split()[0]
     found = await _find(conn, client, name, question, asked, user, records, meetings)
-    if asked & JUDGEMENT:
-        found.text = f"I can't assess, explain or advise. {found.text}"
+    if not is_lookup(question, client["display_name"]):
+        found.text = f"{REFUSAL} {found.text}"
     return found
 
 
@@ -108,6 +191,8 @@ async def _find(
     felt = [(e, {i.value.lower() for i in client_feelings(e.items)}) for e in own]
     named = {value for _, values in felt for value in values if value in asked}
     if named or asked & FEELING:
+        # A feeling nobody stated must not be answered with the ones they did.
+        named |= {f.label.lower() for word in asked - FEELING for f in _feeling(word)}
         hits = [
             e
             for e, values in felt
@@ -115,7 +200,7 @@ async def _find(
         ]
         about = f" about {topic.lower()}" if topic else ""
         if not hits:
-            return AskAnswer(text=f"No approved line states that feeling{about}.")
+            return AskAnswer(text=f"No approved line states that feeling{about}. {NOTHING}")
         counts = Counter(i.value for e in hits for i in client_feelings(e.items))
         told = ", ".join(f"{value} ({n})" for value, n in counts.most_common())
         return AskAnswer(
@@ -152,7 +237,7 @@ async def _find(
     ]
     if not lines and not notes:
         return AskAnswer(
-            text=f"I found nothing on that in {name}'s approved lines or your records."
+            text=f"I found nothing on that in {name}'s approved lines or your records. {NOTHING}"
             f" Try a word {name} used, such as a place or an event."
         )
     parts = [_count(len(lines), "approved line")] if lines else []

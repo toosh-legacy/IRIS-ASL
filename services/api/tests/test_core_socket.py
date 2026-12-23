@@ -114,3 +114,13 @@ async def test_lost_owner_stops_their_stream(demo, provider, monkeypatch) -> Non
         pass
     assert status["code"] == "disconnected" and len(provider.stopped) == 1
     assert demo.live.view().processing_hold is None
+
+
+async def test_private_work_leaves_no_gap_in_what_the_client_sees(demo) -> None:
+    socket = await demo.client.connect()
+    for _ in range(3):
+        await demo.therapist.post(f"/sessions/{demo.session_id}/annotations", {"body": "private"})
+    await socket.send({"type": "ping"})
+    await socket.until("pong")
+    numbers = [e["sequence"] for e in socket.events]
+    assert numbers == list(range(numbers[0], numbers[0] + len(numbers)))

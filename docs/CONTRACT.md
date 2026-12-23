@@ -94,9 +94,9 @@ records with `published_at` set; everything else is absent from their responses,
 ## WebSocket
 
 First frame `{type:"auth",token}` within 5 s, else close 4401; non-member 4404; bad origin 4403.
-The server replies with `snapshot`, then `ServerEvent`s with a per-connection-visible, session-wide
-increasing `sequence`. Gaps are normal for clients (therapist-only events use numbers too), so
-the browser drops `sequence <= last` and never infers a loss; on reconnect it gets a new snapshot.
+The server replies with `snapshot`, then `ServerEvent`s with an increasing `sequence`, counted
+per role so that a patient cannot infer private therapist activity from it. Gaps are normal (replies
+to another tab of the same person use numbers too), so the browser drops `sequence <= last` and never infers a loss; on reconnect it gets a new snapshot.
 `context.updated`, `retrieval.updated`, `graph.updated` and `snapshot.therapist` go to the
 therapist only. Frames over 64 KB or 40/s close the socket. `signal` is relayed to the other role.
 The therapist is the *polite* WebRTC peer; the client makes the first offer after both send `ready`.
