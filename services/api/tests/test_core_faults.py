@@ -8,10 +8,10 @@ from datetime import timedelta
 
 import pytest
 
-from app import security
+from app import access, security
 from app.db import pool
 from app.models.contracts import SummaryItem
-from app.routers import events, recognition
+from app.routers import events
 from tests.conftest import Socket
 
 
@@ -103,7 +103,7 @@ async def test_wrong_guesses_elsewhere_do_not_lock_the_owner_out(http) -> None:
 async def test_stop_works_without_the_database(
     demo, provider, no_database, monkeypatch, hang
 ) -> None:
-    monkeypatch.setattr(recognition, "STOP_DATABASE_S", 0.1)
+    monkeypatch.setattr(access, "LOOKUP_S", 0.1)
     await demo.client.consent(live_processing=True)
     await demo.client.post(f"/sessions/{demo.session_id}/recognition/start")
     no_database(hang)
@@ -184,3 +184,36 @@ async def test_lines_can_be_saved_in_a_session_left_open_for_weeks(demo, provide
     line = demo.live.ordered_transcripts()[-1].model_dump()
     response = await demo.client.act(line, "confirm")
     assert response.status_code == 200 and response.json()["persisted"]
+
+
+@pytest.mark.parametrize("hang", [False, True])
+async def test_withdrawing_without_the_database_stops_captions_and_is_saved_later(
+    demo, provider, no_database, monkeypatch, hang
+) -> None:
+    await demo.client.consent(live_processing=True, memory_retrieval=True)
+    path = f"/sessions/{demo.session_id}"
+    await demo.client.post(f"{path}/recognition/start")
+    with monkeypatch.context() as patch:
+        patch.setattr(access, "LOOKUP_S", 0.1)
+        users = [(m, m.user_from_token) for m in (security, events)]
+        no_database(hang)
+        body = {"scopes": {"live_processing": False}}
+        async with asyncio.timeout(1):
+            response = await demo.client.post(f"{path}/consent", body)
+        # The choice took effect, but the reply must not claim it was saved.
+        assert response.status_code == 503
+        assert response.json()["error"]["code"] == "not_saved"
+        assert demo.live.streams == {}
+        granting = await demo.client.post(f"{path}/consent", {"scopes": {"live_processing": True}})
+        assert granting.status_code == 503
+        for module, original in users:
+            monkeypatch.setattr(module, "user_from_token", original)
+    assert (await demo.client.post(f"{path}/recognition/start")).status_code == 403
+    # Any later change carries it along instead of bringing the old answer back.
+    state = await demo.client.consent(memory_retrieval=False)
+    assert state["scopes"]["live_processing"] is False
+    query = (
+        "SELECT granted FROM consents WHERE session_id = $1 AND participant_id = $2"
+        " AND scope = 'live_processing' ORDER BY version DESC LIMIT 1"
+    )
+    assert await pool().fetchval(query, demo.session_id, demo.client.user["id"]) is False
