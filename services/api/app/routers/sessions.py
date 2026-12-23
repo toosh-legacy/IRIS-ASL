@@ -20,7 +20,7 @@ from app.models.contracts import (
 )
 from app.security import CurrentUser, command_limit
 from app.services.retention import audit
-from app.services.seed import add_session
+from app.services.seed import add_meeting, add_session
 
 CAPABILITIES = {
     "therapist": ["speak", "clarify", "context", "graph", "annotate", "summarize", "end"],
@@ -51,6 +51,7 @@ async def create_session(body: SessionCreateBody, user: CurrentUser) -> SessionS
             body.label or f"Session {count + 1}",
             get_settings().app_mode,
         )
+        await add_meeting(conn, session_id=session_id, therapist_id=user.id)
         await audit(conn, user.org_id, user.id, "session.created", session_id)
     return (await registry.open(session_id)).view()
 

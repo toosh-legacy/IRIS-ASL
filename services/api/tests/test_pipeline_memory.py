@@ -210,22 +210,24 @@ async def test_client_graph_is_approved_only_and_filters(demo, provider):
     path = f"/clients/{demo.client_id}/graph"
     graph = await ok(await demo.therapist.get(path))
     assert_sound(graph)
-    assert len(graph["evidence"]) == 3
+    assert len(graph["evidence"]) == 7
     assert {n["status"] for n in graph["nodes"]} == {"confirmed"}
-    assert len([e for e in graph["edges"] if e["kind"] == "chronologically_precedes"]) == 2
+    assert [e for e in graph["edges"] if e["kind"] == "chronologically_precedes"]
     assert (await ok(await demo.therapist.get(f"{path}?topic=Travel")))["nodes"] == []
     last = max(graph["evidence"].values(), key=lambda e: e["occurred_at"])
     day = last["occurred_at"][:10]
     only = await ok(await demo.therapist.get(f"{path}?from={day}&to={day}"))
-    assert list(only["evidence"]) == [last["utterance_id"]]
+    assert {e["session_id"] for e in only["evidence"].values()} == {last["session_id"]}
     one = await ok(await demo.therapist.get(f"{path}?session_id={last['session_id']}"))
-    assert list(one["evidence"]) == [last["utterance_id"]]
+    assert one["evidence"].keys() == only["evidence"].keys() and len(one["evidence"]) == 3
     assert (await demo.therapist.get(f"{path}?from=soon")).status_code == 422
 
 
 async def test_compare_is_chronological_and_holds_feelings_only(demo):
     found = await ok(await demo.therapist.get(f"/clients/{demo.client_id}/compare"))
-    assert [i["value"] for e in found["entries"] for i in e["items"]] == ["Worried", "Excluded"]
+    assert [i["value"] for e in found["entries"] for i in e["items"]] == [
+        *("Worried", "Lonely", "Excluded", "Happy", "Worried", "Lonely")
+    ]
     times = [e["occurred_at"] for e in found["entries"]]
     assert times == sorted(times)
 

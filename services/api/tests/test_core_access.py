@@ -10,6 +10,8 @@ from app.security import issue_token
 
 UNSCOPED = {"/health", "/config", "/demo/launch", "/auth/login", "/me"}
 S, C, U, A = "/sessions/{session_id}", "/clients/{client_id}", "/utterances/{u}", "/annotations/{a}"
+MEETING, RECORD = "/meetings/{m}", "/records/{r}"
+WHEN = "2099-01-01T10:00:00Z"
 CAPTURE = f"{C}/memory/query-captures/{{q}}"
 DISMISS = {"from_utterance_id": "{u}", "to_utterance_id": "{u}"}
 SEARCH = {"query": "meeting", "source": "typed", "confirmed": True}
@@ -44,6 +46,16 @@ ROUTES = [
     ("DELETE", A, None, True),
     ("GET", f"{S}/summary", None, True),
     ("PATCH", f"{S}/summary", {"items": [], "status": "draft", "expected_revision": 1}, True),
+    ("GET", "/meetings?client_id={client_id}", None, False),
+    ("POST", "/meetings", {"client_id": "{client_id}", "title": "x", "starts_at": WHEN}, True),
+    ("POST", f"{MEETING}/join", {}, False),
+    ("POST", f"{MEETING}/cancel", {}, True),
+    ("POST", f"{MEETING}/checkin", {"rating": None}, False),
+    ("GET", f"{C}/records", None, False),
+    ("POST", f"{C}/records", {"kind": "plan", "title": "x", "body": "x"}, True),
+    ("PATCH", RECORD, {"title": "x"}, True),
+    ("DELETE", RECORD, None, True),
+    ("POST", f"{C}/ask", {"question": "meeting"}, True),
 ]
 
 
@@ -73,6 +85,13 @@ async def fill(demo):
         "client_id": demo.client_id,
         "a": note.json()["id"],
         "q": "unknown",
+        "m": await pool().fetchval(
+            "SELECT id FROM meetings WHERE session_id = $1", demo.session_id
+        ),
+        "r": await pool().fetchval(
+            "SELECT id FROM records WHERE client_id = $1 AND published_at IS NOT NULL LIMIT 1",
+            demo.client_id,
+        ),
         "u": await pool().fetchval(
             "SELECT id FROM utterances WHERE client_id = $1 LIMIT 1", demo.client_id
         ),
@@ -146,7 +165,7 @@ async def test_session_history_pages_and_hides_insights_from_client(demo) -> Non
         seen += page["sessions"]
         query = f"?limit=3&cursor={page['next_cursor']}" if page["next_cursor"] else ""
     assert [s["label"] for s in seen] == ["Session 4", "Session 3", "Session 2", "Session 1"]
-    assert seen[0]["note_count"] == 1 and seen[2]["feelings"] == ["Excluded"]
+    assert seen[0]["note_count"] == 1 and seen[2]["feelings"] == ["Excluded", "Happy"]
     own = (await demo.client.get(path)).json()["sessions"]
     assert all(s["feelings"] == [] and s["note_count"] == 0 for s in own)
     assert (await demo.therapist.get(f"{path}?cursor=junk")).status_code == 422
