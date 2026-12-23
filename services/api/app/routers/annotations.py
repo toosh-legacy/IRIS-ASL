@@ -22,9 +22,9 @@ COLUMNS = (
 )
 SELECT = f"SELECT {COLUMNS} FROM annotations a JOIN users u ON u.id = a.author_id"  # noqa: S608
 EDIT = (
-    "WITH a AS (UPDATE annotations SET body = $2, updated_at = now()"
+    "WITH a AS (UPDATE annotations SET body = $2, updated_at = now()"  # noqa: S608
     " WHERE id = $1 AND status = 'active' RETURNING *)"
-    f" SELECT {COLUMNS} FROM a JOIN users u ON u.id = a.author_id"  # noqa: S608
+    f" SELECT {COLUMNS} FROM a JOIN users u ON u.id = a.author_id"
 )
 
 router = APIRouter()
