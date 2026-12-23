@@ -102,11 +102,11 @@ async def test_wrong_guesses_elsewhere_do_not_lock_the_owner_out(http) -> None:
 async def test_stop_works_without_the_database(
     demo, provider, no_database, monkeypatch, hang
 ) -> None:
-    monkeypatch.setattr(recognition, "STOP_DATABASE_S", 0.1, raising=False)
+    monkeypatch.setattr(recognition, "STOP_DATABASE_S", 0.1)
     await demo.client.consent(live_processing=True)
     await demo.client.post(f"/sessions/{demo.session_id}/recognition/start")
     no_database(hang)
-    async with asyncio.timeout(3):
+    async with asyncio.timeout(1):
         response = await demo.therapist.post(f"/sessions/{demo.session_id}/recognition/stop")
     assert response.status_code == 200
     assert response.json()["processing_hold"]["role"] == "therapist"

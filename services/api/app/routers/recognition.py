@@ -13,7 +13,7 @@ from app.services.retention import audit
 
 router = APIRouter(prefix="/sessions/{session_id}/recognition", tags=["recognition"])
 command = Depends(command_limit)
-STOP_DATABASE_S = 3.0
+STOP_DATABASE_S = 1.0  # how long captions may run on while a stop waits for the database
 
 
 @router.post("/start", dependencies=[command])
@@ -50,6 +50,8 @@ async def stop(session_id: str, authorization: Annotated[str, Header()] = "") ->
             raise
         log_exception("stop lookup", exc)
         user, live = found
+        await live.stop(user)
+        return live.view()  # no audit row: the database just failed
     await live.stop(user)
     try:
         async with asyncio.timeout(STOP_DATABASE_S):
