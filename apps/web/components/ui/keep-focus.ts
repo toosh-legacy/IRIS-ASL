@@ -1,26 +1,34 @@
 const TARGETS = 'button:enabled, a[href], [tabindex="0"]';
 
-/** What the focused control was inside of, nearest first, noted while it is still on the page. */
+/** What the focused control was inside of, nearest first, and where, noted while it is still on the page. */
 interface Trail {
   element: HTMLElement | SVGElement;
-  parents: { element: Element; next: Element | null; previous: Element | null }[];
+  parents: { element: Element; index: number; next: Element | null; previous: Element | null }[];
 }
 function follow(element: HTMLElement | SVGElement): Trail {
   const parents: Trail["parents"] = [];
-  for (let at = element.parentElement; at && at !== document.body; at = at.parentElement)
-    parents.push({ element: at, next: at.nextElementSibling, previous: at.previousElementSibling });
+  let child: Element = element;
+  for (let at = element.parentElement; at && at !== document.body; at = at.parentElement) {
+    const index = Array.prototype.indexOf.call(at.children, child);
+    parents.push({ element: at, index, next: at.nextElementSibling, previous: at.previousElementSibling });
+    child = at;
+  }
   return { element, parents };
 }
 
 function nearest({ parents }: Trail): HTMLElement | null {
-  for (const { element, next, previous } of parents)
-    for (const place of [element, next, previous]) {
-      const found = place?.isConnected ? place.querySelector<HTMLElement>(TARGETS) : null;
+  for (const { element, index, next, previous } of parents) {
+    if (!element.isConnected) continue;
+    // First what took its place: the button that opened a form, or the next row of a list.
+    for (const place of [element.children[index], element.children[index - 1], element, next, previous]) {
+      if (!place?.isConnected) continue;
+      const found = place.matches(TARGETS) ? (place as HTMLElement) : place.querySelector<HTMLElement>(TARGETS);
       if (found?.checkVisibility()) return found;
       // Nothing left to press on this page or panel, so say where the person is.
-      const title = place?.isConnected ? place.querySelector<HTMLElement>("h1") : null;
+      const title = place.querySelector<HTMLElement>("h1");
       if (title) return title;
     }
+  }
   return document.querySelector<HTMLElement>("h1");
 }
 

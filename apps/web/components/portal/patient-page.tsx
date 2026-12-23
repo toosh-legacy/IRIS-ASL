@@ -118,7 +118,7 @@ function Body({ clientId }: { clientId: string }) {
               />
             </div>
           ) : null}
-          <Tabs.Content value="overview" className="space-y-12 pt-8 outline-none">
+          <Tabs.Content value="overview" className="space-y-12 pt-8">
             <section aria-labelledby="patterns-title">
               <h2 id="patterns-title" className="mb-4 text-xl font-semibold">
                 How it has been going
@@ -144,7 +144,7 @@ function Body({ clientId }: { clientId: string }) {
             </section>
           </Tabs.Content>
           {(["published", "personal"] as const).map((kind) => (
-            <Tabs.Content key={kind} value={kind} className="pt-8 outline-none">
+            <Tabs.Content key={kind} value={kind} className="pt-8">
               <Records
                 clientId={clientId}
                 name={name}
@@ -156,7 +156,7 @@ function Body({ clientId }: { clientId: string }) {
               />
             </Tabs.Content>
           ))}
-          <Tabs.Content value="transcripts" className="space-y-10 pt-8 outline-none">
+          <Tabs.Content value="transcripts" className="space-y-10 pt-8">
             <Assistant client={client} />
             <Transcripts clientId={clientId} />
           </Tabs.Content>
