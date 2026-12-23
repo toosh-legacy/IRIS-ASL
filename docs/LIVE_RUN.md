@@ -43,6 +43,9 @@ python scripts/sm.py create-user --role client --name "Alex" --email signer@exam
 python scripts/sm.py demo --live
 ```
 
+Instead of the second account, the therapist can sign in, press **Add a patient** and send the signer the
+link. The signer then chooses their own password.
+
 Close other apps that use the camera. Light the signer from the front, with hands and face in view.
 
 ## 3. Consent

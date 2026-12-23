@@ -36,14 +36,22 @@ async def login(body: LoginBody, request: Request) -> AuthResult:
 @router.get("/me")
 async def me(user: CurrentUser) -> Me:
     rows = await pool().fetch(
-        "SELECT c.id, c.display_name FROM clients c WHERE c.org_id = $1 AND CASE WHEN $3 = 'client'"
+        "SELECT c.id, c.display_name,"
+        " (i.client_id IS NOT NULL OR ($4 AND u.email IS NULL)) AS waiting"
+        " FROM clients c LEFT JOIN users u ON u.id = c.user_id"
+        " LEFT JOIN invites i ON i.client_id = c.id WHERE c.org_id = $1 AND CASE WHEN $3 = 'client'"
         " THEN c.user_id = $2 ELSE EXISTS (SELECT 1 FROM client_access a"
         " WHERE a.client_id = c.id AND a.user_id = $2) END ORDER BY c.display_name",
         user.org_id,
         user.id,
         user.role,
+        get_settings().auth_mode == "password",
     )
-    return Me(user=user.public(), clients=[ClientRef(**dict(r)) for r in rows])
+    return Me(
+        user=user.public(),
+        clients=[ClientRef(id=r["id"], display_name=r["display_name"]) for r in rows],
+        waiting=[r["id"] for r in rows if r["waiting"]] if user.role == "therapist" else [],
+    )
 
 
 @router.get("/health")

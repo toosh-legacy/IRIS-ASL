@@ -9,7 +9,7 @@ import { formatDate } from "@/components/evidence/format";
 import { LoadError, PageShell, Skeleton } from "@/components/insights/page-shell";
 import { useApi } from "@/components/insights/use-api";
 import { Button, buttonClass } from "@/components/ui/button";
-import type { ClientRef, Evidence, Meeting, PatientRecord, SessionSummary } from "@/lib/types";
+import type { ClientRef, Evidence, Me, Meeting, PatientRecord, SessionSummary } from "@/lib/types";
 import { Assistant } from "./assistant";
 import { Calendar } from "./calendar";
 import { Connections } from "./connections";
@@ -17,6 +17,7 @@ import { portalGrid } from "./home";
 import { Patterns } from "./patterns";
 import { RecordCard } from "./record-card";
 import { RecordForm } from "./record-form";
+import { InvitePatient } from "./invite";
 import { useMeetings } from "./use-meetings";
 
 const TABS = [
@@ -50,7 +51,7 @@ function Body({ clientId }: { clientId: string }) {
   const router = useRouter();
   const asked = useSearchParams().get("tab");
   const tab = TABS.find(([id]) => id === asked)?.[0] ?? "overview";
-  const me = useApi<{ clients: ClientRef[] }>("/me");
+  const me = useApi<Me>("/me");
   const client = me.data?.clients.find((item) => item.id === clientId);
   const calendar = useMeetings(clientId);
   const records = useApi<{ records: PatientRecord[] }>(`/clients/${clientId}/records`);
@@ -90,6 +91,7 @@ function Body({ clientId }: { clientId: string }) {
           All patients
         </Link>
         <h1 className="mt-1 text-3xl font-semibold [overflow-wrap:anywhere]">{client.display_name}</h1>
+        {me.data?.waiting.includes(client.id) ? <InvitePatient client={client} /> : null}
         <Tabs.Root
           value={tab}
           onValueChange={(value) => router.replace(`/portal/patients/${clientId}?tab=${value}`, { scroll: false })}

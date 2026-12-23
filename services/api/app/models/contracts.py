@@ -500,6 +500,40 @@ class DemoLaunch(Wire):
 class Me(Wire):
     user: User
     clients: list[ClientRef]
+    waiting: list[str]  # clients who have not set up their own sign-in; always empty for a client
+
+
+class ClientBody(Body):
+    display_name: Annotated[str, StringConstraints(min_length=1, max_length=80)]
+
+
+class ClientInvite(Wire):
+    client: ClientRef
+    code: str
+    expires_at: Timestamp
+
+
+InviteCode = Annotated[str, StringConstraints(min_length=16, max_length=100)]
+
+
+class InviteBody(Body):
+    code: InviteCode
+
+
+class InviteOffer(Wire):
+    display_name: str
+    therapist_name: str
+    needs_password: bool
+
+
+class InviteAcceptBody(BaseModel):
+    # Not Body: a password must arrive exactly as it was typed.
+    model_config = ConfigDict(extra="forbid")
+    code: InviteCode
+    email: (
+        Annotated[str, StringConstraints(max_length=254, pattern=r"^\s*[^@\s]+@[^@\s]+\s*$")] | None
+    ) = None
+    password: Annotated[str, StringConstraints(min_length=10, max_length=200)] | None = None
 
 
 class SessionCreateBody(Body):

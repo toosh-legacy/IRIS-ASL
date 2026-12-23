@@ -17,6 +17,7 @@ from app.routers import (
     consent,
     demo,
     events,
+    invites,
     memory,
     portal,
     recognition,
@@ -144,6 +145,7 @@ def create_app() -> FastAPI:
         memory,
         portal,
         events,
+        invites,
     ):
         app.include_router(module.router, prefix="/api")
     return app

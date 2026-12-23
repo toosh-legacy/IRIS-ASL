@@ -201,3 +201,19 @@ async def test_ended_session_leaves_memory(demo) -> None:
     await registry.sweep()
     assert registry.get(demo.session_id) is None
     assert (await demo.client.get(f"/sessions/{demo.session_id}")).json()["state"] == "ended"
+
+
+async def test_an_administrator_can_replace_a_forgotten_password(http, monkeypatch, capsys) -> None:
+    lost = argparse.Namespace(
+        org="org_lost", name="Lee", role="therapist", email="lee@example.test", therapist=[]
+    )
+    async with db.pool().acquire() as conn:
+        monkeypatch.setenv("SIGNMIND_PASSWORD", "the-old-password")
+        await cli.create_user(conn, lost)
+        monkeypatch.setenv("SIGNMIND_PASSWORD", "the-new-password")
+        await cli.set_password(conn, argparse.Namespace(email=" Lee@example.test"))
+        with pytest.raises(SystemExit, match="No account"):
+            await cli.set_password(conn, argparse.Namespace(email="nobody@example.test"))
+    assert "new-password" not in capsys.readouterr().out
+    assert (await login(http, "lee@example.test", "the-old-password")).status_code == 401
+    assert (await login(http, "lee@example.test", "the-new-password")).status_code == 200

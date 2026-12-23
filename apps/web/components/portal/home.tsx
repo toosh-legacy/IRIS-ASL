@@ -6,8 +6,9 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { LoadError, PageShell, Skeleton } from "@/components/insights/page-shell";
 import { useApi } from "@/components/insights/use-api";
-import type { ClientRef, Meeting, PatientRecord, User } from "@/lib/types";
+import type { ClientRef, Me, Meeting, PatientRecord, User } from "@/lib/types";
 import { Calendar } from "./calendar";
+import { AddPatient } from "./invite";
 import { CheckIn } from "./check-in";
 import { dayKey, isAhead, nextMeeting } from "./model";
 import { moodOf } from "./moods";
@@ -94,7 +95,7 @@ function PatientHome({ user }: { user: User }) {
 
 function TherapistHome({ user }: { user: User }) {
   const calendar = useMeetings();
-  const me = useApi<{ clients: ClientRef[] }>("/me");
+  const me = useApi<Me>("/me");
   const meetings = calendar.data?.meetings ?? [];
   const clients = me.data?.clients ?? [];
   return (
@@ -117,13 +118,17 @@ function TherapistHome({ user }: { user: User }) {
                 <PatientRow
                   key={client.id}
                   client={client}
+                  waiting={me.data?.waiting.includes(client.id) ?? false}
                   meetings={meetings.filter((meeting) => meeting.client.id === client.id)}
                 />
               ))}
             </ul>
           ) : (
-            <p className="mt-2 text-ink-2">No patient is linked to your account yet.</p>
+            <p className="mt-2 max-w-prose text-ink-2">
+              Nobody here yet. Add a patient to plan a meeting and send them a link to sign in with.
+            </p>
           )}
+          {me.data ? <AddPatient onAdded={me.reload} /> : null}
         </section>
       </div>
       <Calendar role="therapist" calendar={calendar} clients={clients} />
@@ -150,7 +155,7 @@ function CheckInTrail({ ratings }: { ratings: number[] }) {
   );
 }
 
-function PatientRow({ client, meetings }: { client: ClientRef; meetings: Meeting[] }) {
+function PatientRow({ client, waiting, meetings }: { client: ClientRef; waiting: boolean; meetings: Meeting[] }) {
   const last = meetings.findLast((meeting) => meeting.status === "ended");
   const next = meetings.find(isAhead);
   const latest = meetings.findLast((meeting) => meeting.checkin !== null);
@@ -168,6 +173,7 @@ function PatientRow({ client, meetings }: { client: ClientRef; meetings: Meeting
             {[last && `Last met ${dayName(last.starts_at)}`, next && `next ${dayName(next.starts_at)}`]
               .filter(Boolean)
               .join(", ") || "No meetings yet"}
+            {waiting ? ", not signed up yet" : ""}
           </span>
         </span>
         <CheckInTrail ratings={ratings} />

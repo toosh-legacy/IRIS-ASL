@@ -9,6 +9,7 @@ from app.main import app
 from app.security import issue_token
 
 UNSCOPED = {"/health", "/config", "/demo/launch", "/auth/login", "/me"}
+UNSCOPED |= {"/clients", "/invites/look", "/invites/accept"}  # see test_core_invites.py
 S, C, U, A = "/sessions/{session_id}", "/clients/{client_id}", "/utterances/{u}", "/annotations/{a}"
 MEETING, RECORD = "/meetings/{m}", "/records/{r}"
 WHEN = "2099-01-01T10:00:00Z"
@@ -33,6 +34,7 @@ ROUTES = [
     ("POST", f"{S}/related/dismiss", DISMISS, True),
     ("GET", f"{S}/graph", None, True),
     ("GET", f"{C}/graph", None, True),
+    ("POST", f"{C}/invite", {}, True),
     ("GET", f"{C}/sessions", None, False),
     ("GET", f"{C}/evidence", None, False),
     ("GET", f"{C}/compare?topic=x", None, True),

@@ -12,7 +12,7 @@ against a fake provider, never the real service.
 | 4 Context engine | Verified with built-in rules; Claude engine **stand-in only** | One validator for both |
 | 5 Memory, graph, search, summary | Verified; vector ranking with a fake embedder only | |
 | 6 Accessibility, resilience, security | Verified in Chromium; journey also in Firefox and WebKit | axe on every page; see gaps |
-| 7 Delivery | Docs, scripts, deploy files ready | Not hosted. CI and deploy files have never been run |
+| 7 Delivery | Docs, scripts, deploy files ready | Not hosted. The deploy files have never been run. CI runs on GitHub for every push |
 
 ## Required features
 
@@ -28,6 +28,7 @@ against a fake provider, never the real service.
 | Notes and source-linked summary | Verified |
 | Signed memory search | Fixture verified; live stand-in only |
 | Patient and therapist portals, calendar, published records, check-ins, patterns, search assistant | Verified. Added at the user's request; not in the handoff |
+| Adding a patient and a one-time invitation link | Verified, with and without passwords. No email is sent: the therapist passes the link on |
 | Signed interface prompts (stretch) | Excluded: needs qualified, consenting signers |
 
 ## External blockers
@@ -44,6 +45,8 @@ against a fake provider, never the real service.
 - The rules engine misses some stated feelings (5 of 49 on locked fictional lines) and leaves
   them blank. It is an English rules engine over translated text.
 - One API process only. A restart loses unconfirmed captions and stop holds.
+- A forgotten password is replaced by an administrator with `sm.py set-password`, not from the app.
+- Sign-in slows down guessing from one address, not a guess spread over many addresses.
 - If a browser dies during a live signed search, that provider call ends only when the provider ends it.
 
 ## Earlier gate, 2026-12-22 (before the portal)

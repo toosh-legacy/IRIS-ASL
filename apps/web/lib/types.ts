@@ -20,6 +20,25 @@ export interface ClientRef {
   display_name: string;
 }
 
+export interface Me {
+  user: User;
+  clients: ClientRef[];
+  /** Clients who have not set up their own sign-in yet. Always empty for a client. */
+  waiting: string[];
+}
+
+export interface ClientInvite {
+  client: ClientRef;
+  code: string;
+  expires_at: string;
+}
+
+export interface InviteOffer {
+  display_name: string;
+  therapist_name: string;
+  needs_password: boolean;
+}
+
 export interface Transcript {
   session_id: string;
   stream_id: string;

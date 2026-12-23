@@ -1,4 +1,4 @@
-"""python -m app.cli migrate | database | seed | reset-demo | create-user"""
+"""python -m app.cli migrate | database | seed | reset-demo | create-user | set-password"""
 
 import argparse
 import asyncio
@@ -9,7 +9,7 @@ from typing import Any
 
 from app import db
 from app.config import get_settings
-from app.security import hash_password, new_id
+from app.security import TOKEN_TTL, hash_password, new_id
 from app.services.seed import clone_seed
 
 DEMO_ORG = "org_demo"
@@ -60,10 +60,26 @@ async def reset_demo(conn: Any) -> None:
     print(f"Removed {result.split()[-1]} demo organisations.")
 
 
-async def create_user(conn: Any, args: argparse.Namespace) -> None:
+def ask_password() -> str:
     password = os.environ.get("SIGNMIND_PASSWORD") or getpass.getpass("Password: ")
     if len(password) < 10:
         raise SystemExit("Use a password of at least 10 characters.")
+    return password
+
+
+async def set_password(conn: Any, args: argparse.Namespace) -> None:
+    email = args.email.strip().lower()
+    if not await conn.fetchval("SELECT 1 FROM users WHERE email = $1", email):
+        raise SystemExit("No account has that email. Nothing was changed.")
+    await conn.execute(
+        "UPDATE users SET password_hash = $2 WHERE email = $1", email, hash_password(ask_password())
+    )
+    hours = TOKEN_TTL // 3600
+    print(f"Password changed. Anyone already signed in stays signed in for up to {hours} hours.")
+
+
+async def create_user(conn: Any, args: argparse.Namespace) -> None:
+    password = ask_password()
     email = args.email.strip().lower()
     async with conn.transaction():
         await conn.execute(
@@ -118,6 +134,8 @@ async def run(args: argparse.Namespace) -> None:
                 await seed(conn)
             elif args.command == "reset-demo":
                 await reset_demo(conn)
+            elif args.command == "set-password":
+                await set_password(conn, args)
             else:
                 await create_user(conn, args)
     finally:
@@ -137,6 +155,7 @@ def main() -> None:
     user.add_argument(
         "--therapist", action="append", default=[], help="email of a therapist to give access"
     )
+    commands.add_parser("set-password").add_argument("--email", required=True)
     asyncio.run(run(parser.parse_args()))
 
 

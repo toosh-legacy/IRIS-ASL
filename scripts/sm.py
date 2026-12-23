@@ -4,6 +4,7 @@ python scripts/sm.py demo         install if needed, start everything, print the
 python scripts/sm.py dev          hot-reloading API and web in this terminal, Ctrl+C stops both
 python scripts/sm.py test         every suite; `test pytest e2e` runs only those
 python scripts/sm.py create-user --role client --email a@b.org --name "Alex" --therapist t@b.org
+python scripts/sm.py set-password --email a@b.org    for someone who forgot theirs
 python scripts/sm.py bootstrap | seed | reset-demo | status | stop
 
 No Docker, make or bash needed. Runtime state and logs live in .local/run.
@@ -628,6 +629,8 @@ def main() -> int:
         "--therapist", action="append", default=[], help="their therapist's email"
     )
     run_user.add_argument("--org", default="org_live", help="accounts only see their own org")
+    run_password = sub.add_parser("set-password", help="replace a forgotten password")
+    run_password.add_argument("--email", required=True)
     simple: dict[str, Callable[[], None]] = {
         "dev": dev,
         "seed": lambda: cli("seed"),
@@ -648,6 +651,8 @@ def main() -> int:
         elif args.command == "create-user":
             pairs = [f"--{name}={getattr(args, name)}" for name in ("org", "role", "email", "name")]
             cli("create-user", *pairs, *(f"--therapist={email}" for email in args.therapist))
+        elif args.command == "set-password":
+            cli("set-password", f"--email={args.email}")
         elif args.command == "build":
             if not web_installed():
                 bootstrap()

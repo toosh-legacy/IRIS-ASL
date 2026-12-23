@@ -180,3 +180,28 @@ test("a check-in is only called shared once it is saved", async ({ browser, requ
   answer();
   await expect(page.getByText("Shared with your therapist.")).toBeVisible();
 });
+
+test("a therapist adds a patient, and the link lets that person in once", async ({ browser, request }) => {
+  const demo = await launch(request);
+  const { page } = await person(browser, demo, "therapist");
+  await page.goto("/portal");
+  await page.getByRole("button", { name: "Add a patient" }).click();
+  await page.getByRole("textbox", { name: "Name" }).fill("Ravi Example");
+  await page.getByRole("button", { name: "Add and get a link" }).click();
+  const link = await page.getByRole("textbox", { name: "Invitation link for Ravi Example" }).inputValue();
+  await expect(page.getByRole("link", { name: /Ravi Example.*not signed up yet/ })).toBeVisible();
+
+  const visitor = await (await browser.newContext()).newPage();
+  const requested: string[] = [];
+  visitor.on("request", (sent) => requested.push(sent.url()));
+  await visitor.goto(link);
+  await visitor.getByRole("button", { name: "Continue as Ravi Example" }).click();
+  await expect(visitor).toHaveURL(/\/portal$/);
+  await expect(visitor.getByRole("heading", { name: "Hello, Ravi" })).toBeVisible();
+  // The code never travels in an address, so it is in nobody's log.
+  expect(requested.join()).not.toContain(link.split("#")[1]);
+
+  await visitor.goto("/");
+  await visitor.goto(link);
+  await expect(visitor.getByRole("heading", { name: "This invitation doesn't work" })).toBeVisible();
+});

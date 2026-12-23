@@ -41,7 +41,11 @@ All under `/api`, JSON, `Authorization: Bearer`. Errors are `ApiError` with a st
 | GET `/config` | public | `{mode, demo_available, recognition:"fixture"\|"live"\|"unavailable", speech: same, ice_servers, context_engine, ranking_mode}` |
 | POST `/demo/launch` | public, demo only, rate limited | `{}` -> `{session_id, client_id, therapist:{token,user}, client:{token,user}}` |
 | POST `/auth/login` | public | `{email,password}` -> `{token,user}` |
-| GET `/me` | any | `{user, clients: ClientRef[]}` |
+| GET `/me` | any | `{user, clients: ClientRef[], waiting: client id[]}`; `waiting` have no sign-in of their own yet |
+| POST `/clients` | therapist | `{display_name}` -> `ClientInvite {client, code, expires_at}`; 409 `too_many_clients` |
+| POST `/clients/{id}/invite` | therapist | `{}` -> `ClientInvite`; the earlier link stops working; 409 `has_account` |
+| POST `/invites/look` | public, rate limited | `{code}` -> `{display_name, therapist_name, needs_password}`; 404 `invite_unknown` for used, replaced, expired or made up |
+| POST `/invites/accept` | public, rate limited | `{code, email?, password?}` -> `{token,user}`, once; both are required with `AUTH_MODE=password`; 409 `email_taken` |
 | POST `/sessions` | therapist | `{client_id, label?}` -> `SessionState` |
 | GET `/sessions/{id}` | member | `SessionState` |
 | POST `/sessions/{id}/join` | member | `{session: SessionState, capabilities: string[]}` |
@@ -94,7 +98,7 @@ records with `published_at` set; everything else is absent from their responses,
 
 ## WebSocket
 
-First frame `{type:"auth",token}` within 5 s, else close 4401; non-member 4404; bad origin 4403.
+First frame `{type:"auth",token}` within 5 s, else close 4401; non-member 4404; bad origin 4403. A newer socket of the same person closes the older one with 4409, which must not reconnect by itself.
 The server replies with `snapshot`, then `ServerEvent`s with an increasing `sequence`, counted
 per role so that a patient cannot infer private therapist activity from it. Gaps are normal (replies
 to another tab of the same person use numbers too), so the browser drops `sequence <= last` and never infers a loss; on reconnect it gets a new snapshot.
