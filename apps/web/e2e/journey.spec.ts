@@ -1,162 +1,116 @@
-import { call, expect, meeting, rest, test, transcripts } from "./helpers";
-import type { Evidence, Graph, SessionState } from "../lib/types";
+import { call, expect, heard, join, launch, meeting, person, rest, test, transcripts } from "./helpers";
+import type { Evidence } from "../lib/types";
 
 const RELIEF = "Today I felt relieved because a colleague shared the slides ahead of time.";
-const STOPPED = "I stopped asking for the slides early.";
-const STARTED = "I started asking for the slides early.";
 
-test("a session from captions to corrected, approved evidence", async ({ browser, request }) => {
+test("one person joins, and the whole call runs by itself through to the review", async ({ browser, request }) => {
   test.setTimeout(process.env.CI ? 180_000 : 75_000);
-  const { demo, therapist, client } = await call(browser, request);
-  await meeting.start(client.page).click();
-  await meeting.start(therapist.page).click();
+  const demo = await launch(request);
+  const therapist = await person(browser, demo, "therapist");
+  const { page } = therapist;
+  await join(therapist, demo);
 
-  // Captions reach both people and settle in place.
-  for (const { page } of [client, therapist]) {
-    await expect(meeting.settled(page, RELIEF)).toBeVisible();
-    await expect(meeting.line(page, RELIEF)).toHaveCount(1);
-  }
-  const relief = transcripts(client).filter((t) => t.text === RELIEF);
-  const states = transcripts(client)
-    .filter((t) => t.utterance_id === relief[0].utterance_id)
-    .map((t) => t.state);
-  expect(states[0]).toBe("provisional");
-  expect(states.at(-1)).toBe("settled");
+  // Nobody pressed anything, and nobody else is here.
+  await expect(page.locator("[data-utterance-id]").first()).toBeVisible();
+  await expect(page.getByText("Simulated for this demo")).toBeVisible();
+  await expect(page.getByRole("button", { name: /start captions|transcript|confirm|approve|correct/i })).toHaveCount(0);
+  await heard(therapist, RELIEF);
+  expect(new Set(transcripts(therapist).map((line) => line.speaker))).toEqual(new Set(["client", "therapist"]));
+  // Words arrive a few at a time and settle in place.
+  const id = transcripts(therapist).find((line) => line.text === RELIEF)!.utterance_id;
+  const growth = transcripts(therapist).filter((line) => line.utterance_id === id);
+  expect(growth[0].state).toBe("provisional");
+  expect(growth[0].text.length).toBeLessThan(RELIEF.length);
+  expect(growth.at(-1)!.state).toBe("settled");
 
-  // The therapist sees the reported feeling with its time and its source.
-  await meeting.open(therapist.page, "Insights");
-  const side = meeting.insights(therapist.page);
-  const feeling = side.getByRole("region", { name: "Reported feeling" });
+  // The feeling, live, with the call as a graph.
+  const side = meeting.insights(page);
+  const feeling = side.getByRole("button", { name: /^Feeling now/ });
   await expect(feeling).toContainText("Relieved");
-  await expect(feeling).toContainText(/today/i);
-  await expect(feeling).not.toContainText("%");
-  const related = side.getByRole("region", { name: "Related experiences" });
-  await expect(related).toContainText(/worried before the team meeting|felt excluded|stopped attending/);
-  await expect(side).not.toContainText(/vacation/i);
-  await feeling.getByRole("button", { name: /open source/i }).first().click();
-  const drawer = therapist.page.getByRole("dialog", { name: "Source" });
-  await expect(drawer).toContainText(RELIEF);
-  await expect(drawer).toContainText(/source clip not retained/i);
-  await therapist.page.keyboard.press("Escape");
-  await expect(drawer).toBeHidden();
+  await expect(side.getByRole("img", { name: /^Feelings in order: Relieved/ })).toBeVisible();
+  await expect(side).not.toContainText("%");
+  // Pressing it opens the visits before.
+  await feeling.click();
+  const past = meeting.past(page);
+  await expect(past.getByRole("list", { name: "Pleasant and unpleasant feelings in each visit" }).getByRole("listitem")).not.toHaveCount(0);
+  await expect(past).toContainText("Excluded");
+  await past.getByRole("button", { name: "Close past feelings" }).click();
+  await expect(feeling).toBeVisible();
+  const button = page.getByRole("button", { name: "Insights", exact: true });
+  await button.click();
+  await expect(side).toHaveCount(0);
+  await button.click();
+  await expect(feeling).toBeVisible();
 
-  // The client fixes the misread line, and what was derived from it follows.
-  const wrong = meeting.line(client.page, STOPPED);
-  await expect(meeting.settled(client.page, STOPPED)).toBeVisible();
-  const id = await wrong.getAttribute("data-utterance-id");
-  const sessionGraph = () => rest<Graph>(request, demo, "therapist", `/sessions/${demo.session_id}/graph`);
-  await expect.poll(async () => JSON.stringify(await sessionGraph())).toContain(STOPPED);
-  await wrong.getByRole("button", { name: /^correct/i }).click();
-  const editor = client.page.getByRole("textbox", { name: /corrected text/i });
-  await editor.fill(STARTED);
-  await client.page.getByRole("button", { name: /save correction/i }).click();
-  for (const { page } of [client, therapist]) {
-    await expect(meeting.line(page, STARTED)).toHaveAttribute("data-utterance-id", id!);
-    await expect(meeting.line(page, STOPPED)).toHaveCount(0);
-  }
-  await expect.poll(async () => JSON.stringify(await sessionGraph())).toContain(STARTED);
-  expect(JSON.stringify(await sessionGraph())).not.toContain(STOPPED);
+  // Lines save themselves.
+  const saved = () => rest<{ evidence: Evidence[] }>(request, demo, "therapist", `/clients/${demo.client_id}/evidence`);
+  await expect.poll(async () => (await saved()).evidence.map((line) => line.text)).toContain(RELIEF);
 
-  // Confirming saves it as approved evidence.
-  await meeting.line(client.page, RELIEF).getByRole("button", { name: /^confirm/i }).click();
-  await expect(meeting.line(therapist.page, RELIEF)).toContainText(/confirmed/i);
-  const evidence = () =>
-    rest<{ evidence: Evidence[] }>(request, demo, "therapist", `/clients/${demo.client_id}/evidence`);
-  await expect.poll(async () => (await evidence()).evidence.map((e) => e.text)).toContain(RELIEF);
-
-  // No line is ever shown twice.
-  const ids = await client.page.locator("[data-utterance-id]").evaluateAll((all) =>
-    all.map((e) => e.getAttribute("data-utterance-id")),
-  );
-  expect(new Set(ids).size).toBe(ids.length);
-
-  // The client's browser never received anything private to the therapist.
-  const types = new Set(client.frames.map((f) => f.type));
-  for (const secret of ["context.updated", "retrieval.updated", "graph.updated"]) expect([...types]).not.toContain(secret);
-  for (const f of client.frames) if (f.type === "snapshot") expect(f.therapist).toBeNull();
-  await expect(meeting.insights(client.page)).toHaveCount(0);
-
-  // Note, end, review.
-  await side.getByRole("button", { name: "Note", exact: true }).click();
-  const note = side.getByRole("region", { name: "Session note" });
-  await note.getByRole("textbox").first().fill("Slides ahead of time helped.");
-  await note.getByRole("button", { name: /^(save|add) note/i }).click();
-  await expect(note).toContainText("Slides ahead of time helped.");
-  await meeting.end(therapist.page);
-  await therapist.page.goto(`/review/${demo.session_id}`);
-  const review = therapist.page.getByRole("main");
-  await expect(review).toContainText(RELIEF);
-  await expect(review).toContainText("Slides ahead of time helped.");
-  // Unreviewed lines may still be waiting for the signer, but never reach the summary.
-  const summary = review.getByRole("region", { name: "Session summary" });
+  await meeting.end(page);
+  await expect(page.getByRole("region", { name: "What was said" })).toContainText(RELIEF);
+  const summary = page.getByRole("region", { name: "Summary" });
   await expect(summary).toContainText("Today I felt relieved");
-  await expect(summary).not.toContainText("My colleague was nervous");
-  await review.getByRole("button", { name: "Approve summary" }).click();
+  await summary.getByRole("button", { name: "Edit" }).click();
+  await summary.getByRole("button", { name: "Add a line" }).click();
+  await summary.getByRole("textbox").last().fill("Slides ahead of time helped.");
+  await summary.getByRole("button", { name: "Save" }).click();
+  await expect(summary.getByRole("listitem").last()).toHaveText("Slides ahead of time helped.");
+  await summary.getByRole("button", { name: "Approve" }).click();
   await expect(summary.getByRole("status")).toContainText(/^Approved \d/);
+  expect(therapist.problems).toEqual([]);
+});
 
+test("both people see the same captions, and only the therapist gets insights", async ({ browser, request }) => {
+  const { therapist, client } = await call(browser, request);
+  await Promise.all([heard(client, RELIEF), heard(therapist, RELIEF)]);
+  const ids = (who: typeof client) => new Set(transcripts(who).filter((line) => line.text === RELIEF).map((line) => line.utterance_id));
+  // Two people in one demo must not start two conversations.
+  expect(ids(client).size).toBe(1);
+  expect(ids(therapist)).toEqual(ids(client));
+
+  await expect(client.page.getByRole("button", { name: "Insights" })).toHaveCount(0);
+  await expect(client.page.getByRole("complementary")).toHaveCount(0);
+  const types = new Set<string>(client.frames.map((frame) => frame.type));
+  for (const secret of ["context.updated", "retrieval.updated", "graph.updated"]) expect([...types]).not.toContain(secret);
+  for (const frame of client.frames) if (frame.type === "snapshot") expect(frame.therapist).toBeNull();
   expect([...client.problems, ...therapist.problems]).toEqual([]);
 });
 
-test("either person can stop, and only that person can start again", async ({ browser, request }) => {
-  const { therapist, client } = await call(browser, request);
-  await meeting.start(client.page).click();
-  await meeting.start(therapist.page).click();
-  await expect(client.page.locator("[data-utterance-id]").first()).toBeVisible();
-
-  await meeting.stop(therapist.page).click();
-  await expect(meeting.stop(client.page)).toBeHidden();
+test("CC hides the captions and brings them back, and the call goes on", async ({ browser, request }) => {
+  const demo = await launch(request);
+  const client = await person(browser, demo, "client");
+  const { page } = client;
+  await join(client, demo);
+  const cc = page.getByRole("button", { name: /^CC/ });
+  await expect(cc).toHaveAttribute("aria-pressed", "true");
+  await expect(meeting.captions(page)).toContainText(/\w/);
+  await cc.click();
+  await expect(meeting.captions(page)).toHaveCount(0);
   const count = transcripts(client).length;
-  await client.page.waitForTimeout(1500);
-  expect(transcripts(client).length).toBe(count);
-  // The client is told who stopped and cannot override it.
-  await expect(client.page.getByRole("main")).toContainText(/Mara Ellison (stopped|paused)/i);
-  await expect(meeting.start(client.page).and(client.page.locator(":enabled:not([aria-disabled=true])"))).toHaveCount(0);
-
-  await meeting.start(therapist.page).click();
-  await expect(meeting.start(client.page)).toBeEnabled();
-  await meeting.start(client.page).click();
   await expect.poll(() => transcripts(client).length).toBeGreaterThan(count);
+  await cc.click();
+  await expect(meeting.captions(page)).toContainText(/\w/);
 });
 
-test("leaving stops the signer's captions at once, and a double-click on Start does not stop them", async ({
-  browser,
-  request,
-}) => {
+test("captions stop when nobody is left, and go on for whoever stays", async ({ browser, request }) => {
   const { demo, therapist, client } = await call(browser, request);
-  await meeting.start(client.page).dblclick();
   await expect(therapist.page.locator("[data-utterance-id]").first()).toBeVisible();
-  await expect(meeting.stop(client.page)).toBeEnabled();
-
   await meeting.leave(client.page).click();
   await expect(client.page.getByRole("heading", { name: "You left the session" })).toBeVisible();
-  await expect(meeting.stop(therapist.page)).toBeHidden();
-  const count = transcripts(therapist).length;
-  await therapist.page.waitForTimeout(1500);
-  expect(transcripts(therapist).length).toBe(count);
-  const { processing_hold } = await rest<SessionState>(request, demo, "therapist", `/sessions/${demo.session_id}`);
-  expect(processing_hold).toBeNull();
-});
+  // The conversation picks up where it was, so nothing is said twice.
+  const settled = () => transcripts(therapist).filter((line) => line.state === "settled");
+  const before = settled().length;
+  await expect.poll(() => settled().length, { timeout: 20_000 }).toBeGreaterThan(before + 1);
+  const said = new Map(settled().map((line) => [line.utterance_id, line.text]));
+  expect(new Set(said.values()).size).toBe(said.size);
 
-test("after the session the signer can still check lines, and close a past session to the therapist", async ({
-  browser,
-  request,
-}) => {
-  const { demo, therapist, client } = await call(browser, request);
-  await meeting.start(client.page).click();
-  await meeting.settled(client.page, "relieved because").waitFor();
-  await meeting.end(therapist.page);
-  await client.page.getByRole("link", { name: "Check your lines" }).click();
-  // Leaving the page at once would cut the save off on a slow machine.
-  const saved = client.page.waitForResponse((r) => r.request().method() === "PATCH" && r.url().includes("/utterances/"));
-  await client.page.getByRole("button", { name: /^Confirm/ }).first().click();
-  expect((await saved).ok()).toBe(true);
-  await client.page.goto("/history");
-  await expect(client.page.getByRole("main")).toContainText("I felt relieved because");
-
-  await client.page.getByRole("switch", { name: "My therapist can look back at Session 2" }).click();
-  const seen = async () => {
-    const { evidence } = await rest<{ evidence: Evidence[] }>(request, demo, "therapist", `/clients/${demo.client_id}/evidence`);
-    return [...new Set(evidence.map((line) => line.session_label))];
-  };
-  await expect.poll(seen).toEqual(["Session 1", "Session 3", "Session 4"]);
+  await therapist.page.getByRole("button", { name: "End", exact: true }).click();
+  await therapist.page.getByRole("dialog").getByRole("button", { name: "Leave, and come back later" }).click();
+  await expect(therapist.page.getByRole("heading", { name: "You left the session" })).toBeVisible();
+  const lines = async () =>
+    (await rest<{ transcripts: unknown[] }>(request, demo, "therapist", `/sessions/${demo.session_id}/transcript`)).transcripts.length;
+  await therapist.page.waitForTimeout(1_500);
+  const then = await lines();
+  await therapist.page.waitForTimeout(3_000);
+  expect(await lines()).toBe(then);
 });

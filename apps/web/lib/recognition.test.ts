@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RequestError } from "./api";
-import { canRetry, QueryText, Recognition, RecognitionError, sdpFragment } from "./recognition";
+import { canRetry, Recognition, RecognitionError, sdpFragment } from "./recognition";
 
 type Reply = { status: number; body?: unknown };
 /** Requests in order, each answered when the test says so. */
@@ -169,15 +169,4 @@ it("groups trickled candidates by media section", () => {
   expect(body).toBe(
     "m=audio 9 UDP/TLS/RTP/SAVPF 0\r\na=mid:0\r\na=candidate:1\r\nm=video 9 UDP/TLS/RTP/SAVPF 0\r\na=mid:1\r\na=candidate:2\r\na=end-of-candidates\r\n",
   );
-});
-
-it("replaces an utterance's text with each update and joins separate utterances", () => {
-  const query = new QueryText();
-  query.apply({ type: "slr.transcript.delta", item_id: "1", text: "When did" });
-  expect(query.apply({ type: "slr.transcript.done", item_id: "1", text: "When did I" })?.settled).toBe(true);
-  expect(query.apply({ type: "slr.transcript.delta", item_id: "2", text: "feel left out" })).toEqual({
-    text: "When did I feel left out",
-    settled: false,
-  });
-  expect(query.apply({ type: "usage.update" })).toBeNull();
 });

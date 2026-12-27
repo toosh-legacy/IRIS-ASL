@@ -12,11 +12,9 @@ const messageOf = (cause: unknown, fallback: string) => (cause instanceof Reques
 export function SessionNotes({
   sessionId,
   clientId,
-  dark = false,
 }: {
   sessionId: string;
   clientId: string;
-  dark?: boolean;
 }) {
   const { data, error, loading, reload } = useApi<{ annotations: Annotation[] }>(`/sessions/${sessionId}/annotations`);
   const shared = useApi<{ records: PatientRecord[] }>(`/clients/${clientId}/records`);
@@ -25,11 +23,6 @@ export function SessionNotes({
   const [body, setBody] = useState("");
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | { problem: string }>("idle");
   const id = useId();
-  const soft = dark ? "text-mist" : "text-ink-2";
-  const rule = dark ? "border-line" : "border-paper-line";
-  const field = dark
-    ? "border-line-strong bg-slate placeholder:text-mist"
-    : "border-[#7d8f89] bg-white placeholder:text-ink-2";
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
@@ -57,7 +50,7 @@ export function SessionNotes({
                 name={`${id}-kind`}
                 checked={kind === value}
                 onChange={() => setKind(value)}
-                className={`size-4 ${dark ? "accent-mint" : "accent-mint-deep"}`}
+                className="size-4 accent-mint-deep"
               />
               {value === "note" ? "Note" : "Observation"}
             </label>
@@ -73,13 +66,13 @@ export function SessionNotes({
           rows={3}
           maxLength={4000}
           placeholder={kind === "note" ? "Write a note" : "Write what you observed, in your own words"}
-          className={`block w-full resize-y rounded-control border px-3 py-2.5 text-base leading-6 ${field}`}
+          className="block w-full resize-y rounded-control border px-3 py-2.5 text-base leading-6 border-[#7d8f89] bg-white placeholder:text-ink-2"
         />
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" variant={dark ? "quiet" : "solid"} disabled={!body.trim() || status === "saving"}>
+          <Button type="submit" variant="solid" disabled={!body.trim() || status === "saving"}>
             {status === "saving" ? "Saving" : kind === "note" ? "Save note" : "Save observation"}
           </Button>
-          <p role="status" className={`min-w-0 flex-1 text-sm ${soft}`}>
+          <p role="status" className="min-w-0 flex-1 text-sm text-ink-2">
             {status === "saved" ? "Saved with your name." : typeof status === "object" ? status.problem : ""}
           </p>
         </div>
@@ -93,16 +86,14 @@ export function SessionNotes({
           </button>
         </p>
       ) : loading ? (
-        <p className={`text-sm ${soft}`}>Loading notes</p>
+        <p className="text-sm text-ink-2">Loading notes</p>
       ) : data?.annotations.length ? (
-        <ul className={`divide-y border-t ${rule} ${dark ? "divide-line" : "divide-paper-line"}`}>
+        <ul className="divide-y divide-paper-line border-t border-paper-line">
           {data.annotations.map((note) => (
             <NoteRow
               key={note.id}
               note={note}
               mine={note.author_name === identity?.user.display_name}
-              soft={soft}
-              field={field}
               published={shared.data?.records.some((r) => r.published_at && r.mine && r.body === note.body) ?? false}
               onPublish={async () => {
                 await api(`/clients/${clientId}/records`, {
@@ -128,16 +119,12 @@ export function SessionNotes({
 function NoteRow({
   note,
   mine,
-  soft,
-  field,
   published,
   onPublish,
   onChanged,
 }: {
   note: Annotation;
   mine: boolean;
-  soft: string;
-  field: string;
   /** The patient can already read these exact words. */
   published: boolean;
   onPublish: () => Promise<void>;
@@ -174,7 +161,7 @@ function NoteRow({
   const action = "min-h-11 pr-4 text-sm underline underline-offset-4";
   return (
     <li className="py-3 text-[0.9375rem]">
-      <p className={`text-sm ${soft}`}>
+      <p className="text-sm text-ink-2">
         {note.kind === "observation" ? "Observation" : "Note"} by {note.author_name},{" "}
         {new Date(note.created_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
       </p>
@@ -186,21 +173,21 @@ function NoteRow({
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           rows={3}
-          className={`mt-2 block w-full rounded-control border px-3 py-2 text-base leading-6 ${field}`}
+          className="mt-2 block w-full rounded-control border px-3 py-2 text-base leading-6 border-[#7d8f89] bg-white placeholder:text-ink-2"
         />
       )}
       {note.status === "source_withdrawn" ? (
-        <p className={`mt-1 text-sm ${soft}`}>The signer has withdrawn the line this was written about.</p>
+        <p className="mt-1 text-sm text-ink-2">The signer has withdrawn the line this was written about.</p>
       ) : null}
       {mine ? (
         <div className="flex flex-wrap">
           {draft === null ? (
             <>
               {published ? (
-                <span className={`inline-flex min-h-11 items-center pr-4 text-sm ${soft}`}>Published to patient</span>
+                <span className="inline-flex min-h-11 items-center pr-4 text-sm text-ink-2">Shared with patient</span>
               ) : note.status === "active" ? (
                 <button type="button" className={action} disabled={busy} onClick={publish}>
-                  Publish to patient
+                  Share with patient
                 </button>
               ) : null}
               <button type="button" className={action} onClick={() => setDraft(note.body)}>

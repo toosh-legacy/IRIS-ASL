@@ -1,154 +1,116 @@
 "use client";
 
 import {
-  GearSixIcon,
-  ListIcon,
+  ChartLineUpIcon,
+  type Icon,
   MicrophoneIcon,
   MicrophoneSlashIcon,
-  PlayIcon,
-  SidebarSimpleIcon,
-  SignOutIcon,
-  StopCircleIcon,
+  PhoneDisconnectIcon,
   SubtitlesIcon,
   SubtitlesSlashIcon,
   VideoCameraIcon,
   VideoCameraSlashIcon,
-  type Icon,
 } from "@phosphor-icons/react";
-import * as Tooltip from "@radix-ui/react-tooltip";
-import { Button } from "@/components/ui/button";
-import { panelButtonId, panelId, type PanelName } from "./panel";
+import type { ComponentProps, ReactNode } from "react";
 
-function MediaButton({
+/** An icon over its name. The name is what the button does, so nobody has to guess or hover. */
+export function BarButton({
   icon: Glyph,
   label,
-  off = false,
+  tone = "plain",
+  className = "",
   ...rest
-}: { icon: Icon; label: string; off?: boolean } & React.ComponentProps<typeof Button>) {
+}: { icon: Icon; label: string; tone?: "plain" | "off" | "leave" } & ComponentProps<"button">) {
+  const color = { plain: "text-paper hover:bg-panel", off: "text-stop hover:bg-panel", leave: "bg-stop text-slate hover:bg-[#ee8f85]" }[tone];
   return (
-    <Tooltip.Root>
-      <Tooltip.Trigger asChild>
-        <Button size="icon" aria-label={label} className={off ? "border-amber! text-amber!" : ""} {...rest}>
-          <Glyph aria-hidden size={22} />
-        </Button>
-      </Tooltip.Trigger>
-      <Tooltip.Portal>
-        <Tooltip.Content
-          sideOffset={8}
-          className="z-50 rounded-control border border-line bg-panel px-2.5 py-1.5 text-sm text-paper transition-opacity duration-150 starting:opacity-0"
-        >
-          {label}
-        </Tooltip.Content>
-      </Tooltip.Portal>
-    </Tooltip.Root>
+    <button
+      type="button"
+      className={`flex min-h-12 min-w-12 flex-col items-center justify-center gap-0.5 rounded-control px-1.5 py-1 text-xs font-medium whitespace-nowrap transition-colors duration-150 select-none disabled:opacity-50 aria-expanded:bg-panel sm:min-w-18 sm:px-2.5 ${color} ${className}`}
+      {...rest}
+    >
+      <Glyph aria-hidden size={24} />
+      {label}
+    </button>
   );
 }
 
-interface Props {
-  mic: { on: boolean; starting: boolean; toggle: () => void };
-  camera: { on: boolean; starting: boolean; toggle: () => void };
-  captions: { shown: boolean; toggle: () => void };
-  processing: {
-    canStart: boolean;
-    canStop: boolean;
-    stopping: boolean;
-    /** For a moment after Start, so a double-click cannot also stop. */
-    justStarted: boolean;
-    start: () => void;
-    stop: () => void;
-  };
-  /** The ones this person has. */
-  panels: PanelName[];
-  open: PanelName | null;
-  onPanel: (name: PanelName) => void;
-  onLeave: () => void;
+export interface Toggle {
+  on: boolean;
+  starting?: boolean;
+  toggle: () => void;
 }
 
-const PANELS: Record<PanelName, { icon: Icon; label: string }> = {
-  transcript: { icon: ListIcon, label: "Transcript" },
-  insights: { icon: SidebarSimpleIcon, label: "Insights" },
-  settings: { icon: GearSixIcon, label: "Settings" },
-};
-
-/**
- * One bar: caption processing, your call, and what opens beside the picture. Caption processing
- * keeps its own group, because stopping it is not the same as hiding captions or leaving.
- */
-export function Controls({ mic, camera, captions, processing, panels, open, onPanel, onLeave }: Props) {
-  const compact = "max-lg:px-3 max-[22.5rem]:px-1.5 max-[22.5rem]:text-sm short:px-2.5 short:text-sm";
+/** The same two before the call and in it. */
+export function MediaButtons({ mic, camera }: { mic: Toggle; camera: Toggle }) {
   return (
-    <footer className="flex shrink-0 flex-col gap-2 border-t border-line px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 lg:flex-row lg:items-center lg:gap-4 short:flex-row short:items-center short:gap-2 short:px-2 short:pt-1.5">
-      <div className="flex items-center gap-2 lg:contents short:contents">
-        <div role="group" aria-label="Caption processing" className="flex min-w-0 flex-1 items-center gap-2">
-          {processing.canStart && (
-            <Button variant="primary" className={`max-lg:flex-1 short:flex-none ${compact}`} onClick={processing.start}>
-              <PlayIcon aria-hidden size={20} className="max-sm:hidden short:hidden" />
-              Start captions
-            </Button>
-          )}
-          {processing.canStop && (
-            <Button
-              variant="stop"
-              className={`max-lg:flex-1 short:flex-none ${compact}`}
-              onClick={processing.justStarted ? undefined : processing.stop}
-              disabled={processing.stopping}
-              // Not `disabled`: keyboard focus moves here from Start, and would land on the microphone instead.
-              aria-disabled={processing.justStarted || undefined}
-            >
-              <StopCircleIcon aria-hidden size={20} className="max-sm:hidden short:hidden" />
-              {processing.stopping ? "Stopping" : "Stop processing"}
-            </Button>
-          )}
-        </div>
-        <Button onClick={onLeave} className="max-lg:ml-auto max-sm:w-11 max-sm:px-0! lg:order-2 short:order-2 short:ml-0 short:w-11 short:px-0!">
-          <SignOutIcon aria-hidden size={20} />
-          <span className="max-sm:sr-only short:sr-only">Leave</span>
-        </Button>
+    <>
+      <BarButton
+        icon={mic.on ? MicrophoneIcon : MicrophoneSlashIcon}
+        label={mic.on ? "Mute" : "Unmute"}
+        tone={mic.on ? "plain" : "off"}
+        disabled={mic.starting}
+        onClick={mic.toggle}
+      />
+      <BarButton
+        icon={camera.on ? VideoCameraIcon : VideoCameraSlashIcon}
+        label={camera.on ? "Stop video" : "Start video"}
+        tone={camera.on ? "plain" : "off"}
+        disabled={camera.starting}
+        onClick={camera.toggle}
+      />
+    </>
+  );
+}
+
+/** You on the left, the call in the middle, the way out on the right. One bar, and nothing else floats. */
+export function CallBar({
+  mic,
+  camera,
+  captions,
+  insights,
+  settings,
+  leaveLabel,
+  onLeave,
+}: {
+  mic: Toggle;
+  camera: Toggle;
+  captions: Toggle;
+  /** The therapist's side only. */
+  insights?: Toggle;
+  settings: ReactNode;
+  leaveLabel: string;
+  onLeave: () => void;
+}) {
+  return (
+    <footer
+      role="group"
+      aria-label="Call controls"
+      className="flex shrink-0 items-center justify-between gap-1 border-t border-line bg-panel-2 px-1.5 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] sm:grid sm:grid-cols-[1fr_auto_1fr] sm:px-3"
+    >
+      <div className="contents sm:flex sm:gap-1">
+        <MediaButtons mic={mic} camera={camera} />
       </div>
-      <div className="flex items-center justify-between gap-1 lg:contents short:contents">
-        <div role="group" aria-label="Your call" className="flex items-center gap-1 sm:gap-2 lg:order-1 short:order-1 short:gap-1">
-          <MediaButton
-            icon={mic.on ? MicrophoneIcon : MicrophoneSlashIcon}
-            label={mic.on ? "Mute microphone" : "Unmute microphone"}
-            off={!mic.on}
-            disabled={mic.starting}
-            onClick={mic.toggle}
+      <div className="contents sm:flex sm:gap-1">
+        <BarButton
+          icon={captions.on ? SubtitlesIcon : SubtitlesSlashIcon}
+          label="CC"
+          aria-label="CC, captions"
+          aria-pressed={captions.on}
+          onClick={captions.toggle}
+          className="aria-pressed:text-mint"
+        />
+        {insights ? (
+          <BarButton
+            icon={ChartLineUpIcon}
+            label="Insights"
+            aria-expanded={insights.on}
+            onClick={insights.toggle}
+            className="aria-expanded:text-mint"
           />
-          <MediaButton
-            icon={camera.on ? VideoCameraIcon : VideoCameraSlashIcon}
-            label={camera.on ? "Turn camera off" : "Turn camera on"}
-            off={!camera.on}
-            disabled={camera.starting}
-            onClick={camera.toggle}
-          />
-          <MediaButton
-            icon={captions.shown ? SubtitlesIcon : SubtitlesSlashIcon}
-            label={captions.shown ? "Hide captions" : "Show captions"}
-            off={!captions.shown}
-            onClick={captions.toggle}
-          />
-        </div>
-        <div role="group" aria-label="Panels" className="flex items-center justify-end gap-1 sm:gap-2 lg:order-3 lg:flex-1 short:order-3 short:gap-1">
-          {panels.map((name) => {
-            const { icon: Glyph, label } = PANELS[name];
-            return (
-              <Button
-                key={name}
-                id={panelButtonId(name)}
-                variant="ghost"
-                title={label}
-                aria-expanded={open === name}
-                aria-controls={panelId(name)}
-                onClick={() => onPanel(name)}
-                className={`max-xl:w-11 max-xl:px-0! xl:px-3 ${open === name ? "border-mint! text-mint!" : ""}`}
-              >
-                <Glyph aria-hidden size={22} className={name === "insights" ? "-scale-x-100" : ""} />
-                <span className="max-xl:sr-only">{label}</span>
-              </Button>
-            );
-          })}
-        </div>
+        ) : null}
+        {settings}
       </div>
+      <BarButton icon={PhoneDisconnectIcon} label={leaveLabel} tone="leave" onClick={onLeave} className="justify-self-end" />
     </footer>
   );
 }

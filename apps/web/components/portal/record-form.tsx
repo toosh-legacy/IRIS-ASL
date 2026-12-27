@@ -57,7 +57,7 @@ export function RecordForm({
   return (
     <form
       onSubmit={save}
-      aria-label={record ? `Edit ${record.title}` : "Write a record"}
+      aria-label={record ? `Edit ${record.title}` : "Write a note"}
       className="space-y-4 rounded-panel border border-paper-line bg-white p-5"
     >
       {record ? null : (
@@ -106,10 +106,10 @@ export function RecordForm({
         ) : (
           <>
             <Button type="submit" value="publish" variant="solid" disabled={busy}>
-              Publish to patient
+              Share with patient
             </Button>
             <Button type="submit" value="personal" disabled={busy}>
-              Keep personal
+              Keep private
             </Button>
           </>
         )}

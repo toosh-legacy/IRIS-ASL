@@ -90,7 +90,7 @@ export function Trend({ visits, onOpen }: { visits: Visit[]; onOpen: (session: s
                   {SERIES.map(({ key, color }) => (
                     <Dot key={key} top={MOOD + y(visit[key])} color={color} />
                   ))}
-                  <span aria-hidden className="absolute left-1/2 w-44 origin-top-right -translate-x-full -rotate-45 truncate pr-1 text-right text-xs text-ink-2" style={{ top: rem(MOOD + PLOT + 6) }}>
+                  <span aria-hidden className="absolute left-1/2 origin-top-right -translate-x-full -rotate-45 truncate pr-1 text-right text-xs text-ink-2" style={{ top: rem(MOOD + PLOT + 6), width: rem(Math.min(176, 124 + index * 40)) }}>
                     {visit.title}
                   </span>
                   <button

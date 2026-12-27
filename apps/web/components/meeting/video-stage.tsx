@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowsLeftRightIcon, MicrophoneSlashIcon, UserIcon, VideoCameraSlashIcon } from "@phosphor-icons/react";
+import { MicrophoneSlashIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { Role, SessionState } from "@/lib/types";
@@ -8,8 +8,21 @@ import { personOf } from "./status";
 import type { Meeting } from "./use-meeting";
 import { Video } from "./video";
 
-/** The other person edge to edge. Your own picture sits in the top corner, clear of the signing space. */
-export function VideoStage({ meeting, session, role }: { meeting: Meeting; session: SessionState; role: Role }) {
+/**
+ * Speaker view: the other person edge to edge, you in the top corner, clear of the signing space.
+ * Whoever is speaking or signing has a line around them.
+ */
+export function VideoStage({
+  meeting,
+  session,
+  role,
+  speaking,
+}: {
+  meeting: Meeting;
+  session: SessionState;
+  role: Role;
+  speaking: Role | null;
+}) {
   const [swapped, setSwapped] = useState(false);
   const { remote, local, call } = meeting;
   const otherRole: Role = role === "client" ? "therapist" : "client";
@@ -24,10 +37,12 @@ export function VideoStage({ meeting, session, role }: { meeting: Meeting; sessi
   const remoteNote = failed
     ? "Video between you isn't available"
     : remote.status === "connected"
-      ? `${name}'s camera is off`
+      ? "Camera is off"
       : online
-        ? `Connecting to ${name}`
-        : `Waiting for ${name} to join`;
+        ? "Connecting"
+        : session.streams[otherRole].state === "active"
+          ? "Simulated for this demo"
+          : "Waiting to join";
 
   const remotePicture = (
     <>
@@ -37,13 +52,13 @@ export function VideoStage({ meeting, session, role }: { meeting: Meeting; sessi
           <Video media={remote.remote} label="Remote video" fit={selfLarge ? "contain" : "fill"} />
         </div>
       )}
-      {!remoteOn && <Empty text={remoteNote} small={selfLarge} person={remote.status !== "connected"} />}
+      {!remoteOn && <Avatar name={name} note={remoteNote} small={selfLarge} />}
     </>
   );
   const ownPicture = local.camera.track ? (
     <Video media={local.camera.track} label="Your camera" mirrored={!companion} muted fit={selfLarge ? "fill" : "cover"} />
   ) : (
-    <Empty text={local.camera.starting ? "Starting your camera" : "Your camera is off"} small={!selfLarge} />
+    <Avatar name="You" note={local.camera.starting ? "Starting your camera" : "Your camera is off"} small={!selfLarge} />
   );
 
   return (
@@ -51,24 +66,22 @@ export function VideoStage({ meeting, session, role }: { meeting: Meeting; sessi
       <div key={selfLarge ? "self" : "remote"} className="absolute inset-0">
         {selfLarge ? ownPicture : remotePicture}
       </div>
+      <Speaking on={speaking === (selfLarge ? role : otherRole)} />
       <Name text={selfLarge ? (companion ? "Companion mode" : "You") : name} muted={!selfLarge && remote.remoteMedia?.mic === false} />
       <div className="absolute top-2 right-2 w-22 sm:w-32 lg:top-3 lg:right-3 lg:w-52 short:w-24">
         <div className="relative aspect-[4/3] overflow-hidden rounded-control border border-line-strong bg-slate">
           <div key={selfLarge ? "remote" : "self"} className="absolute inset-0">
             {selfLarge ? remotePicture : ownPicture}
           </div>
+          <Speaking on={speaking === (selfLarge ? otherRole : role)} />
           {!failed && (
             <button
               type="button"
               aria-label={swapped ? `Show ${name} large` : "Show me large"}
               title={swapped ? `Show ${name} large` : "Show me large"}
               onClick={() => setSwapped(!swapped)}
-              className="absolute right-0 bottom-0 z-10 flex size-11 items-end justify-end p-1"
-            >
-              <span className="rounded-control bg-slate/85 p-1.5">
-                <ArrowsLeftRightIcon aria-hidden size={16} />
-              </span>
-            </button>
+              className="absolute inset-0 z-10 rounded-control"
+            />
           )}
         </div>
       </div>
@@ -111,12 +124,35 @@ function Name({ text, muted }: { text: string; muted: boolean }) {
   );
 }
 
-function Empty({ text, small, person = false }: { text: string; small: boolean; person?: boolean }) {
-  const Icon = person ? UserIcon : VideoCameraSlashIcon;
+function Speaking({ on }: { on: boolean }) {
   return (
-    <div className="absolute inset-0 grid place-content-center justify-items-center gap-2 p-2 text-center text-mist">
-      <Icon aria-hidden size={small ? 20 : 36} />
-      <p className={small ? "text-xs leading-tight" : "text-base"}>{text}</p>
+    <span
+      aria-hidden
+      data-speaking={on}
+      className={`pointer-events-none absolute inset-0 z-10 rounded-control border-3 border-mint transition-opacity duration-150 ${on ? "" : "opacity-0"}`}
+    />
+  );
+}
+
+/** Where a picture would be: who it is, and why there is none. */
+function Avatar({ name, note, small }: { name: string; note: string; small: boolean }) {
+  const initials = name
+    .replace(/^Dr\.? /, "")
+    .split(" ")
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join("");
+  return (
+    <div className="absolute inset-0 grid place-content-center justify-items-center gap-3 bg-panel-2 p-2 text-center">
+      {small ? null : (
+        <span aria-hidden className="grid size-24 place-content-center rounded-full bg-mint text-4xl font-semibold text-slate short:size-14 short:text-xl lg:size-32 lg:text-5xl">
+          {initials}
+        </span>
+      )}
+      <p className={small ? "text-xs leading-tight text-mist" : "text-base"}>
+        {small ? null : <span className="block text-xl font-semibold">{name}</span>}
+        <span className="text-mist">{note}</span>
+      </p>
     </div>
   );
 }

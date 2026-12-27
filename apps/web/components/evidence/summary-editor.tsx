@@ -1,33 +1,20 @@
 "use client";
 
-import { CheckCircle, Plus } from "@phosphor-icons/react";
+import { CheckCircle, Plus, Trash } from "@phosphor-icons/react";
 import { useState } from "react";
 import { LoadError, inputClass } from "@/components/insights/page-shell";
 import { useApi } from "@/components/insights/use-api";
 import { Button } from "@/components/ui/button";
 import { RequestError, api } from "@/lib/api";
-import type { Evidence, Summary, SummaryItem } from "@/lib/types";
-import { formatClock, formatDate } from "./format";
+import type { Summary, SummaryItem } from "@/lib/types";
+import { formatDate } from "./format";
 
-export function SummaryEditor({
-  sessionId,
-  version,
-  ended,
-  sources,
-  onOpen,
-}: {
-  sessionId: string;
-  /** Changes when the transcript does, because a deleted line takes its summary lines with it. */
-  version: number;
-  ended: boolean;
-  sources: Record<string, Evidence>;
-  onOpen: (utteranceId: string) => void;
-}) {
-  const summary = useApi<Summary>(`/sessions/${sessionId}/summary`, version);
+export function SummaryEditor({ sessionId, ended }: { sessionId: string; ended: boolean }) {
+  const summary = useApi<Summary>(`/sessions/${sessionId}/summary`);
   if (summary.loading)
     return (
       <p role="status" className="text-ink-2">
-        Drafting from the approved lines
+        Writing the draft
       </p>
     );
   if (!summary.data)
@@ -38,8 +25,6 @@ export function SummaryEditor({
       key={summary.data.revision}
       summary={summary.data}
       ended={ended}
-      sources={sources}
-      onOpen={onOpen}
       onSaved={summary.reload}
     />
   );
@@ -53,30 +38,15 @@ export function summaryProblem(items: SummaryItem[]): string | null {
   return null;
 }
 
-function Editor({
-  summary,
-  ended,
-  sources,
-  onOpen,
-  onSaved,
-}: {
-  summary: Summary;
-  ended: boolean;
-  sources: Record<string, Evidence>;
-  onOpen: (utteranceId: string) => void;
-  onSaved: () => void;
-}) {
-  const [items, setItems] = useState(summary.items);
-  const [editing, setEditing] = useState<string | null>(null);
+/** The summary to read, or the same lines to change. Never both at once. */
+function Editor({ summary, ended, onSaved }: { summary: Summary; ended: boolean; onSaved: () => void }) {
+  /** Null while it is only being read. */
+  const [draft, setDraft] = useState<SummaryItem[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const dirty = JSON.stringify(items) !== JSON.stringify(summary.items);
-  const approved = summary.status === "approved" && !dirty;
+  const approved = summary.status === "approved";
 
-  const change = (id: string, text: string) =>
-    setItems((all) => all.map((item) => (item.id === id ? { ...item, text } : item)));
-
-  async function save(status: Summary["status"]) {
+  async function save(items: SummaryItem[], status: Summary["status"]) {
     const found = summaryProblem(items);
     if (found) return setProblem(found);
     setBusy(true);
@@ -90,141 +60,97 @@ function Editor({
           expected_revision: summary.revision,
         },
       });
-      setEditing(null);
+      setDraft(null);
       onSaved();
     } catch (cause) {
       if (cause instanceof RequestError && cause.status === 409) {
         setProblem(
-          "The approved lines changed while you were editing, so this draft is out of date. Copy anything you need, then load the new draft.",
+          "The transcript changed while you were editing, so this draft is out of date. Copy anything you need, then load the new draft.",
         );
       } else setProblem(cause instanceof RequestError ? cause.message : "The summary was not saved. Try again.");
     } finally {
       setBusy(false);
     }
   }
+  const warning = problem ? (
+    <div role="alert" className="max-w-prose space-y-2 text-[0.9375rem]">
+      <p>{problem}</p>
+      {problem.startsWith("The transcript changed") ? <Button onClick={onSaved}>Load the new draft</Button> : null}
+    </div>
+  ) : null;
 
+  if (draft)
+    return (
+      <div className="space-y-4">
+        <ul className="space-y-3">
+          {draft.map((item, index) => (
+            <li key={item.id} className="flex items-start gap-1">
+              <textarea
+                aria-label={`Summary line ${index + 1}`}
+                autoFocus={index === draft.length - 1 && !item.text}
+                rows={2}
+                maxLength={1000}
+                value={item.text}
+                onChange={(event) => setDraft(draft.map((one) => (one.id === item.id ? { ...one, text: event.target.value } : one)))}
+                className={`${inputClass} py-2.5 leading-6`}
+              />
+              <Button variant="ghost" size="icon" aria-label={`Remove line ${index + 1}`} onClick={() => setDraft(draft.filter((one) => one.id !== item.id))}>
+                <Trash aria-hidden size={18} />
+              </Button>
+            </li>
+          ))}
+        </ul>
+        <Button onClick={() => setDraft([...draft, { id: crypto.randomUUID(), text: "", source_utterance_ids: [], origin: "clinician" }])}>
+          <Plus aria-hidden size={18} />
+          Add a line
+        </Button>
+        {warning}
+        <div className="flex flex-wrap gap-3 border-t border-paper-line pt-4">
+          <Button variant="solid" disabled={busy} onClick={() => save(draft, "draft")}>
+            Save
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setDraft(null);
+              setProblem(null);
+            }}
+          >
+            Cancel
+          </Button>
+        </div>
+      </div>
+    );
   return (
-    <div className="space-y-5">
-      {items.length ? (
-        <ul className="border-t border-paper-line">
-          {items.map((item) => (
-            <li key={item.id} className="border-b border-paper-line py-4">
-              {editing === item.id ? (
-                <>
-                  <label htmlFor={`item-${item.id}`} className="sr-only">
-                    Summary line
-                  </label>
-                  <textarea
-                    id={`item-${item.id}`}
-                    autoFocus
-                    rows={3}
-                    maxLength={1000}
-                    value={item.text}
-                    onChange={(event) => change(item.id, event.target.value)}
-                    className={`${inputClass} py-2.5 leading-6`}
-                  />
-                </>
-              ) : (
-                <p className="max-w-[65ch] leading-7 [overflow-wrap:anywhere]">{item.text || "Empty line"}</p>
-              )}
-              <div className="mt-1 flex flex-wrap items-center gap-x-4 text-[0.9375rem]">
-                {item.origin === "clinician" && !item.source_utterance_ids.length ? (
-                  <span className="text-ink-2">Written by the therapist, no transcript source</span>
-                ) : (
-                  item.source_utterance_ids.map((id) => {
-                    const source = sources[id];
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => onOpen(id)}
-                        className="min-h-11 text-left text-mint-deep underline underline-offset-4"
-                      >
-                        <span className="sr-only">Open </span>
-                        {source ? `Source: ${source.session_label}, ${formatClock(source.t_start_ms)}` : "Source"}
-                      </button>
-                    );
-                  })
-                )}
-                {item.origin === "clinician" && item.source_utterance_ids.length ? (
-                  <span className="text-ink-2">Worded by the therapist</span>
-                ) : null}
-                <span className="ml-auto flex">
-                  <button
-                    type="button"
-                    className="min-h-11 px-2 underline underline-offset-4"
-                    onClick={() => setEditing(editing === item.id ? null : item.id)}
-                  >
-                    {editing === item.id ? "Done" : "Edit"}
-                    <span className="sr-only"> line {items.indexOf(item) + 1}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="min-h-11 px-2 underline underline-offset-4"
-                    onClick={() => setItems((all) => all.filter((other) => other.id !== item.id))}
-                  >
-                    Remove<span className="sr-only"> line {items.indexOf(item) + 1}</span>
-                  </button>
-                </span>
-              </div>
+    <div className="space-y-4">
+      {summary.items.length ? (
+        <ul className="list-disc space-y-2 pl-5 marker:text-mint-deep">
+          {summary.items.map((item) => (
+            <li key={item.id} className="max-w-[65ch] leading-7 [overflow-wrap:anywhere]">
+              {item.text}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="max-w-prose border-t border-paper-line pt-5 text-ink-2">
-          There are no approved lines to draft from. You can still add a line of your own.
-        </p>
+        <p className="text-ink-2">Nothing to sum up yet. You can still write it yourself.</p>
       )}
-
-      <Button
-        onClick={() => {
-          const id = crypto.randomUUID();
-          setItems((all) => [...all, { id, text: "", source_utterance_ids: [], origin: "clinician" }]);
-          setEditing(id);
-        }}
-      >
-        <Plus aria-hidden size={18} />
-        Add a line
-      </Button>
-
-      <div className="space-y-3 border-t border-paper-line pt-5">
-        <p role="status" className="flex items-center gap-2 text-[0.9375rem]">
+      {warning}
+      <div className="flex flex-wrap items-center gap-3">
+        {ended && !approved && summary.items.length ? (
+          <Button variant="solid" disabled={busy} onClick={() => save(summary.items, "approved")}>
+            Approve
+          </Button>
+        ) : null}
+        <Button onClick={() => setDraft(summary.items)}>Edit</Button>
+        <p role="status" className="flex items-center gap-2 text-[0.9375rem] text-ink-2">
           {approved ? (
             <>
               <CheckCircle aria-hidden size={18} className="text-mint-deep" />
               Approved {formatDate(summary.updated_at)}
             </>
-          ) : dirty ? (
-            "You have changes that are not saved"
           ) : (
-            "Draft, not approved"
+            "Draft"
           )}
-        </p>
-        {problem ? (
-          <div role="alert" className="max-w-prose space-y-2 text-[0.9375rem]">
-            <p>{problem}</p>
-            {problem.startsWith("The approved lines changed") ? (
-              <Button onClick={onSaved}>Load the new draft</Button>
-            ) : null}
-          </div>
-        ) : null}
-        <div className="flex flex-wrap gap-3">
-          <Button onClick={() => save("draft")} disabled={busy || !dirty}>
-            Save draft
-          </Button>
-          <Button
-            variant="solid"
-            onClick={() => save("approved")}
-            disabled={busy || approved || !items.length || !ended}
-          >
-            Approve summary
-          </Button>
-        </div>
-        {!ended ? (
-          <p className="text-[0.9375rem] text-ink-2">You can approve the summary after the session ends.</p>
-        ) : null}
-        <p className="max-w-prose text-[0.9375rem] text-ink-2">
-          Approving keeps this summary in SignMind only. Nothing is sent to a medical record.
         </p>
       </div>
     </div>

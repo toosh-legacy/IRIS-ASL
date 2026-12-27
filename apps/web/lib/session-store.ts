@@ -76,7 +76,7 @@ export function upsertTranscript(view: SessionView, next: Transcript): SessionVi
     };
   }
   const previous = view.transcripts[index];
-  // Confirming and flagging keep the revision, so an equal one still applies.
+  // Saving a line keeps the revision, so an equal one still applies.
   if (next.revision < previous.revision) return view;
   const transcripts = view.transcripts.map((line, at) => (at === index ? next : line));
   if (next.state !== "retracted" && next.text === previous.text) return { ...view, transcripts };

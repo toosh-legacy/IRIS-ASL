@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { ContextItem, Transcript } from "@/lib/types";
-import { type ContextEntry, currentInsight, earlierFeeling } from "./insight-model";
+import { type ContextEntry, currentTopic } from "./insight-model";
 
 const line = (id: string, at: number, text: string, extra: Partial<Transcript> = {}): Transcript => ({
   session_id: "s",
@@ -18,7 +18,6 @@ const line = (id: string, at: number, text: string, extra: Partial<Transcript> =
   verification: "unreviewed",
   provider: "fixture",
   source_clip_available: false,
-  clarification_requested: false,
   persisted: false,
   ...extra,
 });
@@ -45,39 +44,21 @@ const ready = (id: string, items: ContextItem[]): ContextEntry => ({
   },
 });
 
-it("ignores unfinished captions and the therapist's own lines", () => {
+it("names the topic of the signer's newest finished line", () => {
   const lines = [
     line("a", 1, "I felt relieved."),
     line("b", 2, "I felt", { state: "provisional" }),
     line("c", 3, "I felt sad.", { speaker: "therapist" }),
   ];
-  expect(currentInsight(lines, { a: ready("a", [feeling("relieved")]) }).line?.utterance_id).toBe("a");
+  expect(currentTopic(lines, { a: ready("a", [feeling("relieved")]) })).toBe("Work");
+  expect(currentTopic(lines, {})).toBeNull();
 });
 
-it("drops a feeling whose words a correction removed", () => {
-  const insight = currentInsight([line("a", 1, "I felt tired.")], { a: ready("a", [feeling("relieved")]) });
-  expect(insight).toMatchObject({ items: [], topic: null, status: "updating" });
+it("passes over a line whose words changed after it was read", () => {
+  expect(currentTopic([line("a", 1, "I felt tired.")], { a: ready("a", [feeling("relieved")]) })).toBeNull();
 });
 
-it("keeps showing the last line it has read while the newest is being read", () => {
+it("keeps the last topic while the newest line is being read", () => {
   const lines = [line("a", 1, "I felt relieved."), line("b", 2, "Then we talked.")];
-  const insight = currentInsight(lines, { a: ready("a", [feeling("relieved")]) });
-  expect(insight.status).toBe("updating");
-  expect(insight.line?.utterance_id).toBe("a");
-});
-
-it("takes an earlier feeling only from the signer, about themselves, and not imagined", () => {
-  const lines = [
-    line("a", 1, "I felt relieved."),
-    line("b", 2, "He was nervous."),
-    line("c", 3, "I would be angry."),
-    line("d", 4, "The end."),
-  ];
-  const contexts = {
-    a: ready("a", [feeling("relieved")]),
-    b: ready("b", [feeling("nervous", { subject: "other" })]),
-    c: ready("c", [feeling("angry", { time_context: "hypothetical" })]),
-  };
-  expect(earlierFeeling(lines, contexts)?.item.value).toBe("relieved");
-  expect(earlierFeeling([lines[1], lines[3]], contexts)).toBeNull();
+  expect(currentTopic(lines, { a: ready("a", [feeling("relieved")]) })).toBe("Work");
 });

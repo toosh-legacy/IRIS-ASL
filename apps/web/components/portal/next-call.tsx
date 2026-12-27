@@ -45,14 +45,13 @@ export function NextCall({ meetings, role }: { meetings: Meeting[]; role: Role }
         )}
       </div>
       {other ? (
-        <div className="mt-3 border-t border-line pt-1 -mb-2 text-[0.9375rem] text-mist">
-          Trying this alone?{" "}
+        <div className="mt-3 -mb-2 border-t border-line pt-1 text-[0.9375rem] text-mist">
           <button
             type="button"
             onClick={() => setBlocked(!openRoleInNewTab(other.user.role, other, "/portal"))}
-            className="inline-flex min-h-11 items-center gap-1.5 text-paper underline underline-offset-4"
+            className="inline-flex min-h-11 items-center gap-1.5 text-mist hover:text-paper"
           >
-            Open {other.user.display_name}&apos;s side in a new tab
+            Demo: open {other.user.display_name}&apos;s side too
             <ArrowSquareOut aria-hidden size={18} />
           </button>
           {blocked ? <p role="alert">The browser blocked the new tab. Allow pop-ups for this page, then try again.</p> : null}

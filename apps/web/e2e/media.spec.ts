@@ -1,5 +1,5 @@
 import { type Page } from "@playwright/test";
-import { call, expect, join, launch, meeting, person, test } from "./helpers";
+import { call, expect, heard, join, launch, meeting, person, test, transcripts } from "./helpers";
 
 const frames = (page: Page) =>
   meeting.remoteVideo(page).evaluate((v: HTMLVideoElement) => v.getVideoPlaybackQuality().totalVideoFrames);
@@ -42,13 +42,16 @@ test("a dropped connection comes back with the same captions, once each", async 
     };
   });
   await join(client, demo);
-  await meeting.start(client.page).click();
-  await expect(meeting.settled(client.page, "relieved because")).toBeVisible();
+  await heard(client, "relieved because");
   const snapshots = () => client.frames.filter((f) => f.type === "snapshot").length;
   const before = snapshots();
   await client.page.evaluate(() => (window as unknown as { cutSockets: () => void }).cutSockets());
   await expect.poll(snapshots).toBeGreaterThan(before);
-  await expect(meeting.line(client.page, "relieved because")).toHaveCount(1);
+  // The conversation goes on after the drop, and no line is on the screen twice.
+  const count = transcripts(client).length;
+  await expect.poll(() => transcripts(client).length).toBeGreaterThan(count);
+  const ids = await client.page.locator("[data-utterance-id]").evaluateAll((all) => all.map((one) => one.getAttribute("data-utterance-id")));
+  expect(new Set(ids).size).toBe(ids.length);
 });
 
 test("the meeting works without a camera and says why", async ({ browser, request }) => {
@@ -57,6 +60,5 @@ test("the meeting works without a camera and says why", async ({ browser, reques
   await client.page.goto(`/setup?session=${demo.session_id}`);
   await expect(client.page.getByRole("main")).toContainText(/blocked the camera/i);
   await join(client, demo);
-  await meeting.start(client.page).click();
-  await expect(meeting.settled(client.page, "relieved because")).toBeVisible();
+  await heard(client, "relieved because");
 });

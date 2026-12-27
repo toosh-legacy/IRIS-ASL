@@ -1,9 +1,8 @@
 "use client";
 
 import { ArrowRight, Flag, Star } from "@phosphor-icons/react";
-import Link from "next/link";
 import { useState } from "react";
-import { Quote } from "@/components/evidence/evidence-detail";
+import { Quote } from "@/components/evidence/quote";
 import { formatDate } from "@/components/evidence/format";
 import { inputClass } from "@/components/insights/page-shell";
 import { Button } from "@/components/ui/button";
@@ -70,9 +69,9 @@ export function Detail({
         <p className="text-lg leading-7 [overflow-wrap:anywhere]">
           <Quote text={line.text} spans={line.items.filter((item) => points.some((p) => p.origin === "said" && p.value === item.value)).map((item) => item.source_span)} />
         </p>
-        <Link href={`/review/${line.session_id}`} className="inline-flex min-h-9 items-center text-[0.9375rem] text-mint-deep underline underline-offset-4">
+        <p className="mt-1 text-[0.9375rem] text-ink-2">
           {formatDate(line.occurred_at)}, {line.session_label}
-        </Link>
+        </p>
         {points.length ? (
           <ul className="mt-2 flex flex-wrap gap-2">
             {points.map((point) => (

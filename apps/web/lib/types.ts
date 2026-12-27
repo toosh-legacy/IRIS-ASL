@@ -55,9 +55,7 @@ export interface Transcript {
   verification: Verification;
   provider: "iris5" | "asr1" | "fixture";
   source_clip_available: boolean;
-  /** Therapist asked the speaker to re-check this line. */
-  clarification_requested: boolean;
-  /** True once saved to approved history. */
+  /** True once saved to the patient's history. */
   persisted: boolean;
 }
 
@@ -419,11 +417,15 @@ export interface Meeting {
   checkin: number | null;
   records: PatientRecord[];
 }
-/** On its author's calendar only. */
+/** For the patient to do: set by them, or by their therapist. */
 export interface Reminder {
   id: string;
-  /** Who it is about, when a therapist said so. */
-  client: ClientRef | null;
+  client: ClientRef;
+  kind: "reminder" | "check_in";
+  /** Who set it. */
+  set_by: string;
+  /** Set by the person reading it. */
+  mine: boolean;
   title: string;
   due_at: string;
   done: boolean;

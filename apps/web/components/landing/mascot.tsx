@@ -1,3 +1,5 @@
+import "./landing.css";
+
 /**
  * Moss, the SignMind mascot: a small round listener with leaf ears and big hands. Drawn for this
  * project. The raised hands are a wave and applause, not a sign, so they never stand in for ASL.

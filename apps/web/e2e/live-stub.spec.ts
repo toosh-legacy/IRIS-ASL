@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { type APIRequestContext, type Browser, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { API, expect, join, launch, meeting, person, type Person, test } from "./helpers";
 
 /**
@@ -44,16 +44,24 @@ async function provider(who: Person, status = 201) {
     calls_url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/calls`,
     modality: "slr",
   };
-  await who.page.evaluate((live) => {
+  // A live session with both people in it, as far as this browser can tell.
+  await who.context.addInitScript((live) => {
+    const parse = JSON.parse;
+    JSON.parse = (text: string, reviver?: (key: string, value: unknown) => unknown) => {
+      const value = parse(text, reviver);
+      const session = value?.session;
+      if (session?.participants) {
+        session.mode = "live";
+        for (const one of session.participants) one.online = true;
+      }
+      return value;
+    };
+    // Patched here and not with routes, which drop requests sent while a page unloads.
     const real = window.fetch;
     window.fetch = async (input, init) => {
-      if (String(input).endsWith("/recognition/start")) {
+      if (String(input).endsWith("/recognition/start"))
         return Response.json({ mode: "live", stream_id: "str_stub", credentials: live });
-      }
       if (String(input).endsWith("/recognition/call")) return new Response(null, { status: 204 });
-      if (String(input).endsWith("/memory/query-captures"))
-        return Response.json({ capture_id: "cap_stub", mode: "live", credentials: live });
-      if (String(input).endsWith("/query-captures/cap_stub")) return new Response(null, { status: 204 });
       return real(input, init);
     };
   }, credentials);
@@ -90,13 +98,12 @@ const sent = (page: Page) => {
   return frames;
 };
 
-test("live captions send video only, relay events, and hang up on stop", async ({ browser, request }) => {
+test("live captions send video only, relay events, and hang up on leaving", async ({ browser, request }) => {
   const demo = await launch(request);
   const client = await person(browser, demo, "client");
   const frames = sent(client.page);
-  await join(client, demo);
   const stub = await provider(client);
-  await meeting.start(client.page).click();
+  await join(client, demo);
   await stub.emit({ type: "session.admitted" });
   await stub.emit({ type: "slr.transcript.delta", item_id: "i1", segments: [] });
   await expect.poll(() => frames.filter((f) => f.type === "provider.event").map((f) => f.event?.type)).toEqual([
@@ -114,17 +121,16 @@ test("live captions send video only, relay events, and hang up on stop", async (
       return reports.some((r) => r.type === "inbound-rtp" && r.kind === "video" && (r.packetsReceived ?? 0) > 0);
     }),
   ).toBe(true);
-  await meeting.stop(client.page).click();
+  await meeting.leave(client.page).click();
   await expect.poll(() => stub.calls).toContain("DELETE /calls/call_1");
 });
 
-test("reloading during live captions ends the call and leaves them startable", async ({ browser, request }) => {
+test("reloading during live captions ends the call and starts a new one", async ({ browser, request }) => {
   const demo = await launch(request);
   const client = await person(browser, demo, "client");
   const frames = sent(client.page);
-  await join(client, demo);
   const stub = await provider(client);
-  await meeting.start(client.page).click();
+  await join(client, demo);
   await stub.emit({ type: "session.admitted" });
   await expect.poll(() => frames.some((f) => f.type === "provider.event")).toBe(true);
   // Told to the server in the page's last moments. Playwright misses frames sent that late.
@@ -139,16 +145,15 @@ test("reloading during live captions ends the call and leaves them startable", a
   expect(await client.page.evaluate(() => localStorage.getItem("sent"))).toContain(
     '1{"type":"provider.failed","stream_id":"str_stub","code":"disconnected"}',
   );
-  await expect(meeting.start(client.page)).toBeEnabled();
   await expect.poll(() => stub.calls).toContain("DELETE /calls/call_1");
+  await expect.poll(() => stub.offers.length).toBe(2);
 });
 
 test("a live failure is shown and never replaced by simulated lines", async ({ browser, request }) => {
   const demo = await launch(request);
   const client = await person(browser, demo, "client");
-  await join(client, demo);
   await provider(client, 402);
-  await meeting.start(client.page).click();
+  await join(client, demo);
   await expect(client.page.getByRole("alert").filter({ hasText: "out of credits" })).toBeVisible();
   await expect(client.page.locator("[data-utterance-id]")).toHaveCount(0);
 });
@@ -172,9 +177,8 @@ async function expectNoMoreVideo(page: Page) {
 test("the therapist's stop cuts the signer's video even in the provider's waiting room", async ({ browser, request }) => {
   const demo = await launch(request);
   const client = await person(browser, demo, "client");
-  await join(client, demo);
   const stub = await provider(client);
-  await meeting.start(client.page).click();
+  await join(client, demo);
   await stub.emit({ type: "session.waiting", queue_position: 1 });
   await expect(client.page.getByText("You're number 1 in line.").first()).toBeVisible();
   await expect.poll(() => received(stub.page)).toBeGreaterThan(0);
@@ -198,9 +202,8 @@ test("the signer's video stops by itself after 20 s without our server", async (
     socket.connectToServer();
     cut.push(() => socket.close({ code: 1011 }));
   });
-  await join(client, demo);
   const stub = await provider(client);
-  await meeting.start(client.page).click();
+  await join(client, demo);
   await stub.emit({ type: "session.admitted" });
   await expect.poll(() => received(stub.page)).toBeGreaterThan(0);
   down = true;
@@ -210,126 +213,4 @@ test("the signer's video stops by itself after 20 s without our server", async (
   await client.page.clock.runFor(11_000);
   await expect.poll(() => stub.calls).toContain("DELETE /calls/call_1");
   await expectNoMoreVideo(stub.page);
-});
-
-/** A signer on their own page, ready to sign a search. `cameras` counts camera tracks still running. */
-async function searcher(browser: Browser, request: APIRequestContext) {
-  const demo = await launch(request);
-  const client = await person(browser, demo, "client");
-  const { page } = client;
-  await page.clock.install();
-  await page.goto("/history");
-  await expect(page.getByRole("button", { name: "Sign a search" })).toBeVisible();
-  const stub = await provider(client);
-  await page.evaluate(() => {
-    const devices = navigator.mediaDevices;
-    const open = devices.getUserMedia.bind(devices);
-    const tracks: MediaStreamTrack[] = [];
-    Object.assign(window, { tracks });
-    devices.getUserMedia = async (wanted) => {
-      const stream = await open(wanted);
-      tracks.push(...stream.getTracks());
-      return stream;
-    };
-  });
-  const cameras = () =>
-    page.evaluate(() => {
-      const { tracks } = window as unknown as { tracks: MediaStreamTrack[] };
-      return tracks.filter((track) => track.readyState === "live").length;
-    });
-  const searches: string[] = [];
-  page.on("request", (r) => {
-    if (r.url().endsWith("/memory/search")) searches.push(r.postData() ?? "");
-  });
-  const begin = async () => {
-    await page.getByRole("button", { name: "Sign a search" }).click();
-    expect(await cameras()).toBe(0);
-    await page.getByRole("button", { name: "Agree and start" }).click();
-    await expect(page.getByText("Waiting for signing")).toBeVisible();
-    expect(await cameras()).toBe(1);
-  };
-  return { page, stub, cameras, searches, begin };
-}
-const opened = (calls: string[]) => calls.filter((c) => c.startsWith("POST"));
-
-test("a signed search shows the words, searches only when told to, and hangs up", async ({ browser, request }) => {
-  const { page, stub, cameras, searches, begin } = await searcher(browser, request);
-  await begin();
-  await stub.emit({ type: "session.admitted" });
-  await stub.emit({ type: "slr.transcript.delta", item_id: "i1", text: "team", segments: [] });
-  await stub.emit({ type: "slr.transcript.done", item_id: "i1", text: "team meeting", segments: [] });
-  await expect(page.getByRole("status").getByText("team meeting")).toBeVisible();
-  await page.getByRole("button", { name: "Finish signing" }).click();
-  await expect(page.getByLabel("Your question")).toHaveValue("team meeting");
-  expect(await cameras()).toBe(0);
-  await expect.poll(() => stub.calls).toContain("DELETE /calls/call_1");
-  await expectNoMoreVideo(stub.page);
-  expect(opened(stub.calls)).toHaveLength(1);
-  expect(searches).toEqual([]);
-  await page.getByRole("button", { name: "Use this question" }).click();
-  await expect.poll(() => searches.length).toBe(1);
-  expect(searches[0]).toContain("team meeting");
-});
-
-test("cancelling a signed search releases the camera, hangs up and searches nothing", async ({ browser, request }) => {
-  const { page, stub, cameras, searches, begin } = await searcher(browser, request);
-  await begin();
-  await stub.emit({ type: "session.admitted" });
-  await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect.poll(cameras).toBe(0);
-  await expect.poll(() => stub.calls).toContain("DELETE /calls/call_1");
-  await expectNoMoreVideo(stub.page);
-  expect(opened(stub.calls)).toHaveLength(1);
-  expect(searches).toEqual([]);
-});
-
-test("a signed search the provider never admits gives up with an error", async ({ browser, request }) => {
-  const { page, stub, cameras, begin } = await searcher(browser, request);
-  await begin();
-  await expect.poll(() => received(stub.page)).toBeGreaterThan(0);
-  await page.clock.runFor(31_000);
-  await expect(page.getByRole("alert").filter({ hasText: "didn't answer" })).toBeVisible();
-  expect(await cameras()).toBe(0);
-  await expect.poll(() => stub.calls).toContain("DELETE /calls/call_1");
-});
-
-test("cancelling a signed search during call setup turns the camera off at once", async ({ browser, request }) => {
-  const { page, stub, cameras } = await searcher(browser, request);
-  let answerNow = () => {};
-  stub.gate.open = new Promise<void>((done) => (answerNow = done));
-  const toggle = page.getByRole("button", { name: "Sign a search" });
-  await toggle.click();
-  await page.getByRole("button", { name: "Agree and start" }).click();
-  await expect.poll(() => stub.offers.length).toBe(1);
-  expect(await cameras()).toBe(1);
-  await toggle.click(); // closes the panel
-  await expect.poll(cameras, { timeout: 1_000 }).toBe(0);
-  await expect(page.getByRole("alert").filter({ hasText: /search|service/ })).toHaveCount(0);
-  expect(stub.calls).not.toContain("DELETE /calls/call_1");
-  answerNow();
-  await expect.poll(() => stub.calls).toContain("DELETE /calls/call_1");
-  await expect(page.getByText("Waiting for signing")).toHaveCount(0);
-});
-
-test("a camera granted after a signed search was cancelled is released and never used", async ({ browser, request }) => {
-  const { page, stub, cameras } = await searcher(browser, request);
-  await page.evaluate(() => {
-    const devices = navigator.mediaDevices;
-    const open = devices.getUserMedia;
-    devices.getUserMedia = async (wanted) => {
-      await new Promise((grant) => Object.assign(window, { grant }));
-      const stream = await open(wanted);
-      Object.assign(window, { granted: true });
-      return stream;
-    };
-  });
-  await page.getByRole("button", { name: "Sign a search" }).click();
-  await page.getByRole("button", { name: "Agree and start" }).click();
-  await page.waitForFunction(() => "grant" in window);
-  await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  await page.evaluate(() => (window as unknown as { grant: (go: boolean) => void }).grant(true));
-  await page.waitForFunction(() => "granted" in window);
-  await expect.poll(cameras, { timeout: 1_000 }).toBe(0);
-  await page.waitForTimeout(500);
-  expect(stub.calls).toEqual([]);
 });

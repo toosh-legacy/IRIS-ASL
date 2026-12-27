@@ -1,27 +1,15 @@
 import { expect, it } from "vitest";
-import type { Evidence, Meeting, PatientRecord, Reminder } from "@/lib/types";
-import { calendarDays, connect, monthWeeks, nextMeeting, sharedGroups } from "./model";
+import type { Meeting, PatientRecord, Reminder } from "@/lib/types";
+import { calendarDays, monthWeeks, nextMeeting, sharedGroups } from "./model";
 
 const meeting = (id: string, extra: Partial<Meeting> = {}) =>
   ({ id, session_id: `s-${id}`, status: "ended", joinable: false, ...extra }) as Meeting;
-const line = (session: string, topic: string | null, ...feelings: [string, string?, string?][]) =>
-  ({
-    session_id: session,
-    topic,
-    speaker: "client",
-    items: feelings.map(([value, subject = "client", time_context = "past"]) => ({
-      kind: "reported_feeling",
-      value,
-      subject,
-      time_context,
-    })),
-  }) as Evidence;
 
-it("lays a month out in whole weeks starting on Sunday", () => {
+it("lays every month out in six whole weeks starting on Sunday", () => {
   const weeks = monthWeeks(2026, 1);
-  expect(weeks).toHaveLength(4);
-  expect([weeks[0][0]?.getDate(), weeks[3][6]?.getDate()]).toEqual([1, 28]);
-  expect(monthWeeks(2026, 7).every((week) => week.length === 7)).toBe(true);
+  expect(weeks.map((week) => week.length)).toEqual([7, 7, 7, 7, 7, 7]);
+  expect([weeks[0][0].getDate(), weeks[3][6].getDate(), weeks[4][0].getMonth()]).toEqual([1, 28, 2]);
+  expect(monthWeeks(2026, 7)[0][0].getMonth()).toBe(6);
 });
 
 it("puts a room that is open ahead of the next plan", () => {
@@ -38,7 +26,7 @@ it("puts meetings and reminders on their day, in order, each with its own kind",
       meeting("late", { status: "upcoming", starts_at: "2026-03-05T15:00:00" }),
       meeting("off", { status: "missed", starts_at: "2026-03-06T09:00:00" }),
     ],
-    [{ id: "r", title: "Ask", due_at: "2026-03-05T09:00:00", done: false, client: null } satisfies Reminder],
+    [{ id: "r", title: "Ask", due_at: "2026-03-05T09:00:00", done: false, client: { id: "c", display_name: "Jordan" }, kind: "check_in", set_by: "Dr. Lee", mine: false } satisfies Reminder],
   );
   expect(days.get("2026-03-05")?.map((item) => [item.id, item.kind])).toEqual([["r", "reminder"], ["late", "planned"]]);
   expect(days.get("2026-03-06")?.[0].kind).toBe("off");
@@ -55,31 +43,4 @@ it("groups what was shared by meeting, and by date when it belongs to none", () 
     [null, ["a", "c"]],
     ["Session 1", ["b", "d"]],
   ]);
-});
-
-it("links records to feelings only through a topic they share", () => {
-  const records = [
-    { id: "r1", topics: ["Family"] },
-    { id: "r2", topics: [] },
-  ] as unknown as PatientRecord[];
-  const links = connect(records, [line("s", "Family", ["Lonely"]), line("s", "Family", ["Lonely"]), line("s", null, ["Sad"])]);
-  expect(links.notes.map((r) => r.id)).toEqual(["r1"]);
-  expect(links.topicFeeling).toEqual([{ topic: "Family", feeling: "Lonely", count: 2 }]);
-  expect(links.feelings).toEqual(["Lonely"]);
-});
-
-it("keeps the newest records and the feelings said most when there are too many to draw", () => {
-  const records = ["new", "untagged", "older", "oldest"].map((id) => ({
-    id,
-    topics: id === "untagged" ? [] : ["Family"],
-  })) as unknown as PatientRecord[];
-  const evidence = [
-    line("s", "Family", ["Lonely"]),
-    line("s", "Work", ["Happy"]),
-    line("s", "Family", ["Happy"], ["Worried"]),
-    line("s", "Work", ["Worried"]),
-  ];
-  const links = connect(records, evidence, 2);
-  expect(links.notes.map((r) => r.id)).toEqual(["new", "older"]);
-  expect([...links.feelings].sort()).toEqual(["Happy", "Worried"]);
 });

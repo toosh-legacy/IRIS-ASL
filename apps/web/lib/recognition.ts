@@ -16,13 +16,12 @@ const MESSAGES: Record<string, string> = {
   quota_exceeded: "The caption service quota is used up.",
   waiting_timeout: "The caption service had no free slot. Try again in a few minutes.",
   too_many_waiting: "Too many sessions are waiting for the caption service. Try again in a few minutes.",
-  session_expired: "The caption session reached its time limit. Start captions again.",
+  session_expired: "The caption session reached its time limit. Choose Try again.",
   overloaded: "The caption service is busy. Try again shortly.",
-  invalid_api_key: "The caption service rejected this session's key. Start captions again.",
+  invalid_api_key: "The caption service rejected this session's key. Choose Try again.",
   no_camera: "Turn on your camera first. Captions are made from your signing.",
   no_microphone: "Turn on your microphone first. Captions are made from your speech.",
   connection_lost: "The connection to the caption service dropped.",
-  no_answer: "The caption service didn't answer. Try again, or type your search.",
 };
 /** Trying again soon will not change these. */
 const PERMANENT = new Set([
@@ -43,8 +42,6 @@ const PERMANENT = new Set([
   "no_microphone",
 ]);
 const MAX_RETRIES = 2;
-/** A signed search gives up if the provider has not let it in by then. */
-const ADMIT_LIMIT_MS = 30_000;
 const retryDelay = (attempt: number) => 1_000 * 3 ** attempt;
 
 export class RecognitionError extends Error {
@@ -85,29 +82,9 @@ export interface ProviderEvent {
   type?: string;
   fatal?: boolean;
   reason?: string;
-  item_id?: string;
-  text?: string;
   queue_position?: number | null;
   error?: { code?: string };
   session?: { config?: { slr?: { sign_activity_detection?: { autotrigger?: boolean } } } };
-}
-
-/** Each transcript event carries its utterance's full text so far, so later ones replace earlier ones. */
-export class QueryText {
-  private items = new Map<string, { text: string; done: boolean }>();
-  apply(event: ProviderEvent): { text: string; settled: boolean } | null {
-    const match = /^(?:slr|asr)\.transcript\.(delta|done)$/.exec(event.type ?? "");
-    if (!match || typeof event.text !== "string") return null;
-    this.items.set(event.item_id ?? "", { text: event.text.trim(), done: match[1] === "done" });
-    return this.current;
-  }
-  get current() {
-    const items = [...this.items.values()];
-    return {
-      text: items.map((item) => item.text).filter(Boolean).join(" "),
-      settled: items.every((item) => item.done),
-    };
-  }
 }
 
 /** Browser side of one provider call. */
@@ -381,108 +358,4 @@ export class Recognition extends Store<RecognitionState> {
     this.streamId = null;
     this.seenLive = false;
   }
-}
-
-/**
- * One signed search, on its own provider call. The words go only to `onText`: they stay in this
- * browser until the person has read them and submitted the search.
- */
-export async function startQueryCapture(
-  credentials: LiveCredentials,
-  handlers: {
-    onState?: (state: ProcessingState) => void;
-    onText: (text: string, settled: boolean) => void;
-    onError: (message: string) => void;
-    /** The provider's address for this call, so the server can hang up if this page can't. */
-    onCall?: (callUrl: string) => void;
-    /** Cancel: camera off and call closed at once, however far setup had got. */
-    signal?: AbortSignal;
-  },
-): Promise<{ stop: () => Promise<void>; stream: MediaStream | null }> {
-  const inert = { stop: async () => {}, stream: null };
-  const slr = credentials.modality === "slr";
-  let stream: MediaStream;
-  handlers.onState?.("starting");
-  try {
-    stream = await navigator.mediaDevices.getUserMedia(
-      slr ? { video: { width: { ideal: 1280 }, height: { ideal: 720 } } } : { audio: true },
-    );
-  } catch {
-    handlers.onState?.("error");
-    handlers.onError(
-      `SignMind couldn't use your ${slr ? "camera" : "microphone"}. Allow it in the browser's site settings, or type your search.`,
-    );
-    return inert;
-  }
-  if (handlers.signal?.aborted) {
-    stream.getTracks().forEach((track) => track.stop());
-    return inert;
-  }
-
-  const query = new QueryText();
-  let settled: (() => void) | null = null;
-  let over = false;
-  const closing = () => call.close();
-  const release = () => {
-    clearTimeout(limit);
-    handlers.signal?.removeEventListener("abort", abandon);
-    window.removeEventListener("pagehide", closing);
-    stream.getTracks().forEach((track) => track.stop());
-  };
-  const abandon = () => {
-    over = true;
-    call.close();
-    release();
-    settled?.();
-  };
-  const failed = (error: unknown) => {
-    if (over) return;
-    abandon();
-    handlers.onState?.("error");
-    handlers.onError(isKnown(error) ? error.message : "The signed search couldn't start. Type your search instead.");
-  };
-  let refusal = "no_answer";
-  const limit = setTimeout(() => failed(new RecognitionError(refusal)), ADMIT_LIMIT_MS);
-  const call = new ProviderCall(credentials, stream.getTracks()[0], {
-    event: (event) => {
-      if (event.type === "session.waiting") refusal = "waiting_timeout";
-      if (event.type === "session.admitted") {
-        clearTimeout(limit);
-        handlers.onState?.("active");
-      }
-      const update = query.apply(event);
-      if (!update) return;
-      handlers.onText(update.text, update.settled);
-      if (update.settled) settled?.();
-    },
-    failed,
-  });
-  window.addEventListener("pagehide", closing);
-  handlers.signal?.addEventListener("abort", abandon);
-  try {
-    // On its own line: `onCall?.(await ...)` skips the call itself when nobody passed onCall.
-    const callUrl = await call.open();
-    handlers.onCall?.(callUrl);
-  } catch (error) {
-    failed(error);
-    return inert;
-  }
-
-  return {
-    stream,
-    async stop() {
-      if (over) return;
-      over = true;
-      call.send("slr.stop");
-      release();
-      // The final text follows slr.stop. Wait briefly for it, but only if a phrase is unfinished.
-      if (!query.current.settled)
-        await Promise.race([
-          new Promise<void>((resolve) => (settled = resolve)),
-          new Promise((resolve) => setTimeout(resolve, 5_000)),
-        ]);
-      call.close();
-      handlers.onState?.("idle");
-    },
-  };
 }

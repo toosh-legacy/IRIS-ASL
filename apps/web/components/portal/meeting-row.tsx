@@ -18,8 +18,8 @@ const STATUS: Record<Meeting["status"], string> = {
   cancelled: "Cancelled",
 };
 
-/** One meeting in full, with whatever was published for it. */
-export function MeetingRow({ meeting, role, onChanged }: { meeting: Meeting; role: Role; onChanged: () => void }) {
+/** One meeting in full, with whatever was published for it. `join` is off when the card above already offers it. */
+export function MeetingRow({ meeting, role, join, onChanged }: { meeting: Meeting; role: Role; join: boolean; onChanged: () => void }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   const off = meeting.status === "cancelled";
@@ -52,7 +52,7 @@ export function MeetingRow({ meeting, role, onChanged }: { meeting: Meeting; rol
             With {role === "client" ? meeting.therapist_name : meeting.client.display_name}. {STATUS[meeting.status]}
           </p>
         </div>
-        {meeting.joinable ? <JoinButton meeting={meeting} /> : null}
+        {join && meeting.joinable ? <JoinButton meeting={meeting} /> : null}
       </div>
       {meeting.records.map((record) => (
         <details key={record.id} className="group mt-1">
@@ -66,12 +66,12 @@ export function MeetingRow({ meeting, role, onChanged }: { meeting: Meeting; rol
           </div>
         </details>
       ))}
-      {meeting.status === "ended" && meeting.session_id ? (
+      {role === "therapist" && meeting.status === "ended" && meeting.session_id ? (
         <Link
           href={`/review/${meeting.session_id}`}
           className="inline-flex min-h-11 items-center text-[0.9375rem] font-medium text-mint-deep underline underline-offset-4"
         >
-          {role === "client" ? "Check your lines" : "Open the review"}
+          Transcript and summary
           <span className="sr-only"> from {meeting.title}</span>
         </Link>
       ) : null}

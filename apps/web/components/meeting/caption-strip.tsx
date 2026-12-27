@@ -1,82 +1,54 @@
 "use client";
 
-import { CheckCircleIcon } from "@phosphor-icons/react";
-import { useState } from "react";
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import type { Role, SessionState, Transcript } from "@/lib/types";
-import { isProcessing, type CaptionStatus } from "./status";
-import { lineState, type LineHandlers } from "./transcript-line";
-import { Announcer, StatusDetail } from "./transcript-panel";
+import type { Transcript } from "@/lib/types";
+import type { CaptionStatus } from "./status";
 
 /**
- * The newest words, directly under the picture so they never cover hands or a face. Its height is
- * reserved, so the picture doesn't resize as people talk. The transcript panel has the rest.
+ * The newest words from both people, directly under the picture so they never cover hands or a face.
+ * Its height is reserved, so the picture doesn't resize as people talk.
  */
 export function CaptionStrip({
-  session,
-  role,
   transcripts,
   status,
   size,
   shown,
-  toCheck,
-  asker,
-  handlers,
-  onCorrect,
+  onRetry,
 }: {
-  session: SessionState;
-  role: Role;
   transcripts: Transcript[];
   status: CaptionStatus;
   size: number;
   shown: boolean;
-  /** Your own line the other person asked you to check. */
-  toCheck: Transcript | null;
-  asker: string;
-  handlers: LineHandlers;
-  /** Opens the transcript at this line, ready to edit. */
-  onCorrect: (id: string) => void;
+  onRetry: () => void;
 }) {
   const lines = transcripts.filter((line) => line.state !== "retracted").slice(-2);
   return (
     <div className="shrink-0">
-      <StatusDetail status={status} />
-      {toCheck && (
-        <p role="status" className="flex flex-wrap items-center gap-x-3 border-b border-line bg-panel-2 px-4 text-[0.9375rem] text-amber sm:px-5">
-          <span className="py-1.5">{asker} asked you to check a line.</span>
-          <button
-            type="button"
-            onClick={() => onCorrect(toCheck.utterance_id)}
-            className="min-h-11 font-medium text-paper underline underline-offset-4"
-          >
-            Check it
-          </button>
-        </p>
-      )}
+      <StatusDetail status={status} onRetry={onRetry} />
       {shown && (
         <section
           aria-label="Live captions"
           className="flex max-h-[30dvh] min-h-24 flex-col justify-end overflow-y-auto bg-slate px-4 py-1.5 sm:px-5 lg:min-h-28 short:min-h-14"
         >
-          {lines.length === 0 ? (
-            <p className="m-auto text-[0.9375rem] text-mist">
-              {isProcessing(session) ? "Captions are on. The first line will appear here." : "Captions will appear here."}
-            </p>
-          ) : (
-            <ul className="mx-auto w-full max-w-5xl">
-              {lines.map((line, index) => (
-                <Line
+          <ul className="mx-auto w-full max-w-4xl space-y-1 text-center">
+            {lines.map((line, index) => {
+              const settled = line.state === "settled" || line.state === "corrected";
+              return (
+                <li
                   key={line.utterance_id}
-                  line={line}
-                  own={line.speaker === role}
-                  older={index < lines.length - 1}
-                  size={size}
-                  handlers={handlers}
-                  onCorrect={onCorrect}
-                />
-              ))}
-            </ul>
-          )}
+                  data-utterance-id={line.utterance_id}
+                  data-state={line.state}
+                  className={`leading-snug [overflow-wrap:anywhere] ${index < lines.length - 1 ? "text-mist max-lg:hidden short:hidden" : ""} ${settled ? "" : "opacity-85"}`}
+                  // In rem, so captions also follow the text size set in the browser.
+                  style={{ fontSize: `${size / 16}rem` }}
+                >
+                  <span className="mr-2 font-semibold text-mint">{line.speaker_name}</span>
+                  {line.text}
+                </li>
+              );
+            })}
+          </ul>
         </section>
       )}
       <Announcer transcripts={transcripts} />
@@ -84,61 +56,36 @@ export function CaptionStrip({
   );
 }
 
-function Line({
-  line,
-  own,
-  older,
-  size,
-  handlers,
-  onCorrect,
-}: {
-  line: Transcript;
-  own: boolean;
-  older: boolean;
-  size: number;
-  handlers: LineHandlers;
-  onCorrect: (id: string) => void;
-}) {
-  const [busy, setBusy] = useState(false);
-  const state = lineState(line);
-  const settled = line.state === "settled" || line.state === "corrected";
-  const confirm = async () => {
-    setBusy(true);
-    await handlers.act(line, "confirm");
-    setBusy(false);
-  };
+/** Only when something needs saying. While captions simply run, there is nothing here. */
+function StatusDetail({ status, onRetry }: { status: CaptionStatus; onRetry: () => void }) {
+  if (!status.detail) return null;
+  const error = status.tone === "error";
   return (
-    <li className={`flex flex-wrap items-center gap-x-4 lg:min-h-12 lg:flex-nowrap ${older ? "text-mist max-lg:hidden short:hidden" : ""}`}>
-      <div className="min-w-0 flex-1 max-lg:basis-full lg:flex lg:items-baseline lg:gap-3 short:basis-0">
-        <p className="flex shrink-0 items-center gap-x-2 text-sm text-mist">
-          <span className="font-semibold text-paper">{line.speaker_name}</span>
-          <span className={`flex items-center gap-1 ${state.tone}`}>
-            <state.icon aria-hidden size={16} />
-            {state.label}
-          </span>
-        </p>
-        <p
-          className={`min-w-0 leading-snug break-words ${
-            settled ? "" : "underline decoration-amber decoration-dashed decoration-1 underline-offset-4"
-          }`}
-          style={{ fontSize: `${size / 16}rem` }}
-        >
-          {line.text}
-        </p>
-      </div>
-      {own && settled && (
-        <div className="-ml-3 flex shrink-0 items-center lg:ml-0">
-          {line.verification !== "confirmed" && (
-            <Button variant="ghost" className="px-3 text-mint" disabled={busy} onClick={confirm}>
-              <CheckCircleIcon aria-hidden size={18} />
-              Confirm
-            </Button>
-          )}
-          <Button variant="ghost" className="px-3 text-paper" disabled={busy} onClick={() => onCorrect(line.utterance_id)}>
-            Correct
-          </Button>
-        </div>
-      )}
-    </li>
+    <div className={`flex flex-wrap items-center gap-x-4 border-b border-line bg-panel-2 px-4 py-1.5 text-[0.9375rem] sm:px-5 ${error ? "text-stop" : status.tone === "busy" ? "text-amber" : "text-paper"}`}>
+      <p role={error ? "alert" : "status"}>{status.detail}</p>
+      {status.canRetry ? (
+        <Button size="sm" onClick={onRetry}>
+          Try again
+        </Button>
+      ) : null}
+    </div>
   );
+}
+
+/** Reads out each line once, when its words have settled. Unfinished captions are never spoken. */
+function Announcer({ transcripts }: { transcripts: Transcript[] }) {
+  const region = useRef<HTMLDivElement>(null);
+  const spoken = useRef<Map<string, string> | null>(null);
+  useEffect(() => {
+    const first = spoken.current === null;
+    const said = (spoken.current ??= new Map());
+    const fresh = transcripts.filter(
+      (line) =>
+        (line.state === "settled" || line.state === "corrected") && said.get(line.utterance_id) !== line.text,
+    );
+    for (const line of fresh) said.set(line.utterance_id, line.text);
+    if (!first && fresh.length && region.current)
+      region.current.textContent = fresh.map((line) => `${line.speaker_name}: ${line.text}`).join(" ");
+  }, [transcripts]);
+  return <div ref={region} aria-live="polite" className="sr-only" />;
 }

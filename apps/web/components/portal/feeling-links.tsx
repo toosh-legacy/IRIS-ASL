@@ -2,7 +2,7 @@
 
 import { ArrowRight } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
-import { Quote } from "@/components/evidence/evidence-detail";
+import { Quote } from "@/components/evidence/quote";
 import { formatDate } from "@/components/evidence/format";
 import { Button } from "@/components/ui/button";
 import { RequestError, api } from "@/lib/api";
@@ -10,35 +10,26 @@ import type { Evidence, FeelingLink, Threads } from "@/lib/types";
 import type { Kinds } from "./model";
 import { TONE } from "./tone";
 
-const FILTERS = [
-  ["all", "All"],
-  ["changed", "Turned around"],
-  ["returned", "Came back"],
-] as const;
-const FEW = 6;
+const FEW = 3;
 
-/** Pairs of lines from different meetings about the same matter. With `limit`, a short preview. */
+/** Pairs of lines from different meetings about the same matter. The newest few first. */
 export function FeelingLinks({
   threads,
   evidence,
   kinds,
-  limit,
   onDismissed,
 }: {
   threads: Threads;
   evidence: Evidence[];
   kinds: Kinds;
-  limit?: number;
   onDismissed: () => void;
 }) {
-  const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>("all");
   const [all, setAll] = useState(false);
   const [note, setNote] = useState("");
   const status = useRef<HTMLParagraphElement>(null);
   const lines = new Map(evidence.map((line) => [line.utterance_id, line]));
   const known = threads.links.filter((link) => lines.has(link.from_utterance_id) && lines.has(link.to_utterance_id));
-  const matching = known.filter((link) => filter === "all" || link.kind === filter);
-  const shown = matching.slice(0, limit ?? (all ? Infinity : FEW));
+  const shown = known.slice(0, all ? Infinity : FEW);
 
   async function dismiss(link: FeelingLink) {
     try {
@@ -56,15 +47,6 @@ export function FeelingLinks({
 
   return (
     <div>
-      {limit === undefined && known.length ? (
-        <div role="group" aria-label="Which links" className="mb-4 flex flex-wrap gap-2">
-          {FILTERS.map(([id, label]) => (
-            <Button key={id} variant={filter === id ? "solid" : "quiet"} aria-pressed={filter === id} onClick={() => setFilter(id)}>
-              {label} ({id === "all" ? known.length : known.filter((link) => link.kind === id).length})
-            </Button>
-          ))}
-        </div>
-      ) : null}
       <p ref={status} role="status" tabIndex={-1} className="mb-3 text-[0.9375rem] empty:hidden">
         {note}
       </p>
@@ -101,9 +83,9 @@ export function FeelingLinks({
           states a feeling.
         </p>
       )}
-      {limit === undefined && matching.length > FEW ? (
+      {known.length > FEW ? (
         <Button className="mt-3" aria-expanded={all} onClick={() => setAll(!all)}>
-          {all ? "Show fewer links" : `Show all ${matching.length} links`}
+          {all ? "Show fewer" : `Show all ${known.length}`}
         </Button>
       ) : null}
     </div>

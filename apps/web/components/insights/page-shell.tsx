@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarBlank, ChatText, FolderOpen, House, SignOut, UsersThree, type Icon } from "@phosphor-icons/react";
+import { CalendarBlank, FolderOpen, House, SignOut, UsersThree, type Icon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect } from "react";
@@ -21,7 +21,6 @@ const MENU: Record<Role, { href: string; label: string; Icon: Icon }[]> = {
   client: [
     { href: "/portal", label: "Home", Icon: House },
     { href: "/portal/shared", label: "Shared with you", Icon: FolderOpen },
-    { href: "/history", label: "Your words", Icon: ChatText },
   ],
 };
 

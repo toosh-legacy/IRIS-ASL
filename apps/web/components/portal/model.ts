@@ -1,4 +1,4 @@
-import type { Evidence, Meeting, PatientRecord, Reminder, Threads } from "@/lib/types";
+import type { Meeting, PatientRecord, Reminder, Threads } from "@/lib/types";
 
 /** The reader's local day, as 2026-01-31. */
 export function dayKey(moment: string | Date): string {
@@ -7,13 +7,10 @@ export function dayKey(moment: string | Date): string {
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 }
 
-/** Weeks of a month, Sunday first. Null pads the days that belong to its neighbours. */
-export function monthWeeks(year: number, month: number): (Date | null)[][] {
-  const days = new Date(year, month + 1, 0).getDate();
-  const cells: (Date | null)[] = Array(new Date(year, month, 1).getDay()).fill(null);
-  for (let day = 1; day <= days; day++) cells.push(new Date(year, month, day));
-  while (cells.length % 7) cells.push(null);
-  return Array.from({ length: cells.length / 7 }, (_, week) => cells.slice(week * 7, week * 7 + 7));
+/** Six whole weeks that hold a month, Sunday first, so every month is the same height. */
+export function monthWeeks(year: number, month: number): Date[][] {
+  const first = 1 - new Date(year, month, 1).getDay();
+  return Array.from({ length: 6 }, (_, week) => Array.from({ length: 7 }, (_, day) => new Date(year, month, first + week * 7 + day)));
 }
 
 export const isAhead = (meeting: Meeting) => meeting.status === "open" || meeting.status === "upcoming";
@@ -71,52 +68,7 @@ export function sharedGroups(records: PatientRecord[], meetings: Meeting[]): Sha
   return [...groups.values()].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 
-const feelingsOf = (line: Evidence) =>
-  line.items.filter(
-    (item) => item.kind === "reported_feeling" && item.subject === "client" && item.time_context !== "hypothetical",
-  );
-
 /** Which kind each feeling word belongs to, as the server grouped them. */
 export type Kinds = Map<string, { label: string; direction: number }>;
 export const kindsOf = (threads: Threads | null): Kinds =>
   new Map(threads?.families.flatMap(({ label, direction, mentions }) => mentions.map((m) => [m.value, { label, direction }] as const)));
-
-export interface Links {
-  notes: PatientRecord[];
-  topics: string[];
-  feelings: string[];
-  noteTopic: { note: string; topic: string }[];
-  topicFeeling: { topic: string; feeling: string; count: number }[];
-}
-/**
- * Which records name a topic, and which feelings were said about it. Shared words, never a cause.
- * With a limit: the newest records and the feelings said most, which is as many as can be read.
- */
-export function connect(records: PatientRecord[], evidence: Evidence[], limit = Infinity, kinds: Kinds = new Map()): Links {
-  const pairs = new Map<string, { topic: string; feeling: string; count: number }>();
-  for (const line of evidence) {
-    if (!line.topic || line.speaker !== "client") continue;
-    for (const feeling of new Set(feelingsOf(line).map((item) => kinds.get(item.value)?.label ?? item.value))) {
-      const key = JSON.stringify([line.topic, feeling]);
-      const pair = pairs.get(key) ?? { topic: line.topic, feeling, count: 0 };
-      pair.count++;
-      pairs.set(key, pair);
-    }
-  }
-  const said = new Map<string, number>();
-  for (const { feeling, count } of pairs.values()) said.set(feeling, (said.get(feeling) ?? 0) + count);
-  const most = new Set([...said].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([feeling]) => feeling));
-  const topicFeeling = [...pairs.values()].filter((p) => most.has(p.feeling)).sort((a, b) => b.count - a.count);
-  const noteTopic = records.filter((record) => record.topics.length).slice(0, limit).flatMap((record) => record.topics.map((topic) => ({ note: record.id, topic })));
-  const topics = [...new Set([...topicFeeling.map((p) => p.topic), ...noteTopic.map((p) => p.topic)])];
-  const byTopic = (topic: string) => topics.indexOf(topic);
-  const first = new Map(noteTopic.toReversed().map((p) => [p.note, byTopic(p.topic)]));
-  return {
-    // Ordering by topic keeps the lines from crossing more than they must.
-    notes: records.filter((r) => first.has(r.id)).sort((a, b) => first.get(a.id)! - first.get(b.id)!),
-    topics,
-    feelings: [...new Set(topicFeeling.toSorted((a, b) => byTopic(a.topic) - byTopic(b.topic)).map((p) => p.feeling))],
-    noteTopic,
-    topicFeeling,
-  };
-}

@@ -29,7 +29,7 @@ export function CheckIn({ meeting, onChanged }: { meeting: Meeting; onChanged: (
         How are you today?
       </h2>
       <p className="mt-1 max-w-prose text-ink-2">
-        Optional. {meeting.therapist_name} sees your answer with this meeting. Tap it again to take it back.
+        Optional. {meeting.therapist_name} sees your answer.
       </p>
       <div role="group" aria-labelledby="checkin-title" className="mt-3 grid grid-cols-5 gap-2 sm:max-w-xl">
         {MOODS.map(({ rating, word, Icon, weight }) => {

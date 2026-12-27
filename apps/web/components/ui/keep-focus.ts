@@ -33,7 +33,7 @@ function nearest({ parents }: Trail): HTMLElement | null {
 }
 
 /**
- * A button often removes itself by working: Confirm, Save, Start captions. The browser then drops
+ * A button often removes itself by working: Cancel, Save, Try again. The browser then drops
  * focus to the top of the page. This moves it to the nearest control that is still there.
  */
 export function keepFocus() {

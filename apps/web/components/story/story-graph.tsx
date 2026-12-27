@@ -24,7 +24,7 @@ const VIEWS = [
   { id: "wants", label: "Wants" },
 ] as const satisfies readonly { id: View; label: string }[];
 const READING: Record<View, string> = {
-  trend: "One point for each visit, named after what happened. The lower lines count how many lines named a pleasant or an unpleasant feeling.",
+  trend: "One point for each visit, named after what happened.",
   radar: "Further out means the part came up in more visits. Pick another lens to change what is around the circle.",
   wants: "Each row starts where the want was said. A filled dot is the line where it came true.",
   sides: "Time runs from left to right. Pleasant feelings are above, unpleasant ones below. Height inside a side means nothing.",
@@ -84,7 +84,7 @@ export function StoryGraph({
   if (!story.moments.length)
     return (
       <p className="max-w-prose text-ink-2">
-        Nothing to show yet. This fills in as {name} approves lines in your meetings.
+        Nothing to show yet. This fills in as you and {name} meet.
       </p>
     );
   return (

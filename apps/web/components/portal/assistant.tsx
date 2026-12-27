@@ -1,10 +1,9 @@
 "use client";
 
 import { PaperPlaneRight } from "@phosphor-icons/react";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Quote } from "@/components/evidence/evidence-detail";
-import { formatClock, formatDate } from "@/components/evidence/format";
+import { Quote } from "@/components/evidence/quote";
+import { formatDate } from "@/components/evidence/format";
 import { inputClass } from "@/components/insights/page-shell";
 import { Button } from "@/components/ui/button";
 import { RequestError, api } from "@/lib/api";
@@ -48,7 +47,7 @@ export function Assistant({ client }: { client: ClientRef }) {
         Ask about {name}&apos;s history
       </h2>
       <p className="mt-1 max-w-prose text-ink-2">
-        A basic search of approved lines and your records. It shows where each answer comes from, and gives no opinion.
+        Searches what was said and your records.
       </p>
       <div ref={log} role="log" aria-label="Conversation" className="mt-4 max-h-[36rem] space-y-6 overflow-y-auto empty:hidden">
         {turns.map((turn, index) => (
@@ -110,12 +109,9 @@ function Answer({ answer }: { answer: AskAnswer }) {
             <p className="text-lg leading-7 [overflow-wrap:anywhere]">
               <Quote text={line.quote} spans={line.feelings.map((feeling) => feeling.source_span)} />
             </p>
-            <Link
-              href={`/review/${line.session_id}`}
-              className="inline-flex min-h-11 items-center text-[0.9375rem] text-mint-deep underline underline-offset-4"
-            >
-              {line.session_label}, {formatDate(line.occurred_at)}, at {formatClock(line.t_start_ms)}
-            </Link>
+            <p className="text-[0.9375rem] text-ink-2">
+              {line.session_label}, {formatDate(line.occurred_at)}
+            </p>
           </li>
         ))}
         {answer.records.map((record) => (

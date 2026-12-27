@@ -1,4 +1,4 @@
-import { API, call, expect, join, launch, meeting, person, rest, test } from "./helpers";
+import { API, expect, join, launch, meeting, person, rest, test } from "./helpers";
 import type { Meeting, PatientRecord } from "../lib/types";
 
 test("two tabs, one door each, meet in the same call", async ({ page, context }) => {
@@ -21,8 +21,6 @@ test("two tabs, one door each, meet in the same call", async ({ page, context })
     }),
   );
   expect(sessions[0]).toBe(sessions[1]);
-  await page.getByRole("button", { name: "Settings" }).click();
-  await expect(page.getByRole("switch", { name: "Live processing" })).not.toBeChecked();
   expect(page.url() + other.url()).not.toContain("token");
 });
 
@@ -62,14 +60,14 @@ test("the patient sees a record only while it is published", async ({ browser, r
   await expect(shared.getByRole("heading", { name: "Example prescription" })).toBeVisible();
 
   const { page } = therapist;
-  await page.goto(`/portal/patients/${demo.client_id}?tab=personal`);
+  await page.goto(`/portal/patients/${demo.client_id}?tab=notes`);
   await expect(page.getByRole("heading", { name: "Family dinners" })).toBeVisible();
-  await page.getByRole("button", { name: "Write a record" }).click();
+  await page.getByRole("button", { name: "Write a note" }).click();
   await page.getByLabel("Attach to a meeting").selectOption({ index: 2 });
   await page.getByLabel("Title").fill("Seats and slides");
   await page.getByLabel("Text", { exact: true }).fill("Try the seat by the window.");
-  await page.getByRole("button", { name: "Keep personal" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Personal records" })).toBeVisible();
+  await page.getByRole("button", { name: "Keep private" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Only you can read it" })).toBeVisible();
 
   await client.page.reload();
   await client.page.getByRole("tab", { name: "History" }).click();
@@ -78,17 +76,16 @@ test("the patient sees a record only while it is published", async ({ browser, r
   expect(received.join()).not.toContain("by the window");
 
   // Publishing reaches an open page by itself, in the list and on the meeting in the calendar.
-  await page.getByRole("button", { name: "Publish to patient Seats and slides" }).click();
-  await page.getByRole("tab", { name: "Published records" }).click();
+  await page.getByRole("button", { name: "Share with Jordan Seats and slides" }).click();
   await expect(page.getByRole("heading", { name: "Seats and slides" })).toBeVisible();
   await expect(shared.getByRole("heading", { name: "Seats and slides" })).toBeVisible({ timeout: 15_000 });
   await client.page.getByRole("tab", { name: "By meeting" }).click();
   await client.page.getByRole("list", { name: "Meetings and dates" }).getByRole("button", { name: /Session \d/ }).last().click();
   await expect(client.page.getByRole("tabpanel", { name: "By meeting" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Make personal Seats and slides" }).click();
+  await page.getByRole("button", { name: "Stop sharing Seats and slides" }).click();
   await expect(client.page.getByText("Seats and slides")).toHaveCount(0, { timeout: 15_000 });
-  await expect(client.page.getByRole("button", { name: /Publish|Edit|Delete/ })).toHaveCount(0);
+  await expect(client.page.getByRole("button", { name: /Share with|Edit|Delete/ })).toHaveCount(0);
   expect([...therapist.problems, ...client.problems]).toEqual([]);
 });
 
@@ -102,45 +99,39 @@ test("a planned meeting reaches the patient, who checks in and joins", async ({ 
   expect(meetings.find((m) => m.session_id === demo.session_id)?.checkin).toBe(2);
 
   const { page } = therapist;
-  await page.getByRole("button", { name: "Plan a meeting" }).click();
+  await page.getByRole("button", { name: "Add to calendar" }).click();
   await page.getByRole("combobox", { name: "Patient" }).selectOption({ label: "Jordan Vale" });
   await page.getByLabel("Title").fill("Extra call");
-  await page.getByRole("button", { name: "Add to calendar" }).click();
-  const planned = client.page.getByRole("region", { name: "Calendar" }).getByRole("listitem").filter({ hasText: "Extra call" });
-  await planned.getByRole("button", { name: /Join call/ }).click({ timeout: 15_000 });
+  await page.getByRole("form", { name: "Plan a meeting" }).getByRole("button", { name: "Add to calendar" }).click();
+  await client.page.getByRole("button", { name: "Join call Extra call" }).click({ timeout: 15_000 });
   await expect(client.page).toHaveURL(/\/setup\?session=/);
   const id = new URL(client.page.url()).searchParams.get("session")!;
   expect(id).not.toBe(demo.session_id);
-  await page.getByRole("listitem").filter({ hasText: "Extra call" }).getByRole("button", { name: /Join call/ }).click();
+  await page.getByRole("button", { name: "Join call Extra call" }).click();
   await expect(page).toHaveURL(new RegExp(id));
   const fresh = { ...demo, session_id: id };
   await Promise.all([join(therapist, fresh), join(client, fresh)]);
   expect([...therapist.problems, ...client.problems]).toEqual([]);
 });
 
-test("the therapist reads patterns, follows a topic and asks about the history", async ({ browser, request }) => {
+test("the therapist reads the story, asks about the history", async ({ browser, request }) => {
   const demo = await launch(request);
   const { page, problems } = await person(browser, demo, "therapist");
   await page.goto("/portal/patients");
-  await page.getByRole("button", { name: /^Jordan Vale/ }).click();
-  await page.getByRole("link", { name: "Open full history of Jordan Vale" }).click();
+  await page.getByRole("link", { name: /^Jordan Vale/ }).click();
   await page.getByRole("radio", { name: "Pleasant and unpleasant" }).check();
   await page.getByRole("region", { name: "Story graph" }).getByRole("button", { name: /^Excluded/ }).click();
   await expect(page.getByRole("complementary", { name: "Selected line" }).locator("mark")).toContainText(/excluded/i);
-  await page.getByRole("tab", { name: "Connections" }).click();
-  const topic = page.getByRole("list", { name: "Topics" }).getByRole("button", { name: "Family" });
-  await topic.click();
-  await expect(topic).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("region", { name: "What changed between visits" })).toBeVisible();
 
-  await page.getByRole("tab", { name: "Transcripts" }).click();
+  await page.getByRole("tab", { name: "Visits" }).click();
   const log = page.getByRole("log", { name: "Conversation" });
   await page.getByRole("button", { name: "How did Jordan feel about family?" }).click();
   await expect(log.locator("mark").first()).toBeVisible();
-  await expect(log.getByRole("link", { name: /Session \d, / }).first()).toBeVisible();
   await page.getByLabel("Your question").fill("Is Jordan depressed?");
   await page.keyboard.press("Enter");
   await expect(log).toContainText("I can't assess, explain or advise.");
-  await page.getByRole("link", { name: "Read Session 2" }).click();
+  await page.getByRole("list", { name: "Visits" }).getByRole("link").nth(1).click();
   await expect(page).toHaveURL(/\/review\//);
   expect(problems).toEqual([]);
 });
@@ -148,26 +139,26 @@ test("the therapist reads patterns, follows a topic and asks about the history",
 test("a patient is turned away from the therapist's patient page", async ({ browser, request }) => {
   const demo = await launch(request);
   const { page } = await person(browser, demo, "client");
-  await page.goto(`/portal/patients/${demo.client_id}?tab=personal`);
+  await page.goto(`/portal/patients/${demo.client_id}?tab=notes`);
   await expect(page.getByRole("heading", { name: "This page is for the therapist" })).toBeVisible();
   await expect(page.locator("body")).not.toContainText("Family dinners");
 });
 
-test("a note written during the call can be published to the patient", async ({ browser, request }) => {
-  const { demo, therapist, client } = await call(browser, request);
-  await meeting.open(therapist.page, "Insights");
-  const insights = meeting.insights(therapist.page);
-  await insights.getByRole("button", { name: "Note", exact: true }).click();
-  await insights.getByRole("textbox").first().fill("Ask for the slides early.");
-  await insights.getByRole("button", { name: "Save note" }).click();
-  await insights.getByRole("button", { name: "Publish to patient" }).click();
-  await expect(insights.getByText("Published to patient")).toBeVisible();
+test("a note written after the call can be shared with the patient", async ({ browser, request }) => {
+  const demo = await launch(request);
+  const [therapist, client] = await Promise.all([person(browser, demo, "therapist"), person(browser, demo, "client")]);
+  const { page } = therapist;
+  await join(therapist, demo);
+  await meeting.end(page);
+  const notes = page.getByRole("region", { name: "Your notes" });
+  await notes.getByRole("textbox").first().fill("Ask for the slides early.");
+  await notes.getByRole("button", { name: "Save note" }).click();
+  await notes.getByRole("button", { name: "Share with patient" }).click();
+  await expect(notes.getByText("Shared with patient")).toBeVisible();
   const { meetings } = await rest<{ meetings: Meeting[] }>(request, demo, "client", "/meetings");
   const records: PatientRecord[] = meetings.find((m) => m.session_id === demo.session_id)!.records;
   expect(records.map((r) => r.body)).toContain("Ask for the slides early.");
-  await meeting.end(therapist.page);
-  await client.page.getByRole("link", { name: "Back to your home page" }).click();
-  await client.page.getByRole("link", { name: "Shared with you" }).click();
+  await client.page.goto("/portal/shared");
   await expect(client.page.getByRole("tabpanel")).toContainText("Ask for the slides early.");
 });
 
@@ -197,7 +188,7 @@ test("a therapist adds a patient, and the link lets that person in once", async 
   await page.getByRole("textbox", { name: "Name" }).fill("Ravi Example");
   await page.getByRole("button", { name: "Add and get a link" }).click();
   const link = await page.getByRole("textbox", { name: "Invitation link for Ravi Example" }).inputValue();
-  await expect(page.getByRole("button", { name: /^Ravi Example.*Not signed up yet/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Ravi Example.*Not signed up yet/ })).toBeVisible();
 
   const visitor = await (await browser.newContext()).newPage();
   const requested: string[] = [];

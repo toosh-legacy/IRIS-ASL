@@ -14,18 +14,10 @@ const session = (client: ProcessingState, therapist: ProcessingState, hold: "cli
   }) as unknown as SessionState;
 const idle = { phase: "idle", queue: null, error: null } as const;
 
-it("tells each person who can start again after a stop", () => {
+it("says who paused captions", () => {
   const held = session("paused", "paused", "client");
-  expect(captionStatus(held, "client", idle).detail).toContain("Only you can start it again");
-  expect(captionStatus(held, "therapist", idle)).toMatchObject({ tone: "off", label: "Stopped by Maya" });
-  expect(captionStatus(held, "therapist", idle).detail).toContain("Only Maya can allow it again");
-});
-
-it("never shows captions as on after a reload left the live stream without a source", () => {
-  expect(captionStatus(session("active", "idle"), "client", idle, true)).toMatchObject({
-    tone: "busy",
-    label: "Captions interrupted",
-  });
+  expect(captionStatus(held, "therapist", idle)).toMatchObject({ tone: "off", detail: "Captions are paused by Maya." });
+  expect(captionStatus(held, "client", idle).label).toBe("Captions off");
 });
 
 it("names whose captions are running", () => {
@@ -36,9 +28,13 @@ it("names whose captions are running", () => {
 
 it("reports a failure rather than looking switched off", () => {
   const failed = { phase: "failed", queue: null, error: { code: "x", message: "Out of credits." } } as const;
-  expect(captionStatus(session("idle", "idle"), "client", failed)).toMatchObject({ tone: "error", detail: "Out of credits." });
+  expect(captionStatus(session("idle", "idle"), "client", failed)).toMatchObject({
+    tone: "error",
+    detail: "Out of credits.",
+    canRetry: true,
+  });
   expect(captionStatus(session("paused", "paused", "client"), "client", failed).detail).toBe("Out of credits.");
-  expect(captionStatus(session("paused", "paused", "therapist"), "client", failed).label).toBe("Stopped by Dr. Lee");
+  expect(captionStatus(session("paused", "paused", "therapist"), "client", failed).label).toBe("Captions paused");
   expect(captionStatus(session("error", "idle"), "client", idle).tone).toBe("error");
   expect(captionStatus(session("error", "idle"), "therapist", idle).detail).toContain("Maya");
 });

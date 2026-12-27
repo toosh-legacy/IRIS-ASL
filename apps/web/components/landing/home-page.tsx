@@ -11,7 +11,7 @@ const source = "text-mint-deep underline underline-offset-4";
 
 const STEPS = [
   ["Meet face to face", "A video call that fills the screen. Hands and faces stay in view, and captions sit below them."],
-  ["Read along", "ASL becomes English captions. The signer confirms or corrects a line before it is kept."],
+  ["Read along", "ASL becomes English captions by itself, and speech is captioned too. There is nothing to start."],
   ["Pick up where you left off", "The therapist sees what was said before on the same matter, with the date and the exact words."],
   ["Take it with you", "Plans and notes the therapist shares wait in the patient's portal, beside the next meeting."],
 ];
@@ -38,13 +38,13 @@ const PROBLEM = [
   },
 ];
 const ANSWER = [
-  ["100%", "of feelings and links shown open the exact line, meeting and date behind them."],
-  ["0", "feelings guessed from a face, a hand or signing speed. Only what the signer said counts."],
-  ["1", "person decides what is saved, corrected or deleted: the one who signed it."],
+  ["2", "languages in one call. ASL and spoken English are both captioned, from the moment you join."],
+  ["1", "button for the therapist's insights: the feeling now, this call as a graph, and every visit before."],
+  ["0", "feelings guessed from a face, a hand or signing speed. Only the words count."],
 ];
 const VALUE = [
-  ["For Deaf patients", "Less repeating yourself. Your words, your plans and your next call are in one place, and you decide what stays."],
-  ["For therapists", "Arrive knowing what was said last time. Each drafted summary line cites its source, so checking it is quick."],
+  ["For Deaf patients", "Less repeating yourself. Your words, your plans and your next call are in one place."],
+  ["For therapists", "Arrive knowing what was said last time. A drafted summary is ready when the call ends."],
   ["For clinics", "Offer video sessions to signing patients next to your interpreters, with a record both people can check."],
 ];
 
@@ -116,9 +116,6 @@ export function HomePage() {
                 </li>
               ))}
             </ol>
-            <Link href="/about" className={`${source} mt-8 inline-flex min-h-11 items-center`}>
-              How it works, in detail
-            </Link>
           </div>
         </section>
 

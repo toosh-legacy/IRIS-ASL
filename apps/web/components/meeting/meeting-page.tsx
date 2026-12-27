@@ -39,7 +39,7 @@ export function MeetingPage({ sessionId }: { sessionId: string }) {
           </Link>
         }
       >
-        <p>Check your camera and choose what you allow first. It takes a moment.</p>
+        <p>Check your camera and microphone first. It takes a moment.</p>
       </NoticePage>
     );
   if (prefs.left === sessionId)

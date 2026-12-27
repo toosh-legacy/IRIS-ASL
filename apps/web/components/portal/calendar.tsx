@@ -2,14 +2,15 @@
 
 import { ArrowCounterClockwise, Bell, CalendarBlank, CaretLeft, CaretRight, Prohibit, VideoCamera, type Icon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { inputClass } from "@/components/insights/page-shell";
 import { Button } from "@/components/ui/button";
 import type { ClientRef, Reminder, Role } from "@/lib/types";
+import { AddItem } from "./add-item";
 import { MeetingRow } from "./meeting-row";
-import { calendarDays, dayKey, monthWeeks, type CalendarItem, type CalendarKind } from "./model";
-import { ReminderForm, ReminderRow } from "./reminders";
-import { ScheduleForm } from "./schedule-form";
+import { calendarDays, dayKey, monthWeeks, nextMeeting, type CalendarItem, type CalendarKind } from "./model";
+import { ReminderRow } from "./reminders";
 import { useFresh, type useMeetings } from "./use-meetings";
-import { shortTime } from "./when";
+import { dayName, shortTime } from "./when";
 
 /** The key beside the calendar. Each colour also has an icon and a word, so none is needed alone. */
 const KINDS: Record<CalendarKind, { label: string; Icon: Icon; chip: string; dot: string }> = {
@@ -21,64 +22,59 @@ const KINDS: Record<CalendarKind, { label: string; Icon: Icon; chip: string; dot
 };
 const KIND_LIST = Object.keys(KINDS) as CalendarKind[];
 const PER_DAY = 3;
+const COMING = 4;
 const STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
 
 const parse = (key: string) => new Date(`${key}T12:00`);
+const aboutOf = (item: CalendarItem) => (item.meeting ?? item.reminder).client.id;
 const fullDate = (key: string) =>
   parse(key).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 
-/** Every month takes six rows, so turning the page never moves anything. */
-const sixWeeks = (weeks: (Date | null)[][]) => [
-  ...weeks,
-  ...Array.from({ length: 6 - weeks.length }, () => Array<null>(7).fill(null)),
-];
-
 /**
- * The calendar stays put on the left. Everything that changes is on the right: what the page adds
- * with `top`, what each colour means, and the chosen day in full. On a phone they stack.
+ * The calendar stays put on the left with its key. Everything that changes is on the right: what the
+ * page adds with `top`, the chosen day in full, and what comes after it. On a phone they stack.
  */
 export function Calendar({
   role,
   calendar,
   clients,
-  clientId,
-  highlight,
   top,
 }: {
   role: Role;
   calendar: ReturnType<typeof useMeetings>;
   /** Who a therapist can plan with here. */
   clients?: ClientRef[];
-  /** One patient's calendar. */
-  clientId?: string;
-  /** Keep this person's colours and turn the others plain. */
-  highlight?: string | null;
   top?: ReactNode;
 }) {
-  const reminders = useFresh<{ reminders: Reminder[] }>(`/reminders${clientId ? `?client_id=${encodeURIComponent(clientId)}` : ""}`);
+  const reminders = useFresh<{ reminders: Reminder[] }>("/reminders");
   const today = dayKey(new Date());
   const [day, setDay] = useState(today);
   const [shown, setShown] = useState(() => new Date());
-  const [hidden, setHidden] = useState<CalendarKind[]>([]);
+  /** Keeps this person's colours and turns the others plain. */
+  const [who, setWho] = useState("");
   const grid = useRef<HTMLTableElement>(null);
   const moved = useRef(false);
 
   const all = reminders.data?.reminders ?? [];
   const days = calendarDays(calendar.data?.meetings ?? [], all);
-  const on = (key: string) => (days.get(key) ?? []).filter((item) => !hidden.includes(item.kind));
-  const late = day === today && !hidden.includes("reminder") ? all.filter((one) => !one.done && dayKey(one.due_at) < today) : [];
+  const on = (key: string) => days.get(key) ?? [];
+  // Only the person who has to do it is told that it is late.
+  const late = role === "client" && day === today ? all.filter((one) => !one.done && dayKey(one.due_at) < today) : [];
   const listed = on(day);
+  const next = nextMeeting(calendar.data?.meetings ?? []);
+  const coming = [...days]
+    .filter(([key]) => key > today)
+    .flatMap(([, items]) => items.filter((item) => item.meeting ? item.kind !== "off" : !item.reminder.done))
+    .filter((item) => !who || aboutOf(item) === who)
+    .slice(0, COMING);
   const month = shown.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
   const inMonth = day.slice(0, 7) === dayKey(shown).slice(0, 7);
   /** The one square Tab stops at. The arrow keys do the rest. */
   const stop = inMonth ? day : dayKey(new Date(shown.getFullYear(), shown.getMonth(), 1));
   const turn = (step: number) => setShown(new Date(shown.getFullYear(), shown.getMonth() + step, 1));
-  const plain = (item: CalendarItem) => {
-    const about = item.meeting?.client.id ?? item.reminder?.client?.id;
-    return Boolean(highlight) && about !== highlight;
-  };
+  const plain = (item: CalendarItem) => Boolean(who) && aboutOf(item) !== who;
   const nameOf = (item: CalendarItem) =>
-    item.reminder?.title ?? (role === "therapist" && !clientId ? item.meeting!.client.display_name : item.meeting!.title);
+    item.reminder?.title ?? (role === "therapist" ? item.meeting!.client.display_name : item.meeting!.title);
 
   useEffect(() => {
     if (!moved.current) return;
@@ -108,6 +104,16 @@ export function Calendar({
           <p aria-live="polite" className="mr-auto text-xl font-semibold">
             {month}
           </p>
+          {clients && clients.length > 1 ? (
+            <select aria-label="Highlight a person" value={who} onChange={(event) => setWho(event.target.value)} className={`${inputClass} w-auto! max-w-44 text-[0.9375rem]!`}>
+              <option value="">Everyone</option>
+              {clients.map((client) => (
+                <option key={client.id} value={client.id}>
+                  {client.display_name}
+                </option>
+              ))}
+            </select>
+          ) : null}
           <Button
             onClick={() => {
               setDay(today);
@@ -123,6 +129,19 @@ export function Calendar({
             <CaretRight aria-hidden size={18} />
           </Button>
         </div>
+        <ul aria-label="What the colors mean" className="flex flex-wrap gap-x-5 gap-y-1.5 px-3 pt-1 pb-4 text-[0.9375rem] sm:px-4">
+          {KIND_LIST.map((kind) => {
+            const { label, Icon, chip } = KINDS[kind];
+            return (
+              <li key={kind} className="flex items-center gap-2">
+                <span aria-hidden className={`inline-flex size-5 items-center justify-center rounded-sm ${chip}`}>
+                  <Icon size={13} weight="bold" />
+                </span>
+                {label}
+              </li>
+            );
+          })}
+        </ul>
         <table ref={grid} role="grid" aria-label={month} onKeyDown={onKeyDown} className="w-full flex-1 table-fixed border-collapse">
           <thead>
             <tr className="text-ink-2">
@@ -134,21 +153,24 @@ export function Calendar({
             </tr>
           </thead>
           <tbody>
-            {sixWeeks(monthWeeks(shown.getFullYear(), shown.getMonth())).map((week, index) => (
+            {monthWeeks(shown.getFullYear(), shown.getMonth()).map((week, index) => (
               <tr key={index} className="h-14 md:h-28 xl:h-[16.6%]">
                 {week.map((date, column) => {
                   const edge = "border-t border-l border-paper-line first:border-l-0";
-                  if (!date) return <td key={column} className={`${edge} bg-paper`} />;
                   const key = dayKey(date);
                   const items = on(key);
                   const chosen = key === day;
+                  const outside = date.getMonth() !== shown.getMonth();
                   return (
-                    <td key={column} aria-selected={chosen} aria-current={key === today ? "date" : undefined} className={`${edge} h-px p-0`}>
+                    <td key={column} aria-selected={chosen} aria-current={key === today ? "date" : undefined} className={`${edge} h-px p-0 ${outside ? "bg-paper" : ""}`}>
                       <button
                         type="button"
                         data-day={key}
                         tabIndex={key === stop ? 0 : -1}
-                        onClick={() => setDay(key)}
+                        onClick={() => {
+                          setDay(key);
+                          if (outside) setShown(date);
+                        }}
                         className={`flex h-full min-h-14 w-full flex-col items-stretch gap-1 overflow-hidden p-1 text-left -outline-offset-2 transition-colors duration-150 ${
                           chosen ? "bg-mint/20 inset-ring-2 inset-ring-mint-deep" : "hover:bg-paper-2/60"
                         }`}
@@ -156,7 +178,7 @@ export function Calendar({
                         <span
                           aria-hidden
                           className={`flex size-6 shrink-0 items-center justify-center rounded-full text-sm tabular-nums max-md:mx-auto ${
-                            key === today ? "bg-slate font-semibold text-paper" : ""
+                            key === today ? "bg-slate font-semibold text-paper" : outside ? "text-ink-2" : ""
                           }`}
                         >
                           {date.getDate()}
@@ -181,8 +203,8 @@ export function Calendar({
                               <Icon aria-hidden size={12} weight="bold" className="shrink-0" />
                               <span className="truncate">
                                 <span className="sr-only">{label}: </span>
-                                {nameOf(item)}
-                                <span className="tabular-nums">, {shortTime(item.at)}</span>
+                                {item.meeting && role === "therapist" ? nameOf(item).split(" ")[0] : nameOf(item)}{" "}
+                                <span className={item.meeting && role === "therapist" ? "tabular-nums" : "sr-only"}>{shortTime(item.at)}</span>
                               </span>
                             </span>
                           );
@@ -201,30 +223,7 @@ export function Calendar({
       </div>
 
       <div className="min-w-0 space-y-5 xl:col-start-2">
-        <fieldset>
-          <legend className="font-semibold">What the colors mean</legend>
-          <div className="mt-1 flex flex-wrap gap-x-5 xl:flex-col">
-            {KIND_LIST.map((kind) => {
-              const { label, Icon, chip } = KINDS[kind];
-              return (
-                <label key={kind} className="flex min-h-11 cursor-pointer items-center gap-2.5 text-[0.9375rem] xl:min-h-9">
-                  <input
-                    type="checkbox"
-                    checked={!hidden.includes(kind)}
-                    onChange={() => setHidden(hidden.includes(kind) ? hidden.filter((one) => one !== kind) : [...hidden, kind])}
-                    className="size-4 accent-mint-deep"
-                  />
-                  <span aria-hidden className={`inline-flex size-6 items-center justify-center rounded-sm ${chip}`}>
-                    <Icon size={14} weight="bold" />
-                  </span>
-                  {label}
-                </label>
-              );
-            })}
-          </div>
-        </fieldset>
-
-        <section aria-labelledby="day-title" className="border-t border-paper-line pt-5">
+        <section aria-labelledby="day-title">
           <h3 id="day-title" aria-live="polite" className="text-lg font-semibold">
             {day === today ? "Today, " : ""}
             {fullDate(day)}
@@ -241,13 +240,13 @@ export function Calendar({
           ) : listed.length + late.length ? (
             <ul className="mt-1 divide-y divide-paper-line">
               {late.map((reminder) => (
-                <ReminderRow key={reminder.id} reminder={reminder} day={day} onChanged={reminders.reload} />
+                <ReminderRow key={reminder.id} reminder={reminder} day={day} role={role} onChanged={reminders.reload} />
               ))}
               {listed.map((item) =>
                 item.reminder ? (
-                  <ReminderRow key={item.id} reminder={item.reminder} day={day} onChanged={reminders.reload} />
+                  <ReminderRow key={item.id} reminder={item.reminder} day={day} role={role} onChanged={reminders.reload} />
                 ) : (
-                  <MeetingRow key={item.id} meeting={item.meeting} role={role} onChanged={calendar.reload} />
+                  <MeetingRow key={item.id} meeting={item.meeting} role={role} join={item.meeting.id !== next?.id} onChanged={calendar.reload} />
                 ),
               )}
             </ul>
@@ -256,16 +255,42 @@ export function Calendar({
           )}
           {reminders.error && !reminders.data ? (
             <p role="alert" className="mt-3 text-[0.9375rem]">
-              Your reminders did not load. {reminders.error.message}
+              The reminders did not load. {reminders.error.message}
             </p>
           ) : null}
-          <div className="mt-3">
-            {role === "therapist" && clients?.length ? (
-              <ScheduleForm clients={clients} day={day > today ? day : today} onSaved={calendar.reload} />
-            ) : null}
-            <ReminderForm day={day > today ? day : today} clients={role === "therapist" ? clients : undefined} onSaved={reminders.reload} />
-          </div>
         </section>
+        <AddItem
+          day={day > today ? day : today}
+          clients={role === "therapist" ? (clients ?? []) : undefined}
+          onMeeting={calendar.reload}
+          onReminder={reminders.reload}
+        />
+        {coming.length ? (
+          <section aria-labelledby="coming-title" className="border-t border-paper-line pt-5">
+            <h3 id="coming-title" className="text-lg font-semibold">
+              Coming up
+            </h3>
+            <ul className="mt-2 space-y-2.5">
+              {coming.map((item) => {
+                const { Icon, chip, label } = KINDS[item.kind];
+                return (
+                  <li key={item.id} className="flex items-start gap-3">
+                    <span className={`mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-sm ${chip}`}>
+                      <Icon aria-hidden size={14} weight="bold" />
+                      <span className="sr-only">{label}: </span>
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block leading-snug font-medium [overflow-wrap:anywhere]">{nameOf(item)}</span>
+                      <span className="block text-[0.9375rem] text-ink-2">
+                        {dayName(item.at)}, {shortTime(item.at)}
+                      </span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ) : null}
       </div>
     </section>
   );

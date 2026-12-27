@@ -68,7 +68,7 @@ function LatestShared() {
     >
       <Icon aria-hidden size={22} className="shrink-0 text-mint-deep" />
       <span className="min-w-0 flex-1">
-        <span className="block text-sm text-ink-2">Latest from your therapist, {dayName(latest.published_at ?? latest.created_at)}</span>
+        <span className="block text-sm text-ink-2">From your therapist, {dayName(latest.published_at ?? latest.created_at)}</span>
         <span className="block font-medium [overflow-wrap:anywhere]">{latest.title}</span>
       </span>
       <ArrowRight aria-hidden size={18} className="shrink-0" />

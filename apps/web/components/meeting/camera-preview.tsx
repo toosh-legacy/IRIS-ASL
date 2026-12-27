@@ -1,7 +1,5 @@
 "use client";
 
-import { VideoCameraIcon, VideoCameraSlashIcon } from "@phosphor-icons/react";
-import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/session-store";
 import type { LocalMedia } from "./local-media";
 import { Video } from "./video";
@@ -13,19 +11,12 @@ const CORNERS = [
   "bottom-0 right-0 border-b-2 border-r-2 rounded-br-control",
 ];
 
-export function CameraPreview({
-  media,
-  signer,
-  onToggle,
-}: {
-  media: LocalMedia;
-  signer: boolean;
-  onToggle: (on: boolean) => void;
-}) {
+/** Your own picture. The corners show how much room your hands need. */
+export function CameraPreview({ media, signer, name }: { media: LocalMedia; signer: boolean; name: string }) {
   const { camera } = useStore(media);
   return (
     <section aria-label="Camera preview">
-      <div className="dark-surface relative aspect-video overflow-hidden rounded-panel bg-slate text-paper">
+      <div className="relative aspect-video bg-slate">
         {camera.track ? (
           <>
             <Video media={camera.track} label="Your camera" mirrored muted />
@@ -34,30 +25,21 @@ export function CameraPreview({
                 <span key={corner} className={`absolute size-7 border-mint ${corner}`} />
               ))}
             </div>
+            <p className="absolute inset-x-0 bottom-2 mx-auto w-fit max-w-[90%] rounded-control bg-slate/85 px-3 py-1 text-center text-sm">
+              {signer ? "Keep your face and both hands inside the corners" : "Keep your face inside the corners"}
+            </p>
           </>
         ) : (
-          <div className="absolute inset-0 grid place-content-center justify-items-center gap-3 p-6 text-center">
-            <VideoCameraSlashIcon aria-hidden size={32} className="text-mist" />
-            <p className="text-mist">{camera.starting ? "Starting your camera" : "Your camera is off"}</p>
+          <div className="absolute inset-0 grid place-content-center p-6 text-center">
+            <p className="text-2xl font-semibold">{name}</p>
+            <p className="mt-1 text-mist">{camera.starting ? "Starting your camera" : "Your camera is off"}</p>
           </div>
         )}
       </div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-        <p className="min-w-0 flex-1 basis-56 text-[0.9375rem] text-ink-2">
-          {signer
-            ? "Keep your face and both hands inside the corners, with light in front of you."
-            : "Keep your face inside the corners, with light in front of you."}
-        </p>
-        <Button onClick={() => onToggle(!camera.track)} disabled={camera.starting}>
-          {camera.track ? <VideoCameraSlashIcon aria-hidden size={20} /> : <VideoCameraIcon aria-hidden size={20} />}
-          {camera.track ? "Turn camera off" : "Turn camera on"}
-        </Button>
-      </div>
       {camera.error && (
-        <div role="alert" className="mt-3 rounded-control bg-paper-2 px-4 py-3 text-[0.9375rem]">
-          <p>{camera.error}</p>
-          <p className="mt-1 text-ink-2">You can still join without a camera.</p>
-        </div>
+        <p role="alert" className="border-t border-line px-4 py-3 text-[0.9375rem] text-amber">
+          {camera.error} You can still join without a camera.
+        </p>
       )}
     </section>
   );

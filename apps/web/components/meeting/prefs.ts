@@ -3,9 +3,10 @@ import type { Role } from "@/lib/types";
 
 /** Choices made on the setup page. Kept per tab, like the identity, because two tabs hold two roles. */
 export interface Prefs {
-  language: "ase" | "en";
   camera: boolean;
   mic: boolean;
+  /** Whether captions are on screen. They are made either way. */
+  captions: boolean;
   cameraId: string | null;
   micId: string | null;
   captionSize: number;
@@ -23,9 +24,9 @@ const KEY = "signmind.setup";
 const listeners = new Set<() => void>();
 
 export const defaultPrefs = (role: Role): Prefs => ({
-  language: role === "client" ? "ase" : "en",
   camera: true,
   mic: role === "therapist",
+  captions: true,
   cameraId: null,
   micId: null,
   captionSize: 20,

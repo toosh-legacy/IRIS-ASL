@@ -77,56 +77,32 @@ export async function person(
 
 export const setupPath = (demo: DemoLaunch) => `/setup?session=${demo.session_id}`;
 
-export const setup = {
-  consent: (page: Page, name: "Live processing" | "Save confirmed captions" | "Use in memory search") =>
-    page.getByRole("switch", { name }),
-  open: (page: Page) => page.getByRole("button", { name: "Settings" }).click(),
-  done: (page: Page) => page.getByRole("button", { name: "Done" }).click(),
-  join: (page: Page) => page.getByRole("button", { name: "Join session" }),
-};
-
 export const meeting = {
-  /** Opens a panel, closing whichever was open. */
-  open: async (page: Page, name: "Transcript" | "Insights" | "Settings") => {
-    const button = page.getByRole("group", { name: "Panels" }).getByRole("button", { name });
-    if ((await button.getAttribute("aria-expanded")) !== "true") await button.click();
-    await expect(button).toHaveAttribute("aria-expanded", "true");
-  },
   captions: (page: Page) => page.getByRole("region", { name: "Live captions" }),
-  start: (page: Page) => page.getByRole("button", { name: "Start captions" }),
-  stop: (page: Page) => page.getByRole("button", { name: "Stop processing" }),
   leave: (page: Page) => page.getByRole("button", { name: "Leave", exact: true }),
   /** The therapist is asked whether to end the session for both people or just step out. */
   end: async (page: Page) => {
-    await page.getByRole("button", { name: "Leave", exact: true }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "End session" }).click();
+    await page.getByRole("button", { name: "End", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "End for both" }).click();
     // Leaving this page earlier could cancel the request that ends it.
     await expect(page).toHaveURL(/\/review\//);
   },
   remoteVideo: (page: Page) => page.getByLabel("Remote video"),
+  /** Only the newest two lines are ever on the screen. */
   line: (page: Page, text: string | RegExp) => page.locator("[data-utterance-id]").filter({ hasText: text }),
-  settled: (page: Page, text: string | RegExp) =>
-    page.locator('[data-utterance-id][data-state="settled"], [data-utterance-id][data-state="corrected"]').filter({ hasText: text }),
-  insights: (page: Page) => page.getByRole("complementary", { name: "Private insights" }),
+  insights: (page: Page) => page.getByRole("complementary", { name: "Insights" }),
+  past: (page: Page) => page.getByRole("complementary", { name: "Past feelings" }),
 };
 
-export async function join(who: Person, demo: DemoLaunch, scopes: "all" | "live" = "all") {
-  const { page, role } = who;
+/** Joining is one button. Everything else starts by itself. */
+export async function join(who: Person, demo: DemoLaunch) {
+  const { page } = who;
   await page.goto(setupPath(demo));
-  await expect(page.getByText("Fixture mode: captions are simulated.")).toBeVisible();
-  await setup.open(page);
-  await setup.consent(page, "Live processing").click();
-  if (scopes === "all") {
-    await setup.consent(page, "Save confirmed captions").click();
-    if (role === "client") await setup.consent(page, "Use in memory search").click();
-  }
-  await setup.done(page);
-  await setup.join(page).click();
+  await page.getByRole("button", { name: "Join", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/session/${demo.session_id}`));
-  await meeting.open(page, "Transcript");
 }
 
-/** Both people set up, consented and in the call, with the transcript open. */
+/** Both people in the call. */
 export async function call(browser: Browser, request: APIRequestContext) {
   const demo = await launch(request);
   const [therapist, client] = await Promise.all([
@@ -136,6 +112,12 @@ export async function call(browser: Browser, request: APIRequestContext) {
   await Promise.all([join(therapist, demo), join(client, demo)]);
   return { demo, therapist, client };
 }
+
+/** Waits until this person's browser has received a finished line, on the screen or already past. */
+export const heard = (who: Person, text: string) =>
+  expect
+    .poll(() => transcripts(who).some((line) => line.state === "settled" && line.text.includes(text)), { timeout: 30_000 })
+    .toBe(true);
 
 export async function axe(page: Page) {
   // Colours are only meaningful once a fade has finished. Two frames let a resize start its own.

@@ -1,6 +1,5 @@
 "use client";
 
-import { CalendarPlus } from "@phosphor-icons/react";
 import { useState } from "react";
 import { inputClass } from "@/components/insights/page-shell";
 import { Button } from "@/components/ui/button";
@@ -8,8 +7,7 @@ import { RequestError, api } from "@/lib/api";
 import type { ClientRef } from "@/lib/types";
 import { dayKey } from "./model";
 
-export function ScheduleForm({ clients, day, onSaved }: { clients: ClientRef[]; day: string; onSaved: () => void }) {
-  const [open, setOpen] = useState(false);
+export function ScheduleForm({ clients, day, onClose, onSaved }: { clients: ClientRef[]; day: string; onClose: () => void; onSaved: () => void }) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const label = "grid gap-1.5 text-[0.9375rem] font-medium";
@@ -29,7 +27,6 @@ export function ScheduleForm({ clients, day, onSaved }: { clients: ClientRef[]; 
           duration_min: Number(form.get("length")),
         },
       });
-      setOpen(false);
       onSaved();
     } catch (cause) {
       setProblem(cause instanceof RequestError ? cause.message : "Check the date and time, then try again.");
@@ -38,19 +35,13 @@ export function ScheduleForm({ clients, day, onSaved }: { clients: ClientRef[]; 
     }
   }
 
-  if (!open)
-    return (
-      <Button className="mt-2 w-full" onClick={() => setOpen(true)}>
-        <CalendarPlus aria-hidden size={18} />
-        Plan a meeting
-      </Button>
-    );
   const now = new Date();
   return (
-    <form onSubmit={save} aria-label="Plan a meeting" className="mt-2 space-y-4 border-t border-paper-line pt-4">
+    <form onSubmit={save} aria-label="Plan a meeting" className="space-y-4">
       <label className={label}>
         Patient
-        <select name="client" className={field} autoFocus>
+        <select name="client" required className={field} autoFocus>
+          {clients.length === 1 ? null : <option value="">Choose</option>}
           {clients.map((client) => (
             <option key={client.id} value={client.id}>
               {client.display_name}
@@ -86,7 +77,7 @@ export function ScheduleForm({ clients, day, onSaved }: { clients: ClientRef[]; 
         <Button type="submit" variant="solid" disabled={busy}>
           {busy ? "Saving" : "Add to calendar"}
         </Button>
-        <Button variant="ghost" onClick={() => setOpen(false)}>
+        <Button variant="ghost" onClick={onClose}>
           Close
         </Button>
       </div>
