@@ -22,6 +22,7 @@ from app.routers import (
     memory,
     portal,
     recognition,
+    reminders,
     sessions,
     utterances,
 )
@@ -148,6 +149,7 @@ def create_app() -> FastAPI:
         annotations,
         memory,
         portal,
+        reminders,
         events,
         invites,
     ):

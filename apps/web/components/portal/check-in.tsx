@@ -25,13 +25,13 @@ export function CheckIn({ meeting, onChanged }: { meeting: Meeting; onChanged: (
   }
   return (
     <section aria-labelledby="checkin-title">
-      <h2 id="checkin-title" className="text-xl font-semibold">
+      <h2 id="checkin-title" className="text-lg font-semibold">
         How are you today?
       </h2>
       <p className="mt-1 max-w-prose text-ink-2">
         Optional. {meeting.therapist_name} sees your answer with this meeting. Tap it again to take it back.
       </p>
-      <div role="group" aria-labelledby="checkin-title" className="mt-4 grid grid-cols-5 gap-2 sm:max-w-xl">
+      <div role="group" aria-labelledby="checkin-title" className="mt-3 grid grid-cols-5 gap-2 sm:max-w-xl">
         {MOODS.map(({ rating, word, Icon, weight }) => {
           const on = chosen === rating;
           return (
@@ -40,11 +40,11 @@ export function CheckIn({ meeting, onChanged }: { meeting: Meeting; onChanged: (
               type="button"
               aria-pressed={on}
               onClick={() => choose(on ? null : rating)}
-              className={`flex min-h-22 touch-manipulation flex-col items-center justify-center gap-1.5 rounded-control border-2 px-1 text-sm font-medium transition-[scale,background-color,border-color] duration-150 ease-out active:scale-[0.97] ${
+              className={`flex min-h-18 touch-manipulation flex-col items-center justify-center gap-1.5 rounded-control border-2 px-1 text-xs font-medium transition-[scale,background-color,border-color] duration-150 ease-out active:scale-[0.97] ${
                 on ? "border-mint-deep bg-mint/30" : "border-paper-line bg-white hover:border-ink-2"
               }`}
             >
-              <Icon aria-hidden size={32} weight={weight} />
+              <Icon aria-hidden size={26} weight={weight} />
               {word}
             </button>
           );

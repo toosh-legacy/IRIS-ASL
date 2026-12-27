@@ -10,6 +10,7 @@ from app.security import issue_token
 
 UNSCOPED = {"/health", "/config", "/demo/launch", "/auth/login", "/me"}
 UNSCOPED |= {"/clients", "/invites/look", "/invites/accept"}  # see test_core_invites.py
+UNSCOPED |= {"/reminders", "/reminders/{reminder_id}"}  # see test_reminders.py
 S, C, U, A = "/sessions/{session_id}", "/clients/{client_id}", "/utterances/{u}", "/annotations/{a}"
 MEETING, RECORD = "/meetings/{m}", "/records/{r}"
 WHEN = "2099-01-01T10:00:00Z"

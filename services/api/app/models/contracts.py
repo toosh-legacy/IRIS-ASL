@@ -647,6 +647,28 @@ class MeetingJoin(Wire):
     session_id: str
 
 
+class Reminder(Wire):
+    id: str
+    client: ClientRef | None = None  # who it is about, when a therapist said so
+    title: str
+    due_at: Timestamp
+    done: bool
+
+
+class ReminderList(Wire):
+    reminders: list[Reminder]
+
+
+class ReminderBody(Body):
+    title: Title
+    due_at: AwareDatetime
+    client_id: Id | None = None
+
+
+class ReminderPatch(Body):
+    done: StrictBool
+
+
 class CheckinBody(Body):
     rating: Rating | None
 

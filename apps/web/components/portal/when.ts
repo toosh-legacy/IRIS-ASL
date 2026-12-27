@@ -8,6 +8,12 @@ export function timeRange(meeting: Pick<Meeting, "starts_at" | "duration_min">) 
   const start = new Date(meeting.starts_at);
   return `${clock(start)} to ${clock(new Date(start.getTime() + meeting.duration_min * 60_000))}`;
 }
+/** As short as a calendar square needs: 9 AM, 9:30 AM. */
+export function shortTime(moment: string) {
+  const date = new Date(moment);
+  return date.toLocaleTimeString([], { hour: "numeric", minute: date.getMinutes() ? "2-digit" : undefined });
+}
+export const timeOf = (moment: string) => clock(new Date(moment));
 export function dayName(moment: string) {
   const near = new Date();
   if (dayKey(moment) === dayKey(near)) return "Today";

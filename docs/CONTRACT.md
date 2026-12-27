@@ -95,6 +95,9 @@ records with `published_at` set; everything else is absent from their responses,
 | GET `/clients/{id}/records` | both | `{records: PatientRecord[]}`; published only for the patient |
 | POST `/clients/{id}/records` | therapist | `{kind, title, body, publish, meeting_id?, session_id?}` |
 | PATCH / DELETE `/records/{id}` | its author | `{title?, body?, publish?}` |
+| GET `/reminders` `?client_id=` | both | `{reminders: Reminder[]}`; the caller's own only, never anyone else's |
+| POST `/reminders` | both | `{title, due_at, client_id?}`; only a therapist may name a patient |
+| PATCH / DELETE `/reminders/{id}` | its author | `{done}` / 204 |
 | POST `/clients/{id}/ask` | therapist | `{question}` -> `AskAnswer`: a search with sources. It declines to assess, explain or advise |
 
 ## WebSocket

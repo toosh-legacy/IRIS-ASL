@@ -125,6 +125,8 @@ async def clone_seed(conn: Any, org_id: str) -> SeedResult:
             result = SeedResult(therapist_id, client_id, user_id, rooms["current"][0])
         for meeting in client["meetings"]:
             batch.meeting(client_id, meeting, rooms, today)
+        if client["key"] == "primary":
+            batch.extras(client_id, user_id, _load("extras.json"), today)
     if result is None:
         raise RuntimeError("the sample data has no primary client")
     await batch.write(conn)
@@ -237,6 +239,26 @@ class _Batch:
                 *(written if record["published"] else None, written, written),
             )
 
+    def extras(self, client_id: str, user_id: str, extras: dict[str, Any], today: datetime) -> None:
+        for entry in extras["reminders"]:
+            due = today + timedelta(days=entry["in_days"])
+            self.add(
+                "reminders",
+                *(new_id("rem"), self.org_id),
+                self.therapist_id if entry["for"] == "therapist" else user_id,
+                client_id if entry.get("client") else None,
+                *(entry["title"], due, due if entry.get("done") else None),
+            )
+        if get_settings().demo_data != "full":
+            return
+        for record in extras["shared_outside_a_meeting"]:
+            written = today - timedelta(days=record["days_ago"])
+            self.add(
+                "records",
+                *(new_id("rec"), self.org_id, client_id, self.therapist_id, None),
+                *(record["kind"], record["title"], record["body"], written, written, written),
+            )
+
     async def write(self, conn: Any) -> None:
         for table, columns in _COLUMNS.items():
             if rows := self.rows.get(table):
@@ -263,4 +285,5 @@ _COLUMNS = {
     " cancelled_at",
     "records": "id, org_id, client_id, author_id, meeting_id, kind, title, body, published_at,"
     " created_at, updated_at",
+    "reminders": "id, org_id, user_id, client_id, title, due_at, done_at",
 }

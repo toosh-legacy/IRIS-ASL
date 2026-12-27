@@ -1,0 +1,13 @@
+{
+  "notice": "Entirely fictional. Added to the sample calendar beside the meetings.",
+  "reminders": [
+    { "for": "therapist", "client": "primary", "in_days": -4, "title": "Write up the last meeting", "done": true },
+    { "for": "therapist", "client": "primary", "in_days": 1, "title": "Ask who sends the slides" },
+    { "for": "therapist", "in_days": 3, "title": "Book an interpreter for next week" },
+    { "for": "client", "in_days": 1, "title": "Ask for the slides" },
+    { "for": "client", "in_days": 6, "title": "Write down questions for the next call" }
+  ],
+  "shared_outside_a_meeting": [
+    { "kind": "plan", "days_ago": 5, "title": "Holiday week", "body": "No meeting this week.\nIf dinner gets hard to follow, take a short break and sit next to your sister." }
+  ]
+}

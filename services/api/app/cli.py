@@ -41,7 +41,7 @@ async def seed(conn: Any) -> None:
 
 COUNTED = (
     *("organizations", "users", "clients", "sessions", "utterances", "context_items"),
-    *("summaries", "annotations", "meetings", "records"),
+    *("summaries", "annotations", "meetings", "records", "reminders"),
 )
 
 

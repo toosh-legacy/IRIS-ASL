@@ -216,7 +216,8 @@ async def test_the_full_sample_data_loads_completely(http, launch, monkeypatch) 
         assert [e["text"] for e in shown] == [line["text"] for line in lines]
         assert [len(e["items"]) for e in shown] == [len(line["items"]) for line in lines]
         records = (await demo.therapist.get(f"{root}/records")).json()["records"]
-        assert len(records) == sum(len(m.get("records", [])) for m in client["meetings"])
+        in_meetings = [record for record in records if record["meeting_id"]]
+        assert len(in_meetings) == sum(len(m.get("records", [])) for m in client["meetings"])
     meetings = (await demo.therapist.get("/meetings")).json()["meetings"]
     assert len(meetings) == sum(len(c["meetings"]) for c in data["clients"])
     assert {m["status"] for m in meetings} == {"ended", "open", "upcoming", "missed", "cancelled"}

@@ -1,19 +1,35 @@
 "use client";
 
+import { CalendarBlank, ChatText, FolderOpen, House, SignOut, UsersThree, type Icon } from "@phosphor-icons/react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { NoticePage } from "@/components/ui/notice-page";
 import { type Identity, type RequestError, setIdentity } from "@/lib/api";
 import { useIdentity } from "@/lib/session-store";
+import type { Role } from "@/lib/types";
 
 const focusRing = "rounded-control focus-visible:outline-offset-4";
 
-/** Header, sign-in gate and page width for the light record pages. */
+/** The parts of the app, in the order they are needed. */
+const MENU: Record<Role, { href: string; label: string; Icon: Icon }[]> = {
+  therapist: [
+    { href: "/portal", label: "Calendar", Icon: CalendarBlank },
+    { href: "/portal/patients", label: "People", Icon: UsersThree },
+  ],
+  client: [
+    { href: "/portal", label: "Home", Icon: House },
+    { href: "/portal/shared", label: "Shared with you", Icon: FolderOpen },
+    { href: "/history", label: "Your words", Icon: ChatText },
+  ],
+};
+
+/** Menu, sign-in gate and page width for the light record pages. */
 export function PageShell({ title, children }: { title: string; children: (identity: Identity) => ReactNode }) {
   const identity = useIdentity();
   const router = useRouter();
+  const path = usePathname();
   useEffect(() => {
     document.title = `${title} | SignMind`;
   }, [title]);
@@ -21,49 +37,58 @@ export function PageShell({ title, children }: { title: string; children: (ident
   if (identity === undefined) return <NoticePage title="Opening your records" busy />;
   if (!identity) return <SignInNeeded />;
   return (
-    <div className="min-h-dvh">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[14rem_minmax(0,1fr)]">
       <a
         href="#content"
         className="sr-only z-50 bg-slate px-4 py-3 text-paper focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
       >
         Skip to content
       </a>
-      <header className="border-b border-paper-line">
-        <div className="mx-auto flex min-h-16 max-w-[84rem] flex-wrap items-center gap-x-3 px-4 sm:gap-x-6 sm:px-8">
-          <Link href="/portal" className={`inline-flex min-h-11 items-center text-lg font-semibold ${focusRing}`}>
-            SignMind
-          </Link>
-          <nav aria-label="Main" className="flex">
-            {[
-              ["/portal", "Home"],
-              ...(identity.user.role === "client" ? [["/history", "Your words"]] : []),
-            ].map(([href, label]) => (
-              <Link
-                key={href}
-                href={href}
-                className={`inline-flex min-h-11 items-center px-2 underline-offset-4 hover:underline ${focusRing}`}
-              >
-                {label}
-              </Link>
-            ))}
-          </nav>
-          <div className="ml-auto flex items-center gap-1">
-            <p className="hidden text-[0.9375rem] text-ink-2 sm:block">
-              {identity.user.display_name}, {identity.user.role === "client" ? "patient" : "therapist"}
-            </p>
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setIdentity(null);
-                router.push("/");
-              }}
-            >
-              Sign out
-            </Button>
-          </div>
+      {/* Down the side on a computer, across the top on a phone. */}
+      <header className="flex flex-wrap items-center gap-x-3 border-b border-paper-line px-4 pt-1 sm:px-6 lg:sticky lg:top-0 lg:z-10 lg:h-dvh lg:flex-col lg:flex-nowrap lg:items-stretch lg:overflow-y-auto lg:border-r lg:border-b-0 lg:px-3 lg:py-5">
+        <Link href="/portal" className={`inline-flex min-h-11 items-center text-lg font-semibold lg:px-3 ${focusRing}`}>
+          SignMind
+        </Link>
+        <nav aria-label="Main" className="max-lg:order-last max-lg:w-full max-lg:pb-1 lg:mt-4">
+          <ul className="flex flex-wrap gap-1 max-lg:-mx-2 lg:flex-col">
+            {MENU[identity.user.role].map(({ href, label, Icon }) => {
+              const here = href === "/portal" ? path === href : path.startsWith(href);
+              return (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    aria-current={here ? "page" : undefined}
+                    className={`flex min-h-11 items-center gap-2.5 px-2 font-medium transition-colors duration-150 sm:px-3 ${focusRing} ${
+                      here ? "bg-mint/35" : "text-ink-2 hover:bg-paper-2 hover:text-ink"
+                    }`}
+                  >
+                    <Icon aria-hidden size={20} className="max-sm:hidden" />
+                    {label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+        <div className="ml-auto flex items-center gap-1 lg:mt-auto lg:ml-0 lg:flex-col lg:items-stretch">
+          <p className="hidden text-[0.9375rem] sm:block lg:px-3">
+            <span className="font-medium lg:block">{identity.user.display_name}</span>
+            <span className="text-ink-2 max-lg:before:content-[',_']">{identity.user.role === "client" ? "Patient" : "Therapist"}</span>
+          </p>
+          <Button
+            variant="ghost"
+            className="lg:justify-start lg:px-3"
+            onClick={() => {
+              setIdentity(null);
+              router.push("/");
+            }}
+          >
+            <SignOut aria-hidden size={20} className="max-lg:hidden" />
+            Sign out
+          </Button>
         </div>
       </header>
-      <main id="content" tabIndex={-1} className="mx-auto max-w-[84rem] px-4 pt-8 pb-24 outline-none sm:px-8 sm:pt-12">
+      <main id="content" tabIndex={-1} className="mx-auto w-full max-w-[84rem] min-w-0 px-4 pt-6 pb-24 outline-none sm:px-8 sm:pt-8">
         {children(identity)}
       </main>
     </div>

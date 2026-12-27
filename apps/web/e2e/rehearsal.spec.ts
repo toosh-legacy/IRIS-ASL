@@ -28,7 +28,7 @@ test("the demo script works as it is written", async ({ page: patient, context }
   await patient.getByRole("button", { name: /Open Dr\. Mara Ellison.s side in a new tab/ }).click();
   const therapist = await opened;
   await expect(therapist.getByRole("heading", { name: "Hello, Dr. Mara Ellison" })).toBeVisible();
-  await therapist.getByRole("link", { name: /Jordan Vale/ }).waitFor();
+  await therapist.getByRole("grid").getByText("Jordan Vale").first().waitFor();
   await shot(patient, "02-patient-home");
   await shot(therapist, "03-therapist-home");
 
@@ -76,11 +76,14 @@ test("the demo script works as it is written", async ({ page: patient, context }
   await expect(side.getByText("Published to patient")).toBeVisible();
   await meeting.end(therapist);
   await patient.getByRole("link", { name: "Back to your home page" }).click();
-  await expect(patient.getByRole("region", { name: "Shared by your therapist" })).toContainText("Ask for the slides early.");
+  await patient.getByRole("link", { name: "Shared with you" }).click();
+  await expect(patient.getByRole("tabpanel")).toContainText("Ask for the slides early.");
 
   // The therapist's patient page.
-  await therapist.goto("/portal");
-  await therapist.getByRole("link", { name: /Jordan Vale/ }).click();
+  await therapist.goto("/portal/patients");
+  await therapist.getByRole("button", { name: /^Jordan Vale/ }).click();
+  await shot(therapist, "10-people");
+  await therapist.getByRole("link", { name: "Open full history of Jordan Vale" }).click();
   await expect(therapist.getByRole("heading", { name: "How it has been going" })).toBeVisible();
   await shot(therapist, "08-patterns");
   await therapist.getByRole("tab", { name: "Connections" }).click();

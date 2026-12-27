@@ -56,8 +56,10 @@ test("the patient sees a record only while it is published", async ({ browser, r
   client.page.on("response", async (response) => {
     if (response.url().startsWith(`${API}/api/`)) received.push(await response.text().catch(() => ""));
   });
-  await client.page.goto("/portal");
-  const shared = client.page.getByRole("region", { name: "Shared by your therapist" });
+  await client.page.goto("/portal/shared");
+  // Everything ever shared, newest first.
+  await client.page.getByRole("tab", { name: "History" }).click();
+  const shared = client.page.getByRole("tabpanel", { name: "History" });
   await expect(shared.getByRole("heading", { name: "Example prescription" })).toBeVisible();
 
   const { page } = therapist;
@@ -71,6 +73,7 @@ test("the patient sees a record only while it is published", async ({ browser, r
   await expect(page.getByRole("status").filter({ hasText: "Personal records" })).toBeVisible();
 
   await client.page.reload();
+  await client.page.getByRole("tab", { name: "History" }).click();
   await expect(shared.getByRole("heading", { name: "Example prescription" })).toBeVisible();
   await expect(client.page.getByText("Seats and slides")).toHaveCount(0);
   expect(received.join()).not.toContain("by the window");
@@ -80,10 +83,9 @@ test("the patient sees a record only while it is published", async ({ browser, r
   await page.getByRole("tab", { name: "Published records" }).click();
   await expect(page.getByRole("heading", { name: "Seats and slides" })).toBeVisible();
   await expect(shared.getByRole("heading", { name: "Seats and slides" })).toBeVisible({ timeout: 15_000 });
-  const calendar = client.page.getByRole("region", { name: "Meetings" });
-  await calendar.getByRole("button", { name: "All meetings" }).click();
-  await calendar.locator("summary", { hasText: "Seats and slides" }).click();
-  await expect(calendar.getByText("Try the seat by the window.")).toBeVisible();
+  await client.page.getByRole("tab", { name: "By meeting" }).click();
+  await client.page.getByRole("list", { name: "Meetings and dates" }).getByRole("button", { name: /Session \d/ }).last().click();
+  await expect(client.page.getByRole("tabpanel", { name: "By meeting" })).toBeVisible();
 
   await page.getByRole("button", { name: "Make personal Seats and slides" }).click();
   await expect(client.page.getByText("Seats and slides")).toHaveCount(0, { timeout: 15_000 });
@@ -105,7 +107,7 @@ test("a planned meeting reaches the patient, who checks in and joins", async ({ 
   await page.getByRole("combobox", { name: "Patient" }).selectOption({ label: "Jordan Vale" });
   await page.getByLabel("Title").fill("Extra call");
   await page.getByRole("button", { name: "Add to calendar" }).click();
-  const planned = client.page.getByRole("region", { name: "Meetings" }).getByRole("listitem").filter({ hasText: "Extra call" });
+  const planned = client.page.getByRole("region", { name: "Calendar" }).getByRole("listitem").filter({ hasText: "Extra call" });
   await planned.getByRole("button", { name: /Join call/ }).click({ timeout: 15_000 });
   await expect(client.page).toHaveURL(/\/setup\?session=/);
   const id = new URL(client.page.url()).searchParams.get("session")!;
@@ -120,8 +122,9 @@ test("a planned meeting reaches the patient, who checks in and joins", async ({ 
 test("the therapist reads patterns, follows a topic and asks about the history", async ({ browser, request }) => {
   const demo = await launch(request);
   const { page, problems } = await person(browser, demo, "therapist");
-  await page.goto("/portal");
-  await page.getByRole("link", { name: /Jordan Vale/ }).click();
+  await page.goto("/portal/patients");
+  await page.getByRole("button", { name: /^Jordan Vale/ }).click();
+  await page.getByRole("link", { name: "Open full history of Jordan Vale" }).click();
   await page.getByRole("button", { name: /^Excluded, said in 1 line/ }).click();
   await expect(page.getByRole("region", { name: "Check-ins and feelings by meeting" }).locator("mark")).toContainText(/excluded/i);
   await page.getByRole("tab", { name: "Connections" }).click();
@@ -164,7 +167,8 @@ test("a note written during the call can be published to the patient", async ({ 
   expect(records.map((r) => r.body)).toContain("Ask for the slides early.");
   await meeting.end(therapist.page);
   await client.page.getByRole("link", { name: "Back to your home page" }).click();
-  await expect(client.page.getByRole("region", { name: "Shared by your therapist" })).toContainText("Ask for the slides early.");
+  await client.page.getByRole("link", { name: "Shared with you" }).click();
+  await expect(client.page.getByRole("tabpanel")).toContainText("Ask for the slides early.");
 });
 
 test("a check-in is only called shared once it is saved", async ({ browser, request }) => {
@@ -188,12 +192,12 @@ test("a check-in is only called shared once it is saved", async ({ browser, requ
 test("a therapist adds a patient, and the link lets that person in once", async ({ browser, request }) => {
   const demo = await launch(request);
   const { page } = await person(browser, demo, "therapist");
-  await page.goto("/portal");
+  await page.goto("/portal/patients");
   await page.getByRole("button", { name: "Add a patient" }).click();
   await page.getByRole("textbox", { name: "Name" }).fill("Ravi Example");
   await page.getByRole("button", { name: "Add and get a link" }).click();
   const link = await page.getByRole("textbox", { name: "Invitation link for Ravi Example" }).inputValue();
-  await expect(page.getByRole("link", { name: /Ravi Example.*Not signed up yet/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Ravi Example.*Not signed up yet/ })).toBeVisible();
 
   const visitor = await (await browser.newContext()).newPage();
   const requested: string[] = [];

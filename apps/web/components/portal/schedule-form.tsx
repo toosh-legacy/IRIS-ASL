@@ -8,7 +8,7 @@ import { RequestError, api } from "@/lib/api";
 import type { ClientRef } from "@/lib/types";
 import { dayKey } from "./model";
 
-export function ScheduleForm({ clients, onSaved }: { clients: ClientRef[]; onSaved: () => void }) {
+export function ScheduleForm({ clients, day, onSaved }: { clients: ClientRef[]; day: string; onSaved: () => void }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -60,16 +60,16 @@ export function ScheduleForm({ clients, onSaved }: { clients: ClientRef[]; onSav
       </label>
       <label className={label}>
         Title
-        <input name="title" required maxLength={120} defaultValue="Follow-up" className={field} />
+        <input name="title" required maxLength={120} defaultValue="Session" className={field} />
       </label>
       <div className="grid grid-cols-2 gap-3">
         <label className={label}>
           Date
-          <input name="date" type="date" required min={dayKey(now)} defaultValue={dayKey(now)} className={field} />
+          <input name="date" type="date" required min={dayKey(now)} defaultValue={day} className={field} />
         </label>
         <label className={label}>
           Time
-          <input name="time" type="time" required defaultValue={now.toTimeString().slice(0, 5)} className={field} />
+          <input name="time" type="time" required defaultValue={day === dayKey(now) ? now.toTimeString().slice(0, 5) : "09:00"} className={field} />
         </label>
       </div>
       <label className={label}>

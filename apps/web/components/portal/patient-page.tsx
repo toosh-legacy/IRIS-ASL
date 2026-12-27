@@ -14,21 +14,22 @@ import { Assistant } from "./assistant";
 import { Calendar } from "./calendar";
 import { Connections } from "./connections";
 import { FeelingLinks } from "./feeling-links";
-import { portalGrid } from "./home";
 import { Patterns } from "./patterns";
 import { RecordCard } from "./record-card";
 import { RecordForm } from "./record-form";
 import { InvitePatient } from "./invite";
 import { JoinButton } from "./join-button";
 import { kindsOf, nextMeeting } from "./model";
+import { TherapistOnly } from "./therapist-only";
 import { useMeetings } from "./use-meetings";
 
 const TABS = [
   ["overview", "Overview"],
-  ["connections", "Connections"],
+  ["calendar", "Calendar"],
+  ["transcripts", "Transcripts"],
   ["published", "Published records"],
   ["personal", "Personal records"],
-  ["transcripts", "Transcripts"],
+  ["connections", "Connections"],
 ] as const;
 
 export function PatientPage({ clientId }: { clientId: string }) {
@@ -38,13 +39,7 @@ export function PatientPage({ clientId }: { clientId: string }) {
         user.role === "therapist" ? (
           <Body clientId={clientId} />
         ) : (
-          <div className="max-w-prose space-y-4">
-            <h1 className="text-3xl font-semibold">This page is for the therapist</h1>
-            <p className="text-ink-2">Your calls and everything shared with you are on your home page.</p>
-            <Link href="/portal" className={buttonClass("solid")}>
-              Go to your home page
-            </Link>
-          </div>
+          <TherapistOnly />
         )
       }
     </PageShell>
@@ -81,7 +76,7 @@ function Body({ clientId }: { clientId: string }) {
         ) : (
           <p>This patient could not be found, or is not linked to your account.</p>
         )}
-        <Link href="/portal" className={buttonClass("quiet")}>
+        <Link href="/portal/patients" className={buttonClass("quiet")}>
           Back to your patients
         </Link>
       </div>
@@ -91,20 +86,14 @@ function Body({ clientId }: { clientId: string }) {
   const name = client.display_name.split(" ")[0];
 
   return (
-    <div className={portalGrid}>
-      <div className="min-w-0">
-        <Link href="/portal" className="-ml-1 inline-flex min-h-11 items-center gap-2 text-[0.9375rem] underline-offset-4 hover:underline">
+    <div className="min-w-0">
+        <Link href="/portal/patients" className="-ml-1 inline-flex min-h-11 items-center gap-2 text-[0.9375rem] underline-offset-4 hover:underline">
           <ArrowLeft aria-hidden size={18} />
-          All patients
+          People
         </Link>
         <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-3xl font-semibold [overflow-wrap:anywhere]">{client.display_name}</h1>
-          {/* On a narrow screen the calendar, with its own button, is far below. */}
-          {next?.joinable ? (
-            <div className="lg:hidden">
-              <JoinButton meeting={next} />
-            </div>
-          ) : null}
+          {next?.joinable ? <JoinButton meeting={next} /> : null}
         </div>
         {me.data?.waiting.includes(client.id) ? <InvitePatient client={client} /> : null}
         <Tabs.Root
@@ -163,6 +152,9 @@ function Body({ clientId }: { clientId: string }) {
               </section>
             ) : null}
           </Tabs.Content>
+          <Tabs.Content value="calendar" className="pt-8">
+            <Calendar role="therapist" calendar={calendar} clients={[client]} clientId={clientId} />
+          </Tabs.Content>
           <Tabs.Content value="connections" className="space-y-12 pt-8">
             <section aria-labelledby="links-title">
               <h2 id="links-title" className="text-xl font-semibold">
@@ -210,8 +202,6 @@ function Body({ clientId }: { clientId: string }) {
             <Transcripts clientId={clientId} />
           </Tabs.Content>
         </Tabs.Root>
-      </div>
-      <Calendar role="therapist" calendar={calendar} clients={[client]} />
     </div>
   );
 }

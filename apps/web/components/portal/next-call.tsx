@@ -22,19 +22,19 @@ export function NextCall({ meetings, role }: { meetings: Meeting[]; role: Role }
         <p className="mt-1 text-ink-2">
           {role === "client"
             ? "When your therapist plans one, you can join it from here."
-            : "Plan one under Meetings, and the patient sees it right away."}
+            : "Plan one on the calendar, and the patient sees it right away."}
         </p>
       </section>
     );
   return (
-    <section aria-label="Next call" className="dark-surface rounded-panel bg-slate p-6 text-paper sm:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
+    <section aria-label="Next call" className="dark-surface rounded-panel bg-slate p-5 text-paper sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
         <div>
-          <h2 className="text-2xl leading-tight font-semibold">
+          <h2 className="text-xl leading-tight font-semibold">
             {meeting.joinable ? "Your call is open" : "Your next call"} with{" "}
             {role === "client" ? meeting.therapist_name : meeting.client.display_name}
           </h2>
-          <p className="mt-2 text-mist">
+          <p className="mt-1 text-mist">
             {meeting.title}. {dayName(meeting.starts_at)}, {timeRange(meeting)}
           </p>
         </div>
@@ -45,7 +45,7 @@ export function NextCall({ meetings, role }: { meetings: Meeting[]; role: Role }
         )}
       </div>
       {other ? (
-        <div className="mt-5 border-t border-line pt-3 text-[0.9375rem] text-mist">
+        <div className="mt-3 border-t border-line pt-1 -mb-2 text-[0.9375rem] text-mist">
           Trying this alone?{" "}
           <button
             type="button"

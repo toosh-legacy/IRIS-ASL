@@ -362,6 +362,15 @@ export interface Meeting {
   checkin: number | null;
   records: PatientRecord[];
 }
+/** On its author's calendar only. */
+export interface Reminder {
+  id: string;
+  /** Who it is about, when a therapist said so. */
+  client: ClientRef | null;
+  title: string;
+  due_at: string;
+  done: boolean;
+}
 export interface AskAnswer {
   text: string;
   lines: RelatedRecord[];
