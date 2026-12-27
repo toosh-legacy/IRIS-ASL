@@ -2,17 +2,16 @@ import { API, call, expect, join, launch, meeting, person, rest, test } from "./
 import type { Meeting, PatientRecord } from "../lib/types";
 
 test("two tabs, one door each, meet in the same call", async ({ page, context }) => {
-  const enter = async (tab: typeof page, door: string, name: string) => {
+  const enter = async (tab: typeof page, door: string) => {
     await tab.goto("/");
-    await tab.getByRole("radio", { name: door }).check();
-    await tab.getByRole("button", { name: `Enter as ${name}` }).click();
+    await tab.getByRole("button", { name: door }).click();
     await expect(tab).toHaveURL(/\/portal$/);
   };
   await page.goto("/");
   await expect(page.getByRole("main")).toContainText(/not for clinical use/i);
-  await enter(page, "I'm a patient", "Jordan Vale");
+  await enter(page, "Enter as a patient");
   const other = await context.newPage();
-  await enter(other, "I'm a therapist", "Dr. Mara Ellison");
+  await enter(other, "Enter as a therapist");
 
   const sessions = await Promise.all(
     [page, other].map(async (tab) => {
@@ -30,7 +29,7 @@ test("two tabs, one door each, meet in the same call", async ({ page, context })
 test("starting over gives a fresh demo, and an expired one is replaced", async ({ page }) => {
   await page.goto("/");
   const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem("signmind.demo") ?? "{}").client?.token);
-  await page.getByRole("button", { name: "Enter as Jordan Vale" }).click();
+  await page.getByRole("button", { name: "Enter as a patient" }).click();
   await expect(page).toHaveURL(/\/portal$/);
   const first = await kept();
   await page.getByRole("button", { name: "Sign out" }).click();
@@ -45,7 +44,7 @@ test("starting over gives a fresh demo, and an expired one is replaced", async (
     localStorage.setItem("signmind.demo", JSON.stringify(pair));
   });
   await page.goto("/");
-  await page.getByRole("button", { name: "Enter as Jordan Vale" }).click();
+  await page.getByRole("button", { name: "Enter as a patient" }).click();
   await expect(page.getByRole("heading", { name: "Hello, Jordan" })).toBeVisible();
 });
 

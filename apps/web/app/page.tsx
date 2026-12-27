@@ -1,5 +1,5 @@
-import { Entrance } from "@/components/portal/entrance";
+import { HomePage } from "@/components/landing/home-page";
 
 export default function Page() {
-  return <Entrance />;
+  return <HomePage />;
 }

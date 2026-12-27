@@ -2,8 +2,8 @@
 
 Under three minutes, the official limit. Everything shown is fictional.
 
-**Before recording:** run `python scripts/sm.py demo` and open the address. Choose **Start over with a
-fresh demo** as Jordan Vale, then **Open Dr. Mara Ellison's side in a new tab**. Put the windows side by side
+**Before recording:** run `python scripts/sm.py demo` and open the address. At the bottom, choose
+**Start over with a fresh demo**, which enters as Jordan Vale, then **Open Dr. Mara Ellison's side in a new tab**. Put the windows side by side
 on their home pages. Do not join yet. Keep one sentence ready to paste as the note. Rehearse once: the
 simulated conversation runs for about 40 seconds and plays once per demo.
 
@@ -17,8 +17,8 @@ simulated conversation runs for about 40 seconds and plays once per demo.
 | 1:12 | The signer presses **Stop processing** | Either person can stop, and only that person can start it again. |
 | 1:20 | Related experiences, then turn on **EvidenceChain** and open the graph with its fit button | Two weeks ago a colleague offered to send the slides early. Today, relieved. Each link opens its source. |
 | 1:50 | Turn on **Note**. Paste the note, save, **Publish to patient**, then **Leave** and **End session** | The therapist decides what to share. |
-| 2:15 | The patient's home page | It is on the meeting it belongs to. |
-| 2:30 | The therapist's patient page: check-ins, threads of feelings, then **Connections** | The patient's own words over time. The same kind of feeling is joined up, and links show where it came back or turned around. No scores. |
+| 2:15 | The patient's **Shared with you** page | It is on the meeting it belongs to. |
+| 2:30 | **People**, Jordan Vale, **Open full history**: check-ins, threads of feelings, then **Connections** | The patient's own words over time. The same kind of feeling is joined up, and links show where it came back or turned around. No scores. |
 | 2:45 | Test results and limits | State what was measured, and what has not been verified. |
 
 **The "stopped" line is a deliberate simulated misrecognition** so the correction can be shown.

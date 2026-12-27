@@ -12,3 +12,36 @@
     animation: none;
   }
 }
+
+/* Moss says hello, then settles. Nothing on the page keeps moving. */
+.mascot-left,
+.mascot-right {
+  transform-box: view-box;
+  transform-origin: 90px 196px;
+  animation: mascot-wave 700ms 400ms var(--ease-in-out) 3;
+}
+.mascot-right {
+  animation-delay: 480ms;
+}
+.mascot-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mascot-blink 220ms 2.9s var(--ease-in-out) 2;
+}
+@keyframes mascot-wave {
+  50% {
+    transform: rotate(-9deg);
+  }
+}
+@keyframes mascot-blink {
+  50% {
+    transform: scaleY(0.1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mascot-left,
+  .mascot-right,
+  .mascot-eyes {
+    animation: none;
+  }
+}

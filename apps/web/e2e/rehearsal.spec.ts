@@ -21,7 +21,6 @@ test("the demo script works as it is written", async ({ page: patient, context }
   // Before recording.
   await patient.goto("/");
   await shot(patient, "01-entrance");
-  await patient.getByRole("radio", { name: "I'm a patient" }).check();
   await patient.getByRole("button", { name: "Start over with a fresh demo" }).click();
   await expect(patient).toHaveURL(/\/portal$/);
   const opened = context.waitForEvent("page");

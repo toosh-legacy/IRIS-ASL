@@ -11,7 +11,7 @@ any line, and the correction flows through to everything derived from it. Either
 infer emotion from a face, body or signing pace. Captions supplement a qualified interpreter; they do
 not replace one. Never enter real patient information.
 
-![The therapist's home page: the open call, a list of patients with their check-ins, and the calendar](docs/screenshots/03-therapist-home.png)
+![The therapist's home page: a large calendar, with the open call and what each color means beside it](docs/screenshots/03-therapist-home.png)
 
 ![A call: captions under the video, and beside them the feeling the signer stated with its source](docs/screenshots/05-call-therapist.png)
 
@@ -46,16 +46,18 @@ busy it uses the next free one).
 
 ## The portal
 
-The first page has two doors. Both open onto a home page with the next call, a **Join call** button and a
-calendar of every meeting.
+The front page says what SignMind is and why. **Get Started** opens the sign-in page, and the two buttons
+at the bottom enter the fictional demo as the patient or the therapist. Each lands on a large calendar that
+stays put. Meetings and reminders are on it in different colors, with what each color means beside it.
 
-- **Patient:** calls, an optional "How are you today?", and the notes, plans and prescriptions their
-  therapist chose to publish. Also their own saved words, to correct or delete.
-- **Therapist:** a list of patients. Each opens to patterns over time, published records, personal
-  records, and transcripts with a search assistant that cites its sources and gives no opinion.
-  **Add a patient** makes a one-time link that lets that person in.
+- **Patient:** the next call, an optional "How are you today?" and reminders. **Shared with you** has the
+  notes, plans and prescriptions their therapist chose to publish, by meeting or as one history.
+  **Your words** holds their own saved lines, to correct or delete.
+- **Therapist:** the next call, reminders and planning. **People** lights up one person's days on the calendar and
+  opens their full history: patterns over time, published and personal records, and transcripts with a
+  search assistant that cites its sources and gives no opinion. **Add a patient** makes a one-time link.
 
-To see both sides, open the address in two tabs and choose one door in each.
+To see both sides, open the address in two tabs and choose one button in each.
 
 ## Two modes, never mixed
 

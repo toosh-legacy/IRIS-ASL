@@ -33,7 +33,7 @@ Two separate browser contexts with fake cameras, one per role:
 - A dropped socket recovers without duplicates. A blocked camera and an unreachable server are both
   explained on screen.
 - A deleted line leaves both screens and the approved records, and its words are not in the API log.
-- The portal: two tabs enter by one door each and meet in the same call; a record reaches the patient
+- The portal: two tabs enter by one button each and meet in the same call; a record reaches the patient
   only while it is published; a planned meeting appears for the patient, who checks in and joins;
   leaving ends captions at once; earlier sessions stay hidden until the signer allows them.
 - GitHub runs the same suites on Windows and Linux. It found that the built-in database for Linux crashes when it

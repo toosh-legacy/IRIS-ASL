@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { inputClass } from "@/components/insights/page-shell";
 import { useApi } from "@/components/insights/use-api";
+import { DemoDoors } from "@/components/portal/demo-doors";
 import { Button } from "@/components/ui/button";
 import { type Identity, RequestError, api, setIdentity } from "@/lib/api";
 
@@ -36,15 +37,13 @@ export function LoginForm() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-6">
+    <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col px-6">
       <Link href="/" className="mt-3 inline-flex min-h-11 items-center self-start text-lg font-semibold">
         SignMind
       </Link>
       <div className="my-auto py-12">
         <h1 className="text-3xl font-semibold">Sign in</h1>
-        <p className="mt-3 text-ink-2">
-          For accounts set up by whoever runs this server. The sign-in lasts for this browser tab only.
-        </p>
+        <p className="mt-3 text-ink-2">The sign-in lasts for this browser tab only.</p>
         <form onSubmit={submit} className="mt-8 space-y-5">
           <label className="grid gap-1.5 font-medium">
             Email
@@ -65,13 +64,22 @@ export function LoginForm() {
             {busy ? "Signing in" : "Sign in"}
           </Button>
         </form>
-        {config.data?.demo_available ? (
-          <p className="mt-6 text-ink-2">
-            No account?{" "}
-            <Link href="/" className="inline-flex min-h-11 items-center text-mint-deep underline underline-offset-4">
-              Start the fictional demo
-            </Link>
+        <section aria-labelledby="new-title" className="mt-10 border-t border-paper-line pt-6">
+          <h2 id="new-title" className="text-xl font-semibold">
+            New here?
+          </h2>
+          <p className="mt-2 text-ink-2">
+            Patients: open the invitation link from your therapist and your account is ready. Therapists: accounts are set up by
+            whoever runs this server.
           </p>
+        </section>
+        {config.data?.demo_available ? (
+          <section aria-labelledby="demo-title" className="mt-8 border-t border-paper-line pt-6">
+            <h2 id="demo-title" className="mb-4 text-xl font-semibold">
+              Try the demo
+            </h2>
+            <DemoDoors />
+          </section>
         ) : null}
       </div>
     </main>

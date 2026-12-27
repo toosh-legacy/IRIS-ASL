@@ -7,7 +7,7 @@ for (const role of ["therapist", "client"] as const)
     test.setTimeout(process.env.CI ? 180_000 : 90_000);
     const demo = await launch(request);
     const { page } = await person(browser, demo, role);
-    const paths = ["/", "/about", "/portal", role === "client" ? "/portal/shared" : "/portal/patients", setupPath(demo), "/history", `/review/${demo.session_id}`];
+    const paths = ["/", "/login", "/about", "/portal", role === "client" ? "/portal/shared" : "/portal/patients", setupPath(demo), "/history", `/review/${demo.session_id}`];
     if (role === "therapist")
       for (const tab of ["overview", "calendar", "published", "personal", "transcripts"])
         paths.push(`/portal/patients/${demo.client_id}?tab=${tab}`);
