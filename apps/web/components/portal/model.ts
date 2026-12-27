@@ -81,37 +81,6 @@ export type Kinds = Map<string, { label: string; direction: number }>;
 export const kindsOf = (threads: Threads | null): Kinds =>
   new Map(threads?.families.flatMap(({ label, direction, mentions }) => mentions.map((m) => [m.value, { label, direction }] as const)));
 
-export interface FeelingRow {
-  label: string;
-  direction: number;
-  total: number;
-  /** In how many of these meetings it came up. */
-  meetings: number;
-  /** For each meeting, in order, the words used and the lines that state them. */
-  cells: { value: string; lines: Evidence[] }[][];
-}
-/** The feelings said in each meeting, one row per kind. It repeats words the patient confirmed, nothing else. */
-export function feelingRows(meetings: Meeting[], evidence: Evidence[], kinds: Kinds = new Map()): FeelingRow[] {
-  const column = new Map(meetings.map((m, index) => [m.session_id, index]));
-  const rows = new Map<string, FeelingRow>();
-  for (const line of evidence) {
-    const at = column.get(line.session_id);
-    if (at === undefined || line.speaker !== "client") continue;
-    for (const value of new Set(feelingsOf(line).map((item) => item.value))) {
-      const { label, direction } = kinds.get(value) ?? { label: value, direction: 0 };
-      const row = rows.get(label) ?? { label, direction, total: 0, meetings: 0, cells: meetings.map(() => []) };
-      const cell = row.cells[at];
-      if (!cell.length) row.meetings++;
-      const word = cell.find((item) => item.value === value);
-      if (word) word.lines.push(line);
-      else cell.push({ value, lines: [line] });
-      row.total++;
-      rows.set(label, row);
-    }
-  }
-  return [...rows.values()].sort((a, b) => b.meetings - a.meetings || b.total - a.total || a.label.localeCompare(b.label));
-}
-
 export interface Links {
   notes: PatientRecord[];
   topics: string[];

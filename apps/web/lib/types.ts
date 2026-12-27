@@ -198,6 +198,63 @@ export interface Threads {
   by_meaning: boolean;
 }
 
+/** A feeling on one line: the person's word, or a guess that names its reasons. */
+export interface StoryPoint {
+  utterance_id: string;
+  family: string;
+  label: string;
+  /** -1 unpleasant, 1 pleasant, 0 neither. */
+  direction: number;
+  /** -1 quiet, 1 stirred up, 0 neither. */
+  energy: number;
+  value: string;
+  origin: "said" | "suggested" | "accepted";
+  why: string[];
+  because: string[];
+}
+export interface Moment {
+  utterance_id: string;
+  title: string;
+  by: "therapist" | "words";
+}
+/** Something the person said they want, and the later line where it came true. */
+export interface Want {
+  utterance_id: string;
+  title: string;
+  met_by: string | null;
+}
+export interface LensLink {
+  from_utterance_id: string;
+  to_utterance_id: string;
+  meaning: string;
+}
+export interface Lens {
+  id: string;
+  label: string;
+  source: string;
+  about: string;
+  /** Every part of the lens, in the order the radar shows them. */
+  parts: string[];
+  steps: { utterance_id: string; part: string }[];
+  links: LensLink[];
+}
+export interface Story {
+  points: StoryPoint[];
+  moments: Moment[];
+  wants: Want[];
+  lenses: Lens[];
+}
+/** The story engine on a call that is still going. Only the therapist can ask for it. */
+export interface Reading {
+  utterance_id: string | null;
+  text: string;
+  points: StoryPoint[];
+  parts: [lens: string, part: string][];
+  links: { lens: string; meaning: string; utterance_id: string; session_label: string; occurred_at: string; text: string }[];
+  so_far: StoryPoint[];
+  wants: Want[];
+}
+
 export interface Annotation {
   id: string;
   session_id: string;

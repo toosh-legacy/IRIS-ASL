@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { Evidence, PatientRecord } from "@/lib/types";
 import { connect, type Kinds } from "./model";
-import { TONE } from "./patterns";
+import { TONE } from "./tone";
 
 /** Heights are drawn in these units and shown in rem, so larger text gets larger boxes. */
 const ROW = 64;

@@ -9,12 +9,12 @@ import { formatDate } from "@/components/evidence/format";
 import { LoadError, PageShell, Skeleton } from "@/components/insights/page-shell";
 import { useApi } from "@/components/insights/use-api";
 import { Button, buttonClass } from "@/components/ui/button";
-import type { Evidence, Me, Meeting, PatientRecord, SessionSummary, Threads } from "@/lib/types";
+import { StoryGraph } from "@/components/story/story-graph";
+import type { Evidence, Me, Meeting, Moment, PatientRecord, SessionSummary, Story, Threads } from "@/lib/types";
 import { Assistant } from "./assistant";
 import { Calendar } from "./calendar";
 import { Connections } from "./connections";
 import { FeelingLinks } from "./feeling-links";
-import { Patterns } from "./patterns";
 import { RecordCard } from "./record-card";
 import { RecordForm } from "./record-form";
 import { InvitePatient } from "./invite";
@@ -56,12 +56,13 @@ function Body({ clientId }: { clientId: string }) {
   const records = useApi<{ records: PatientRecord[] }>(`/clients/${clientId}/records`);
   const evidence = useApi<{ evidence: Evidence[] }>(`/clients/${clientId}/evidence`);
   const threads = useApi<Threads>(`/clients/${clientId}/threads`);
+  const story = useApi<Story>(`/clients/${clientId}/story`);
   const kinds = kindsOf(threads.data);
   const meetings = calendar.data?.meetings ?? [];
   const next = nextMeeting(meetings);
   const all = records.data?.records ?? [];
   const lines = evidence.data?.evidence ?? [];
-  const problem = me.error ?? records.error ?? evidence.error ?? threads.error;
+  const problem = me.error ?? records.error ?? evidence.error ?? threads.error ?? story.error;
   const changed = () => {
     records.reload();
     calendar.reload();
@@ -121,6 +122,7 @@ function Body({ clientId }: { clientId: string }) {
                   changed();
                   evidence.reload();
                   threads.reload();
+                  story.reload();
                 }}
               />
             </div>
@@ -130,11 +132,11 @@ function Body({ clientId }: { clientId: string }) {
               <h2 id="patterns-title" className="mb-4 text-xl font-semibold">
                 How it has been going
               </h2>
-              {evidence.loading || calendar.loading || threads.loading ? (
-                <Skeleton label="Loading patterns" />
-              ) : (
-                <Patterns meetings={meetings} evidence={lines} kinds={kinds} name={name} />
-              )}
+              {evidence.loading || calendar.loading || story.loading ? (
+                <Skeleton label="Loading the story" />
+              ) : story.data ? (
+                <StoryGraph clientId={clientId} name={name} story={story.data} evidence={lines} meetings={meetings} onChanged={story.reload} />
+              ) : null}
             </section>
             {threads.data?.links.length ? (
               <section aria-labelledby="latest-title">
@@ -199,7 +201,7 @@ function Body({ clientId }: { clientId: string }) {
           ))}
           <Tabs.Content value="transcripts" className="space-y-10 pt-8">
             <Assistant client={client} />
-            <Transcripts clientId={clientId} />
+            <Transcripts clientId={clientId} moments={momentsBySession(story.data, lines)} />
           </Tabs.Content>
         </Tabs.Root>
     </div>
@@ -277,7 +279,13 @@ function Records({
   );
 }
 
-function Transcripts({ clientId }: { clientId: string }) {
+/** What each meeting is remembered by. */
+function momentsBySession(story: Story | null, lines: Evidence[]) {
+  const session = new Map(lines.map((line) => [line.utterance_id, line.session_id]));
+  return Map.groupBy(story?.moments ?? [], (moment) => session.get(moment.utterance_id));
+}
+
+function Transcripts({ clientId, moments }: { clientId: string; moments: Map<string | undefined, Moment[]> }) {
   const { data, error, loading, reload } = useApi<{ sessions: SessionSummary[] }>(`/clients/${clientId}/sessions?limit=50`);
   return (
     <section aria-labelledby="transcripts-title">
@@ -294,7 +302,10 @@ function Transcripts({ clientId }: { clientId: string }) {
           {data?.sessions.map((session) => (
             <li key={session.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4">
               <div className="min-w-0">
-                <h3 className="font-semibold [overflow-wrap:anywhere]">{session.label}</h3>
+                <h3 className="font-semibold [overflow-wrap:anywhere]">
+                  {session.label}
+                  {moments.has(session.id) ? `: ${moments.get(session.id)!.map((moment) => moment.title).join("; ")}` : ""}
+                </h3>
                 <p className="text-[0.9375rem] text-ink-2">
                   {formatDate(session.started_at)}, {session.approved_count}{" "}
                   {session.approved_count === 1 ? "approved line" : "approved lines"}

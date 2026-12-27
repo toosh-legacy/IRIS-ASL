@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { RequestError, api } from "@/lib/api";
 import type { Evidence, FeelingLink, Threads } from "@/lib/types";
 import type { Kinds } from "./model";
-import { TONE } from "./patterns";
+import { TONE } from "./tone";
 
 const FILTERS = [
   ["all", "All"],

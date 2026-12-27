@@ -124,8 +124,9 @@ test("the therapist reads patterns, follows a topic and asks about the history",
   await page.goto("/portal/patients");
   await page.getByRole("button", { name: /^Jordan Vale/ }).click();
   await page.getByRole("link", { name: "Open full history of Jordan Vale" }).click();
-  await page.getByRole("button", { name: /^Excluded, said in 1 line/ }).click();
-  await expect(page.getByRole("region", { name: "Check-ins and feelings by meeting" }).locator("mark")).toContainText(/excluded/i);
+  await page.getByRole("radio", { name: "Pleasant and unpleasant" }).check();
+  await page.getByRole("region", { name: "Story graph" }).getByRole("button", { name: /^Excluded/ }).click();
+  await expect(page.getByRole("complementary", { name: "Selected line" }).locator("mark")).toContainText(/excluded/i);
   await page.getByRole("tab", { name: "Connections" }).click();
   const topic = page.getByRole("list", { name: "Topics" }).getByRole("button", { name: "Family" });
   await topic.click();

@@ -10,6 +10,7 @@ import { RequestError, api } from "@/lib/api";
 import type { ContextItem, Graph, RelatedRecord, Retrieval, SessionState, Transcript, UtteranceContext } from "@/lib/types";
 import { EvidenceChainPreview } from "./evidence-chain-preview";
 import { type Insight, type StatedFeeling, currentInsight, earlierFeeling } from "./insight-model";
+import { LiveReading } from "./live-reading";
 import { SessionNotes } from "./session-notes";
 import { useApi } from "./use-api";
 
@@ -23,6 +24,7 @@ interface Props {
 }
 
 const VIEWS = [
+  { id: "reading", label: "Reading" },
   { id: "feeling", label: "Feeling" },
   { id: "context", label: "Context" },
   { id: "related", label: "Related" },
@@ -65,6 +67,9 @@ export function InsightsSidebar({ session, transcripts, contexts, retrieval, gra
         {watching.length === 0 && (
           <p className="px-5 py-5 text-[0.9375rem] text-mist">Nothing chosen. Pick what you want to watch above.</p>
         )}
+        <Section title="Quiet reading" hidden={off("reading")}>
+          <LiveReading sessionId={session.id} version={transcripts.length} onOpenSource={onOpenSource} />
+        </Section>
         <Section title="Reported feeling" hidden={off("feeling")}>
           <Feeling insight={insight} earlier={earlierFeeling(transcripts, contexts)} onOpenSource={onOpenSource} />
         </Section>
