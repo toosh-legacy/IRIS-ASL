@@ -24,6 +24,7 @@ from app.routers import (
     recognition,
     reminders,
     sessions,
+    story,
     utterances,
 )
 
@@ -135,7 +136,7 @@ def create_app() -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=get_settings().origins,
-        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
         max_age=600,
     )
@@ -143,6 +144,7 @@ def create_app() -> FastAPI:
         auth,
         demo,
         sessions,
+        story,
         consent,
         recognition,
         utterances,

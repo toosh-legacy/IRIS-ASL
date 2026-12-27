@@ -13,17 +13,18 @@ overwhelmed panicked panicky powerless pressured regretful rejected resentful re
 self-conscious shocked small stressed stuck tense terrible terrified threatened tired torn
 trapped troubled uncomfortable uneasy unheard unhappy unimportant unprepared unsafe unseen
 unsupported unwanted unwelcome upset useless vulnerable weary worried worthless
+insulted cheated shaken
 """.split()
 PLEASANT = """
 accepted appreciated amused brave calm capable comfortable confident connected content
 delighted eager elated empowered encouraged energized enthusiastic excited fulfilled glad
 grateful happy heard hopeful included inspired joyful loved motivated optimistic peaceful pleased
 proud reassured refreshed relaxed relieved respected safe satisfied secure seen strong supported
-thankful thrilled trusted understood valued welcome welcomed
+thankful thrilled trusted understood valued welcome welcomed touched useful powerful smart
 """.split()
 MIXED = """
 ambivalent bored conflicted confused curious distracted emotional indifferent puzzled sensitive
-surprised uncertain unsure
+surprised uncertain unsure speechless
 """.split()
 PHRASES = {
     "left out": -1,
@@ -50,6 +51,7 @@ BE_AMBIGUOUS = {
     *"small lost stuck down empty heard seen strong safe welcome secure included excluded".split(),
     *"rejected dismissed ignored overlooked judged loved mad exposed".split(),
     *"accepted understood trusted supported shocked connected disconnected distracted".split(),
+    *"touched useful powerful shaken".split(),
     *("left out", "shut out", "let down"),
 }
 # "It frightened me", "that worries me": the narrator is the object. The base forms are left out

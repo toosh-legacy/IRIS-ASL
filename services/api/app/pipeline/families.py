@@ -15,12 +15,14 @@ FAMILIES: dict[str, tuple[str, int, str]] = {
         -1,
         "afraid anxious dread frightened frightens insecure nervous panicked panicky scared scares "
         "tense terrified terrifies threatened uneasy unsafe vulnerable worried worries exposed "
+        "shaken "
         "anxiety fear panic unprepared shocked|on edge",
     ),
     "anger": (
         "Angry or frustrated",
         -1,
         "agitated angry angers angered annoyed annoys bitter bothers bothered disgusted enraged "
+        "insulted cheated "
         "envious frustrated frustrates furious impatient irritated irritates jealous mad offended "
         "outraged resentful restless anger frustration|fed up|sick of|sick and tired",
     ),
@@ -55,7 +57,7 @@ FAMILIES: dict[str, tuple[str, int, str]] = {
         "Unsure or surprised",
         0,
         "ambivalent bored conflicted confused confuses curious distracted emotional indifferent "
-        "puzzled sensitive surprised surprises uncertain unsure",
+        "puzzled sensitive surprised surprises speechless uncertain unsure",
     ),
     "calm": (
         "Calm or relieved",
@@ -74,9 +76,13 @@ FAMILIES: dict[str, tuple[str, int, str]] = {
         "Included or supported",
         1,
         "accepted appreciated connected grateful heard included loved respected seen supported "
-        "thankful trusted understood valued welcome welcomed gratitude",
+        "thankful trusted understood valued welcome welcomed gratitude touched",
     ),
-    "pride": ("Proud or confident", 1, "brave capable confident empowered proud strong pride"),
+    "pride": (
+        "Proud or confident",
+        1,
+        "brave capable confident empowered proud strong pride useful powerful smart",
+    ),
 }
 
 _FAMILY_OF: dict[str, str] = {}

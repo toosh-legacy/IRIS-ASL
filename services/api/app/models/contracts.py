@@ -234,6 +234,89 @@ class Threads(Wire):
     by_meaning: bool = False
 
 
+class StoryPoint(Wire):
+    """A feeling on one line: the person's word, or a guess that names its reasons."""
+
+    utterance_id: str
+    family: str
+    label: str
+    direction: int  # -1 unpleasant, 1 pleasant, 0 neither
+    energy: int  # -1 quiet, 1 stirred up, 0 neither
+    value: str
+    origin: Literal["said", "suggested", "accepted"]
+    why: list[str] = Field(default_factory=list)
+    because: list[str] = Field(default_factory=list)
+
+
+class Moment(Wire):
+    """What a point in time is called, in place of "Session 4"."""
+
+    utterance_id: str
+    title: str
+    by: Literal["therapist", "words"]
+
+
+class Want(Wire):
+    """Something the person said they want, and the later line where it came true, if it has."""
+
+    utterance_id: str
+    title: str
+    met_by: str | None = None
+
+
+class LensStep(Wire):
+    utterance_id: str
+    part: str
+
+
+class LensLink(Wire):
+    """Two lines and what the pair is in this framework's terms. Order in time, never a cause."""
+
+    from_utterance_id: str
+    to_utterance_id: str
+    meaning: str
+
+
+class Lens(Wire):
+    id: str
+    label: str
+    source: str
+    about: str
+    parts: list[str]
+    steps: list[LensStep]
+    links: list[LensLink]
+
+
+class Story(Wire):
+    points: list[StoryPoint] = Field(default_factory=list)
+    moments: list[Moment] = Field(default_factory=list)
+    wants: list[Want] = Field(default_factory=list)
+    lenses: list[Lens] = Field(default_factory=list)
+
+
+class ReadingLink(Wire):
+    """What the latest line has to do with an earlier one, in one lens."""
+
+    lens: str
+    meaning: str
+    utterance_id: str
+    session_label: str
+    occurred_at: Timestamp
+    text: str
+
+
+class Reading(Wire):
+    """The story engine on a call that is still going: the latest line, and the meeting so far."""
+
+    utterance_id: str | None = None
+    text: str = ""
+    points: list[StoryPoint] = Field(default_factory=list)
+    parts: list[tuple[str, str]] = Field(default_factory=list)  # lens, part
+    links: list[ReadingLink] = Field(default_factory=list)
+    so_far: list[StoryPoint] = Field(default_factory=list)
+    wants: list[Want] = Field(default_factory=list)
+
+
 class Annotation(Wire):
     id: str
     session_id: str
@@ -667,6 +750,20 @@ class ReminderBody(Body):
 
 class ReminderPatch(Body):
     done: StrictBool
+
+
+class MomentBody(Body):
+    title: Title
+
+
+class WantBody(Body):
+    title: Title
+    met_by: Id | None = None
+
+
+class ToneBody(Body):
+    family: Id
+    accepted: StrictBool
 
 
 class CheckinBody(Body):

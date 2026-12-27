@@ -34,6 +34,7 @@ ROUTES = [
     ("GET", f"{S}/related?utterance_id={{u}}", None, True),
     ("POST", f"{S}/related/dismiss", DISMISS, True),
     ("GET", f"{S}/graph", None, True),
+    ("GET", f"{S}/reading", None, True),
     ("GET", f"{C}/graph", None, True),
     ("GET", f"{C}/threads", None, True),
     ("POST", f"{C}/invite", {}, True),
@@ -56,6 +57,12 @@ ROUTES = [
     ("POST", f"{MEETING}/cancel", {}, True),
     ("POST", f"{MEETING}/checkin", {"rating": None}, False),
     ("GET", f"{C}/records", None, False),
+    ("GET", f"{C}/story", None, True),
+    ("PUT", f"{C}/moments/{{utterance_id}}", {"title": "x"}, True),
+    ("DELETE", f"{C}/moments/{{utterance_id}}", None, True),
+    ("PUT", f"{C}/wants/{{utterance_id}}", {"title": "x"}, True),
+    ("DELETE", f"{C}/wants/{{utterance_id}}", None, True),
+    ("PUT", f"{C}/tones/{{utterance_id}}", {"family": "sad", "accepted": True}, True),
     ("POST", f"{C}/records", {"kind": "plan", "title": "x", "body": "x"}, True),
     ("PATCH", RECORD, {"title": "x"}, True),
     ("DELETE", RECORD, None, True),
@@ -192,3 +199,13 @@ async def test_annotations(demo) -> None:
     assert (await demo.therapist.post(base, {"body": "x", "utterance_id": "no"})).status_code == 422
     assert (await demo.therapist.delete(f"/annotations/{note['id']}")).status_code == 204
     assert (await demo.therapist.get(base)).json() == {"annotations": []}
+
+
+async def test_a_browser_on_another_origin_can_use_every_verb_the_story_needs(http) -> None:
+    """The web app and the API run on different ports, so every verb a route uses must preflight."""
+    for method in ("PUT", "DELETE", "PATCH"):
+        response = await http.options(
+            "/clients/cli_x/moments/utt_x",
+            headers={"origin": "http://localhost:3000", "access-control-request-method": method},
+        )
+        assert method in response.headers["access-control-allow-methods"], method

@@ -63,6 +63,11 @@ All under `/api`, JSON, `Authorization: Bearer`. Errors are `ApiError` with a st
 | GET `/sessions/{id}/graph` | therapist | `Graph`, current session candidates + related approved history |
 | GET `/clients/{id}/graph` `?topic=&session_id=&from=&to=` | therapist | `Graph`, approved only |
 | GET `/clients/{id}/threads` | therapist | `Threads`: stated feelings by kind, and links between lines of different meetings. Suggestions, never causes |
+| GET `/clients/{id}/story` | therapist | `Story`: a feeling per line (said, or suggested with reasons), named moments, four framework lenses, and wants. The therapist's own reading, not shown to the client |
+| PUT/DELETE `/clients/{id}/moments/{utterance_id}` | therapist | name a line as a key moment, `{title}` -> 204 |
+| PUT/DELETE `/clients/{id}/wants/{utterance_id}` | therapist | mark a line as something they want, `{title, met_by?}` -> 204; 422 if `met_by` was said earlier |
+| PUT `/clients/{id}/tones/{utterance_id}` | therapist | keep or remove a suggested feeling, `{family, accepted}` -> 204 |
+| GET `/sessions/{id}/reading` | therapist | `Reading`: the same engine over the call so far, live, off by default in the app. Never sent to the client |
 | GET `/clients/{id}/sessions` | therapist or that client | `{sessions: SessionSummary[], next_cursor}` `?cursor=&limit=` |
 | GET `/clients/{id}/evidence` | therapist or that client | `{evidence: Evidence[]}`; for the client `items` is always `[]` |
 | GET `/clients/{id}/compare` `?topic=` | therapist | `{topic, entries: Evidence[]}` chronological, feelings only |
