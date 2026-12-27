@@ -105,7 +105,6 @@ class Transcript(Wire):
     verification: Verification = "unreviewed"
     provider: Provider
     source_clip_available: bool = False
-    clarification_requested: bool = False
     persisted: bool = False
 
 
@@ -730,12 +729,18 @@ class MeetingJoin(Wire):
     session_id: str
 
 
+ReminderKind = Literal["reminder", "check_in"]
+
+
 class Reminder(Wire):
     id: str
-    client: ClientRef | None = None  # who it is about, when a therapist said so
+    client: ClientRef  # whose calendar it is on
+    kind: ReminderKind
     title: str
     due_at: Timestamp
     done: bool
+    set_by: str
+    mine: bool  # the caller wrote it, so the caller can delete it
 
 
 class ReminderList(Wire):
@@ -745,7 +750,8 @@ class ReminderList(Wire):
 class ReminderBody(Body):
     title: Title
     due_at: AwareDatetime
-    client_id: Id | None = None
+    kind: ReminderKind = "reminder"
+    client_id: Id | None = None  # needed from a therapist; a patient writes their own
 
 
 class ReminderPatch(Body):
@@ -801,7 +807,7 @@ class TranscriptList(Wire):
 
 
 class UtterancePatch(Body):
-    action: Literal["confirm", "correct", "retract", "request_clarification"]
+    action: Literal["correct", "retract"]
     expected_revision: Annotated[int, Field(ge=1)]
     text: Annotated[str, StringConstraints(min_length=1, max_length=2000)] | None = None
 
@@ -828,23 +834,6 @@ class Compare(Wire):
 class MemorySearchBody(Body):
     query: Annotated[str, StringConstraints(min_length=1, max_length=500)]
     source: Literal["typed", "asl"]
-    confirmed: StrictBool
-
-
-class QueryCaptureBody(Body):
-    consent_live_processing: Literal[True]
-
-
-class QueryCaptureStart(Wire):
-    capture_id: str
-    mode: Mode
-    credentials: LiveCredentials | None = None
-
-
-class QueryCapture(Wire):
-    capture_id: str
-    state: Literal["provisional", "settled"]
-    text: str
 
 
 class AnnotationBody(Body):

@@ -1,7 +1,7 @@
 """python -m app.simulate: play mock_sessions.txt through the app and write mock.json.
 
 Every session goes through the same routes a browser uses: plan a meeting, check in, join, consent,
-captions, correct, confirm, note, end, approve the summary, share records. Only the recognizer is
+captions, correct, note, end, approve the summary, share records. Only the recognizer is
 replaced, by the typed script. So feelings, topics and summaries are what the app really produced
 from fictional words. It runs on a throwaway embedded database, and never on DATABASE_URL.
 Each patient is played by a process of their own, so the whole script takes as long as one story.
@@ -130,8 +130,8 @@ class Person:
 
 
 async def idle(live: LiveSession) -> None:
-    while live.jobs:
-        await asyncio.wait({job.task for job in live.jobs.values()})
+    while work := {job.task for job in live.jobs.values()} | live.saves:
+        await asyncio.wait(work)
 
 
 async def play(
@@ -167,11 +167,12 @@ async def play(
         await idle(live)
         shown = live.ordered_transcripts()[-1]
         ids.append(shown.utterance_id)
-        change = {"action": "confirm", "expected_revision": shown.revision}
         if line["meant"]:
-            change |= {"action": "correct", "text": line["meant"]}
-        await people[line["speaker"]].call("PATCH", f"/utterances/{shown.utterance_id}", change)
-        await idle(live)
+            path = f"/utterances/{shown.utterance_id}"
+            change = {"action": "correct", "text": line["meant"]}
+            change["expected_revision"] = shown.revision
+            await people[line["speaker"]].call("PATCH", path, change)
+            await idle(live)
         if "moment" in line:
             path = f"/clients/{client_id}/moments/{shown.utterance_id}"
             await therapist.call("PUT", path, {"title": line["moment"]})

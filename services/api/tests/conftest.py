@@ -55,6 +55,17 @@ async def running_app() -> AsyncIterator[None]:
 
 
 @pytest.fixture(autouse=True)
+def nobody_stands_in(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests decide who speaks. The ones marked `simulation` get the demo's stand-in too."""
+
+    async def absent(*_: Any) -> None:
+        pass
+
+    if not request.node.get_closest_marker("simulation"):
+        monkeypatch.setattr(LiveSession, "_stand_in", absent)
+
+
+@pytest.fixture(autouse=True)
 def fresh_limits() -> None:
     limiter.reset()
 
@@ -195,6 +206,13 @@ class Demo:
         live = registry.get(self.session_id)
         assert live is not None
         return live
+
+
+async def settled(live: LiveSession) -> None:
+    """Every line read, and saved where its speaker allows it."""
+    async with asyncio.timeout(5):
+        while live.jobs or live.saves:
+            await asyncio.sleep(0.005)
 
 
 @pytest.fixture

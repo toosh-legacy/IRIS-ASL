@@ -309,7 +309,10 @@ async def test_fixture_grows_and_locks_each_turn():
     await heard.until(1)
     await stream.stop()
     first = [(p.text, p.status) for u in heard.updates for p in u.phrases or []]
-    assert [s for _, s in first] == ["tentative"] * 4 + ["finalizing", "final"]
+    assert [s for _, s in first] == ["tentative"] * len(texts("client")[0].split()) + [
+        "finalizing",
+        "final",
+    ]
     assert heard.updates[0].state == "active"
     assert heard.updates[1].activity == "signing"
 
@@ -355,13 +358,14 @@ async def test_forgotten_sessions_start_over():
         await heard.until(1)
         await stream.stop()
         fixture.forget_session("f5")
-        assert heard.finals()[0] == TURNS[0]["text"]
+        assert heard.finals()[0] == texts("client")[0]
 
 
-def test_fixture_pace_is_realistic_at_normal_speed():
-    for turn in TURNS:
-        assert 4 <= fixture.pace(turn)[1] <= 6
-    assert fixture.FIRST_DELAY_S <= 1.5 and 3 <= fixture.GAP_S <= 5
+def test_the_simulation_keeps_the_pace_of_a_conversation():
+    words = sum(len(turn["text"].split()) for turn in TURNS)
+    gaps = len(TURNS) * (fixture.SETTLE_S + fixture.GAP_S)
+    assert 2 <= 1 / fixture.WORD_S <= 3  # words a second
+    assert 120 <= words * fixture.WORD_S + gaps <= 300
 
 
 def test_the_optional_model_sdk_is_not_loaded_unless_configured():

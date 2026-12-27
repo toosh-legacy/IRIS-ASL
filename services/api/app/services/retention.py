@@ -8,10 +8,32 @@ from datetime import timedelta
 from typing import Any
 
 from app.errors import ApiException, log_exception, not_found
-from app.live import load_consent
-from app.models.contracts import ConsentState, Scope, Transcript, UtteranceContext
+from app.models.contracts import (
+    SCOPES,
+    ConsentState,
+    Role,
+    Scope,
+    Transcript,
+    UtteranceContext,
+)
 from app.pipeline.retrieve import index_utterance
 from app.security import AuthUser
+
+
+async def load_consent(conn: Any, session_id: str, user_id: str, role: Role) -> ConsentState:
+    rows = await conn.fetch(
+        "SELECT DISTINCT ON (scope) scope, granted, version FROM consents"
+        " WHERE session_id = $1 AND participant_id = $2 ORDER BY scope, version DESC",
+        session_id,
+        user_id,
+    )
+    granted = {r["scope"]: r["granted"] for r in rows}
+    return ConsentState(
+        participant_id=user_id,
+        role=role,
+        scopes={scope: granted.get(scope, False) for scope in SCOPES},
+        version=max((r["version"] for r in rows), default=0),
+    )
 
 
 async def audit(conn: Any, org_id: str, actor_id: str | None, action: str, object_id: str) -> None:
@@ -43,20 +65,20 @@ async def _lock_session(conn: Any, session_id: str) -> Any:
     return row
 
 
-async def persist_confirmed(
+async def persist_line(
     conn: Any,
     line: Transcript,
     context: UtteranceContext | None,
-    speaker: AuthUser,
+    speaker_id: str,
     index: bool = True,
 ) -> bool:
-    """Save a line its speaker approved, or replace an older revision of it.
+    """Save a settled line, or replace an older revision of it.
 
     Returns False when the speaker has not allowed saving.
     """
     async with conn.transaction():
         session = await _lock_session(conn, line.session_id)
-        consent = await load_consent(conn, line.session_id, speaker.id, speaker.role)
+        consent = await load_consent(conn, line.session_id, speaker_id, line.speaker)
         if not consent.scopes["transcript_persistence"]:
             return False
         stored = await conn.fetchval(
@@ -95,7 +117,7 @@ async def persist_confirmed(
                 session["org_id"],
                 session["client_id"],
                 line.session_id,
-                speaker.id,
+                speaker_id,
                 line.speaker,
                 line.provider,
                 line.source_language,
@@ -125,7 +147,7 @@ async def persist_confirmed(
         if index:
             await index_quietly(conn, line.utterance_id, line.revision, line.text, topic)
         action = "utterance.saved" if stored is None else "utterance.corrected"
-        await audit(conn, session["org_id"], speaker.id, action, line.utterance_id)
+        await audit(conn, session["org_id"], speaker_id, action, line.utterance_id)
     return True
 
 

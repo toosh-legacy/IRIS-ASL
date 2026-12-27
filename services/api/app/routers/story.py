@@ -206,9 +206,7 @@ async def name_want(client_id: str, utterance_id: str, body: WantBody, user: Cur
         )
 
 
-@router.delete(
-    "/clients/{client_id}/wants/{utterance_id}", status_code=204, dependencies=[command]
-)
+@router.delete("/clients/{client_id}/wants/{utterance_id}", status_code=204, dependencies=[command])
 async def unname_want(client_id: str, utterance_id: str, user: CurrentUser) -> None:
     client = await client_for(user, client_id, "therapist")
     await pool().execute(

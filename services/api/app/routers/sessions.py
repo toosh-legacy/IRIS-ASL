@@ -23,8 +23,8 @@ from app.services.retention import audit
 from app.services.seed import add_meeting, add_session
 
 CAPABILITIES = {
-    "therapist": ["speak", "clarify", "context", "graph", "annotate", "summarize", "end"],
-    "client": ["sign", "confirm", "correct", "retract", "delete"],
+    "therapist": ["speak", "context", "graph", "annotate", "summarize", "end"],
+    "client": ["sign", "correct", "retract", "delete"],
 }
 
 router = APIRouter()

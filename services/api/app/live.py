@@ -1,8 +1,8 @@
-"""Live session state: unapproved captions, streams, holds, sockets and derivation jobs.
+"""Live session state: captions, streams, holds, sockets and derivation jobs.
 
-This lives in the memory of ONE API process on purpose (unapproved captions must not be stored),
-so run a single uvicorn worker. Scaling out would need sticky routing by session id.
-A restart ends all recognition and forgets holds and unconfirmed captions.
+This lives in the memory of ONE API process on purpose (unfinished captions are never stored), so
+run a single uvicorn worker. Scaling out would need sticky routing by session id.
+A restart ends all recognition and forgets holds and captions that had not settled.
 """
 
 import asyncio
@@ -21,8 +21,8 @@ from app.config import get_settings
 from app.db import pool
 from app.errors import ApiException, log_exception, not_found
 from app.models.contracts import (
-    SCOPES,
     ClientRef,
+    ConsentEvent,
     ConsentState,
     ContextEvent,
     ContextItem,
@@ -52,6 +52,7 @@ from app.pipeline.extract import extract
 from app.pipeline.reducer import StreamReducer
 from app.pipeline.retrieve import retrieve
 from app.security import AuthUser, new_id
+from app.services.retention import apply_consent_change, load_consent, persist_line
 
 THERAPIST_ONLY = {"context.updated", "retrieval.updated", "graph.updated"}
 DEBOUNCE_S = 0.35
@@ -126,6 +127,8 @@ class LiveSession:
     mode: Mode
     state: str
     started_at: datetime
+    # Invented people, launched by one visitor who plays both of them.
+    sandbox: bool
     members: dict[str, Participant]
     consents: dict[str, ConsentState]
     transcripts: dict[str, Transcript] = field(default_factory=dict)
@@ -139,9 +142,10 @@ class LiveSession:
     orphans: dict[str, asyncio.Task[None]] = field(default_factory=dict)
     closed_streams: dict[str, Stream] = field(default_factory=dict)
     statuses: dict[Role, ProviderStatus] = field(default_factory=dict)
-    # Lines a person confirmed, corrected, retracted or deleted. Provider updates never touch them.
+    # Lines that were saved, corrected, retracted or deleted. Provider updates never touch them.
     sealed: set[str] = field(default_factory=set)
     jobs: dict[str, Job] = field(default_factory=dict)
+    saves: set[asyncio.Task[None]] = field(default_factory=set)
     # One count per role: a shared one would let the patient count the therapist's private work.
     sequences: dict[Role, int] = field(default_factory=lambda: {"client": 0, "therapist": 0})
     job_order: int = 0
@@ -260,19 +264,22 @@ class LiveSession:
         if any(c.user.id == user.id for c in self.connections):
             return
         self.broadcast_state()
-        stream = self.streams.get(user.role)
-        if stream and stream.owner_id == user.id:
-            self._watch_orphan(stream)
+        if self._owned(user.id):
+            self._watch_orphan(user.id)
 
-    def _watch_orphan(self, stream: Stream) -> None:
-        if waiting := self.orphans.pop(stream.owner_id, None):
+    def _owned(self, user_id: str) -> list[Stream]:
+        return [stream for stream in self.streams.values() if stream.owner_id == user_id]
+
+    def _watch_orphan(self, owner_id: str) -> None:
+        if waiting := self.orphans.pop(owner_id, None):
             waiting.cancel()
-        self.orphans[stream.owner_id] = spawn(self._end_orphan(stream))
+        self.orphans[owner_id] = spawn(self._end_orphan(owner_id))
 
-    async def _end_orphan(self, stream: Stream) -> None:
+    async def _end_orphan(self, owner_id: str) -> None:
         await asyncio.sleep(OWNER_GRACE_S)
-        if not any(c.user.id == stream.owner_id for c in self.connections):
-            self._close_stream(stream, "paused", "disconnected")
+        if not any(c.user.id == owner_id for c in self.connections):
+            for stream in self._owned(owner_id):
+                self._close_stream(stream, "paused", "disconnected")
 
     async def flush(self) -> None:
         """Let queued events reach the sockets, so nothing older trails a command's response."""
@@ -300,25 +307,52 @@ class LiveSession:
             raise ApiException(
                 409, "held_by_other", "Processing was stopped by the other participant."
             )
-        if user.role in self.streams:
+        await self._stand_in(user)
+        if self.state != "open" or self.holds:
+            raise ApiException(409, "stopped", "Processing was stopped before it began.")
+        if running := self.streams.get(user.role):
+            if running.owner_id != user.id:  # the simulation already speaks for this person
+                return RecognitionStart(mode=self.mode, stream_id=running.id, credentials=None)
             raise ApiException(409, "already_active", "Captions are already running.")
+        return await self._open(user.role, user.id, self.members[user.id].display_name)
+
+    async def _stand_in(self, user: AuthUser) -> None:
+        """In a demo, the simulation speaks for the person who has not joined, so that one
+        visitor sees a whole conversation. Never for a real account."""
+        role: Role = "therapist" if user.role == "client" else "client"
+        absent = self.member_id(role)
+        simulated = self.sandbox and self.mode == "fixture"
+        if not simulated or absent is None or self.streams:
+            return
+        async with self.lock:
+            # Whoever launched the demo plays both people, and joining is what agrees to this.
+            if self.consents[absent].version == 0:
+                person = AuthUser(absent, self.org_id, self.members[absent].display_name, role)
+                async with pool().acquire() as conn:
+                    state, _ = await apply_consent_change(
+                        conn, self.id, person, dict.fromkeys(self.consents[absent].scopes, True)
+                    )
+                self.consents[absent] = state
+                self.broadcast(ConsentEvent(consents=list(self.consents.values())))
+        if self.consents[absent].scopes["live_processing"] and role not in self.streams:
+            await self._open(role, user.id, self.members[absent].display_name)
+
+    async def _open(self, role: Role, owner_id: str, name: str) -> RecognitionStart:
         stream_id = new_id("str")
         offset_ms = max(0, int((datetime.now(UTC) - self.started_at).total_seconds() * 1000))
-        name = self.members[user.id].display_name
-        provider = self._provider(user.role)
-        reducer = StreamReducer(self.id, stream_id, user.role, name, provider, offset_ms)
-        stream = Stream(stream_id, user.role, user.id, reducer)
-        self.streams[user.role] = stream
-        self._set_status(user.role, "starting")
-        if not any(c.user.id == user.id for c in self.connections):
-            self._watch_orphan(stream)  # nobody is there to see or stop it
+        reducer = StreamReducer(self.id, stream_id, role, name, self._provider(role), offset_ms)
+        stream = Stream(stream_id, role, owner_id, reducer)
+        self.streams[role] = stream
+        self._set_status(role, "starting")
+        if not any(c.user.id == owner_id for c in self.connections):
+            self._watch_orphan(owner_id)  # nobody is there to see or stop it
 
         async def emit(update: providers.ProviderUpdate) -> None:
             self.apply_update(stream, update)
 
         try:
             handle, credentials = await providers.start_stream(
-                user.role, stream_id, emit, session_id=self.id
+                role, stream_id, emit, session_id=self.id
             )
         except providers.ProviderError as exc:
             self._close_stream(stream, "error", exc.code, exc.message)
@@ -335,8 +369,8 @@ class LiveSession:
         if stream.closed_at is not None:
             await self._hang_up(stream)
             raise ApiException(409, "stopped", "Processing was stopped before it began.")
-        if credentials is None and self.statuses[user.role].state == "starting":
-            self._set_status(user.role, "active")
+        if credentials is None and self.statuses[role].state == "starting":
+            self._set_status(role, "active")
         self._catch_up()
         return RecognitionStart(mode=self.mode, stream_id=stream_id, credentials=credentials)
 
@@ -423,6 +457,9 @@ class LiveSession:
                 self.remove_line(line.utterance_id)
         self._set_status(stream.role, state, code, message)
         stream.hangup = spawn(self._hang_up(stream))
+        if state != "idle":  # a stand-in goes when the person who brought it does
+            for other in self._owned(stream.owner_id):
+                self._close_stream(other, state, code, message)
 
     async def _hang_up(self, stream: Stream) -> None:
         if stream.handle is None:
@@ -458,6 +495,7 @@ class LiveSession:
         self.holds.clear()
         self.expires_at = time.monotonic() + ENDED_TTL_S
         await self.halt()
+        await self._keep()
         providers.forget_session(self.id)
 
     # --- lines and derived context ---
@@ -472,16 +510,77 @@ class LiveSession:
                 self.remove_line(uid)
             return
         line = incoming.model_copy(
-            update={
-                "revision": max(incoming.revision, old.revision + 1 if old else 1),
-                "clarification_requested": bool(old and old.clarification_requested),
-            }
+            update={"revision": max(incoming.revision, old.revision + 1 if old else 1)}
         )
         self.transcripts[uid] = line
         self.broadcast(TranscriptEvent(transcript=line))
         self.drop_context(uid)
         if line.state == "settled":
             self.derive(line)
+            self.keep()
+
+    def keep(self) -> None:
+        """Save every settled line whose speaker allows it. Nobody has to press anything."""
+        task = spawn(self._keep())
+        self.saves.add(task)
+        task.add_done_callback(self.saves.discard)
+
+    async def _keep(self) -> None:
+        # The context is already being worked out for the therapist, so save that one.
+        if self.jobs:
+            await asyncio.wait({job.task for job in self.jobs.values()})
+        async with self.lock:
+            for line in self.ordered_transcripts():
+                speaker = self.member_id(line.speaker)
+                if line.persisted or line.state not in ("settled", "corrected") or not speaker:
+                    continue
+                if self.consents[speaker].scopes["transcript_persistence"]:
+                    try:
+                        await self.save(line, line, speaker)
+                    except Exception as exc:  # tried again with the next line, and at the end
+                        log_exception("save", exc)
+
+    async def save(self, old: Transcript, line: Transcript, speaker_id: str) -> Transcript:
+        """Put a line in the record if its speaker allows saving. Callers hold the lock."""
+        uid = line.utterance_id
+        # Seal first: provider updates must not change the line while we save it.
+        was_sealed = uid in self.sealed
+        self.sealed.add(uid)
+        context: UtteranceContext | None = None
+        try:
+            if self.consents[speaker_id].scopes["transcript_persistence"]:
+                if line.speaker == "client":
+                    context = self.contexts.get(uid)
+                    if context is None or context.source_revision != line.revision:
+                        context = await self.extract(line, local_only=not self.processing_allowed)
+                async with pool().acquire() as conn:
+                    saved = await persist_line(
+                        conn, line, context, speaker_id, index=self.processing_allowed
+                    )
+                line = line.model_copy(update={"persisted": saved})
+                if saved:
+                    line = line.model_copy(update={"verification": "confirmed"})
+                if saved and context:
+                    items = [
+                        i.model_copy(update={"verification": "confirmed"}) for i in context.items
+                    ]
+                    context = context.model_copy(update={"items": items})
+        except BaseException:
+            if not was_sealed:
+                self.sealed.discard(uid)
+            raise
+        self.transcripts[uid] = line
+        self.broadcast(TranscriptEvent(transcript=line))
+        if line.revision != old.revision:
+            self.drop_context(uid)
+            if old.persisted:
+                registry.withdraw(self.client.id, [uid])
+        if context and uid in self.contexts:
+            self.refresh_context(context)
+        elif context or line.revision != old.revision:
+            self.derive(line, context)
+        self.broadcast(GraphEvent())
+        return line
 
     def remove_line(self, uid: str) -> None:
         if self.transcripts.pop(uid, None):
@@ -717,8 +816,9 @@ class Registry:
 async def _load(session_id: str) -> LiveSession:
     async with pool().acquire() as conn, conn.transaction(isolation="repeatable_read"):
         row = await conn.fetchrow(
-            "SELECT s.*, c.display_name AS client_name, c.user_id AS client_user_id"
+            "SELECT s.*, c.display_name AS client_name, c.user_id AS client_user_id, o.is_sandbox"
             " FROM sessions s JOIN clients c ON c.id = s.client_id AND c.org_id = s.org_id"
+            " JOIN organizations o ON o.id = s.org_id"
             " WHERE s.id = $1",
             session_id,
         )
@@ -754,6 +854,7 @@ async def _load(session_id: str) -> LiveSession:
         mode=row["mode"],
         state=row["state"],
         started_at=row["started_at"],
+        sandbox=row["is_sandbox"],
         members={
             m["user_id"]: Participant(
                 user_id=m["user_id"], display_name=m["display_name"], role=m["role"], online=False
@@ -794,22 +895,6 @@ async def _load(session_id: str) -> LiveSession:
                 ],
             )
     return live
-
-
-async def load_consent(conn: Any, session_id: str, user_id: str, role: Role) -> ConsentState:
-    rows = await conn.fetch(
-        "SELECT DISTINCT ON (scope) scope, granted, version FROM consents"
-        " WHERE session_id = $1 AND participant_id = $2 ORDER BY scope, version DESC",
-        session_id,
-        user_id,
-    )
-    granted = {r["scope"]: r["granted"] for r in rows}
-    return ConsentState(
-        participant_id=user_id,
-        role=role,
-        scopes={scope: granted.get(scope, False) for scope in SCOPES},
-        version=max((r["version"] for r in rows), default=0),
-    )
 
 
 registry = Registry()

@@ -5,8 +5,8 @@ import pytest
 from app import live as live_module
 from app import providers
 from app.config import get_settings
-from app.live import registry
-from app.providers import ProviderError, ProviderUpdate
+from app.providers import ProviderError, ProviderUpdate, fixture
+from tests.conftest import settled
 
 PROCESSING = {"transcript.updated", "context.updated", "retrieval.updated"}
 PRIVATE = {"context.updated", "retrieval.updated", "graph.updated"}
@@ -270,25 +270,77 @@ async def test_failed_extraction_is_reported_not_invented(demo, provider, monkey
     assert demo.live.contexts == {}
 
 
-async def test_real_fixture_runs_end_to_end(demo) -> None:
-    await demo.therapist.connect()
-    await demo.client.consent(live_processing=True, transcript_persistence=True)
-    await demo.therapist.consent(live_processing=True)
-    await start(demo.client)
-    await start(demo.therapist)
+TURNS = fixture.script()["turns"]
+
+
+async def played(demo) -> list[str]:
     async with asyncio.timeout(20):
-        while demo.live.streams or demo.live.jobs:
+        while demo.live.streams:
             await asyncio.sleep(0.02)
-    lines = demo.live.ordered_transcripts()
-    assert len(lines) == 7 and all(t.state == "settled" for t in lines)
-    wrong = next(t for t in lines if "I stopped asking" in t.text)
-    fixed = await demo.client.act(
-        wrong.model_dump(), "correct", "I started asking for the slides early."
-    )
-    assert fixed.json()["persisted"]
-    graph = (await demo.therapist.get(f"/sessions/{demo.session_id}/graph")).json()
-    assert graph["evidence"][wrong.utterance_id]["text"].startswith("I started")
-    assert registry.get(demo.session_id) is demo.live
+    await settled(demo.live)
+    return [line.text for line in demo.live.ordered_transcripts()]
+
+
+async def test_the_simulated_conversation_runs_end_to_end(demo) -> None:
+    for actor in (demo.client, demo.therapist):
+        await actor.consent(live_processing=True, transcript_persistence=True)
+        await start(actor)
+    assert await played(demo) == [turn["text"] for turn in TURNS]
+    assert all(t.state == "settled" and t.persisted for t in demo.live.transcripts.values())
+
+
+@pytest.mark.simulation
+@pytest.mark.parametrize("alone", ["client", "therapist"])
+async def test_one_person_alone_gets_the_whole_conversation(demo, alone) -> None:
+    actor, absent = demo.client, demo.therapist
+    if alone == "therapist":
+        actor, absent = absent, actor
+    await actor.connect()
+    await actor.consent(live_processing=True, transcript_persistence=True)
+    assert (await start(actor)).status_code == 200
+    # Their partner opens the call while it plays, and finds it going on.
+    await absent.connect()
+    await absent.consent(live_processing=True)
+    playing = demo.live.streams["therapist" if alone == "client" else "client"].id
+    assert (await start(absent)).json()["stream_id"] == playing
+    assert await played(demo) == [turn["text"] for turn in TURNS]
+    assert all(t.persisted for t in demo.live.transcripts.values())
+    reading = (await demo.therapist.get(f"/sessions/{demo.session_id}/reading")).json()
+    assert {p["value"] for p in reading["so_far"]} >= {"Relieved", "Proud", "Frustrated", "Calm"}
+    assert (await demo.client.get(f"/sessions/{demo.session_id}/reading")).status_code == 403
+
+
+@pytest.mark.simulation
+async def test_a_stand_in_leaves_with_the_person_who_brought_it(
+    demo, provider, monkeypatch
+) -> None:
+    monkeypatch.setattr(live_module, "OWNER_GRACE_S", 0)
+    socket = await demo.therapist.connect()
+    await begin(demo, "therapist")
+    assert set(demo.live.streams) == {"client", "therapist"}
+    await socket.close()
+    async with asyncio.timeout(5):
+        while demo.live.streams:
+            await asyncio.sleep(0.01)
+    assert len(provider.stopped) == 2
+
+
+@pytest.mark.simulation
+async def test_nobody_stands_in_for_a_real_person(demo, provider) -> None:
+    await demo.client.get(f"/sessions/{demo.session_id}")
+    demo.live.sandbox = False
+    await begin(demo, "therapist")
+    assert set(demo.live.streams) == {"therapist"}
+    assert not any(demo.live.consents[demo.client.user["id"]].scopes.values())
+
+
+@pytest.mark.simulation
+async def test_a_stand_in_respects_a_no(demo, provider) -> None:
+    await demo.client.consent(live_processing=True)
+    await demo.client.consent(live_processing=False)
+    demo.live.holds.clear()
+    await begin(demo, "therapist")
+    assert set(demo.live.streams) == {"therapist"}
 
 
 async def test_a_line_cut_off_by_stop_gets_its_insight_after_resuming(

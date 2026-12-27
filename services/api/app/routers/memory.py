@@ -8,7 +8,6 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Query
 
 from app.access import client_for, session_for
-from app.config import get_settings
 from app.db import pool
 from app.errors import ApiException, not_found
 from app.live import LiveSession, registry
@@ -19,9 +18,6 @@ from app.models.contracts import (
     EvidenceList,
     Graph,
     MemorySearchBody,
-    QueryCapture,
-    QueryCaptureBody,
-    QueryCaptureStart,
     Retrieval,
     Summary,
     SummaryItem,
@@ -29,12 +25,11 @@ from app.models.contracts import (
     Threads,
     Transcript,
 )
-from app.pipeline import captures, summary
+from app.pipeline import summary
 from app.pipeline.extract import client_feelings
 from app.pipeline.graph import Observation, build_graph
 from app.pipeline.retrieve import load_evidence, relate, retrieve
 from app.pipeline.threads import thread
-from app.providers import ProviderError
 from app.security import AuthUser, CurrentUser, command_limit
 
 router = APIRouter()
@@ -281,8 +276,6 @@ async def compare(client_id: str, user: CurrentUser, topic: str | None = None) -
 @router.post("/clients/{client_id}/memory/search", dependencies=[command])
 async def search(client_id: str, body: MemorySearchBody, user: CurrentUser) -> Retrieval:
     client = await client_for(user, client_id)
-    if not body.confirmed:
-        raise ApiException(422, "query_not_confirmed", "Confirm the search words first.")
     async with pool().acquire() as conn:
         # No topic: a search answers the words that were asked, not the subject around them.
         found = await retrieve(
@@ -306,46 +299,6 @@ async def search(client_id: str, body: MemorySearchBody, user: CurrentUser) -> R
         }
         found.results = [r.model_copy(update=plain) for r in found.results]
     return found
-
-
-# --- Signed search queries ---
-
-
-def _capture(capture_id: str, user: AuthUser, client_id: str) -> captures.Capture:
-    capture = captures.get(capture_id, user.id, client_id)
-    if capture is None:
-        raise not_found()
-    return capture
-
-
-@router.post("/clients/{client_id}/memory/query-captures", dependencies=[command])
-async def start_capture(
-    client_id: str, body: QueryCaptureBody, user: CurrentUser
-) -> QueryCaptureStart:
-    await client_for(user, client_id)
-    try:
-        capture, credentials = await captures.start(user.id, client_id)
-    except ProviderError as exc:
-        raise ApiException(503, exc.code, exc.message) from None
-    return QueryCaptureStart(
-        capture_id=capture.id, mode=get_settings().app_mode, credentials=credentials
-    )
-
-
-@router.get("/clients/{client_id}/memory/query-captures/{capture_id}")
-async def read_capture(client_id: str, capture_id: str, user: CurrentUser) -> QueryCapture:
-    await client_for(user, client_id)
-    return _capture(capture_id, user, client_id).view()
-
-
-@router.delete(
-    "/clients/{client_id}/memory/query-captures/{capture_id}",
-    status_code=204,
-    dependencies=[command],
-)
-async def delete_capture(client_id: str, capture_id: str, user: CurrentUser) -> None:
-    await client_for(user, client_id)
-    captures.discard(_capture(capture_id, user, client_id))
 
 
 # --- Summary ---

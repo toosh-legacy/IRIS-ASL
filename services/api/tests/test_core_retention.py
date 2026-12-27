@@ -6,6 +6,7 @@ from app import live as live_module
 from app.db import pool
 from app.live import registry
 from app.models.contracts import Retrieval
+from tests.conftest import settled
 
 FELT = "I felt excluded during the team meeting."
 FIXED = "I felt included during the team meeting."
@@ -22,12 +23,6 @@ async def say(demo, provider, text: str = FELT, final: bool = True) -> dict:
     return next(t for t in demo.live.transcripts.values() if t.text == text).model_dump()
 
 
-async def idle(demo) -> None:
-    async with asyncio.timeout(5):
-        while demo.live.jobs:
-            await asyncio.sleep(0.005)
-
-
 async def rows(table: str, column: str, uid: str) -> int:
     return await pool().fetchval(f"SELECT count(*) FROM {table} WHERE {column} = $1", uid)
 
@@ -35,10 +30,10 @@ async def rows(table: str, column: str, uid: str) -> int:
 async def saved(demo, provider) -> dict:
     await begin(demo, transcript_persistence=True, memory_retrieval=True)
     line = await say(demo, provider)
-    await idle(demo)
-    response = await demo.client.act(line, "confirm")
-    assert response.status_code == 200 and response.json()["persisted"]
-    return response.json()
+    await settled(demo.live)
+    kept = demo.live.transcripts[line["utterance_id"]].model_dump()
+    assert kept["persisted"] and kept["verification"] == "confirmed"
+    return kept
 
 
 async def cite(demo, line: dict) -> str:
@@ -60,59 +55,62 @@ async def cite(demo, line: dict) -> str:
     return note.json()["id"]
 
 
-async def test_live_captions_are_never_stored_on_their_own(demo, provider) -> None:
-    await begin(demo, transcript_persistence=True)
-    line = await say(demo, provider)
-    await idle(demo)
-    assert await rows("utterances", "id", line["utterance_id"]) == 0
-    listed = (await demo.therapist.get(f"/sessions/{demo.session_id}/transcript")).json()
-    assert listed["transcripts"][0]["persisted"] is False
-
-
-async def test_confirm_without_persistence_consent_stays_in_memory(demo, provider) -> None:
-    await begin(demo)
-    line = await say(demo, provider)
-    done = (await demo.client.act(line, "confirm")).json()
-    assert done["verification"] == "confirmed" and done["persisted"] is False
-    assert await rows("utterances", "id", line["utterance_id"]) == 0
-    await demo.client.consent(transcript_persistence=True)
-    assert (await demo.client.act(line, "confirm")).json()["persisted"] is True
-
-
-async def test_confirm_before_extraction_still_saves_context(demo, provider, monkeypatch) -> None:
-    monkeypatch.setattr(live_module, "DEBOUNCE_S", 1000)
+async def test_a_finished_line_is_saved_by_itself(demo, provider) -> None:
     await begin(demo, transcript_persistence=True)
     therapist = await demo.therapist.connect()
+    await say(demo, provider, "I felt", final=False)
     line = await say(demo, provider)
-    assert (await demo.client.act(line, "confirm")).json()["persisted"]
-    ready = await therapist.until("context.updated", status="ready")
-    assert {i["verification"] for i in ready["context"]["items"]} == {"confirmed"}
+    await settled(demo.live)
+    listed = (await demo.therapist.get(f"/sessions/{demo.session_id}/transcript")).json()
+    kept = {t["text"]: t["persisted"] for t in listed["transcripts"]}
+    assert kept == {"I felt": False, FELT: True}
     row = await pool().fetchrow("SELECT * FROM utterances WHERE id = $1", line["utterance_id"])
     assert row["topic"] and row["approved_text"] == FELT and row["speaker"] == "client"
     assert await rows("context_items", "utterance_id", line["utterance_id"]) > 0
+    ready = [e for e in await therapist.drain() if e.get("status") == "ready"]
+    assert {i["verification"] for i in ready[-1]["context"]["items"]} == {"confirmed"}
 
 
-async def test_confirming_an_old_line_keeps_the_newest_retrieval(demo, provider) -> None:
+async def test_nothing_is_saved_until_its_speaker_allows_it(demo, provider) -> None:
+    await begin(demo)
+    line = await say(demo, provider)
+    await settled(demo.live)
+    assert not demo.live.transcripts[line["utterance_id"]].persisted
+    assert await rows("utterances", "id", line["utterance_id"]) == 0
+    await demo.client.consent(transcript_persistence=True)
+    await settled(demo.live)
+    assert await rows("utterances", "id", line["utterance_id"]) == 1
+
+
+async def test_ending_waits_for_the_last_line(demo, provider, monkeypatch) -> None:
+    monkeypatch.setattr(live_module, "DEBOUNCE_S", 1000)
     await begin(demo, transcript_persistence=True)
-    old = await say(demo, provider)
-    await idle(demo)
+    line = await say(demo, provider)
+    assert (await demo.therapist.post(f"/sessions/{demo.session_id}/end")).status_code == 200
+    row = await pool().fetchrow("SELECT * FROM utterances WHERE id = $1", line["utterance_id"])
+    assert row["topic"] and row["approved_text"] == FELT
+
+
+async def test_saving_an_old_line_keeps_the_newest_retrieval(demo, provider) -> None:
+    await begin(demo)
+    await say(demo, provider)
+    await settled(demo.live)
     new = await say(demo, provider, "I was worried about the slides.")
-    await idle(demo)
-    await demo.client.act(old, "confirm")
-    await idle(demo)
+    await settled(demo.live)
+    await demo.client.consent(transcript_persistence=True)
+    await settled(demo.live)
+    assert all(t.persisted for t in demo.live.transcripts.values())
     assert demo.live.retrieval.for_utterance_id == new["utterance_id"]
 
 
 async def test_only_the_speaker_changes_words(demo, provider) -> None:
     await begin(demo)
     line = await say(demo, provider)
-    for action in ("confirm", "correct", "retract"):
+    for action in ("correct", "retract"):
         assert (await demo.therapist.act(line, action, "x")).status_code == 403
     assert (await demo.therapist.delete(f"/utterances/{line['utterance_id']}")).status_code == 403
-    assert (await demo.client.act(line, "request_clarification")).status_code == 403
-    asked = (await demo.therapist.act(line, "request_clarification")).json()
-    assert asked["clarification_requested"] and asked["revision"] == line["revision"]
-    assert (await demo.client.act(line, "confirm")).json()["clarification_requested"] is False
+    gone = await demo.client.act(line, "confirm")
+    assert gone.status_code == 422  # nothing has to be confirmed any more
 
 
 async def test_revision_conflicts(demo, provider) -> None:
@@ -128,10 +126,12 @@ async def test_revision_conflicts(demo, provider) -> None:
         line["utterance_id"],
     )
     assert tuple(stored) == (winner["text"], winner["revision"], True)
-    assert (await demo.client.act(line, "confirm")).json()["error"]["code"] == "stale_revision"
+    assert (await demo.client.act(line, "correct", "x")).json()["error"]["code"] == "stale_revision"
     assert (await demo.client.act(winner, "correct")).status_code == 422
     open_line = await say(demo, provider, "Not done", final=False)
-    assert (await demo.client.act(open_line, "confirm")).json()["error"]["code"] == "not_settled"
+    assert (await demo.client.act(open_line, "correct", "x")).json()["error"][
+        "code"
+    ] == "not_settled"
 
 
 async def test_correcting_saved_line_replaces_everything_derived(demo, provider) -> None:
@@ -203,12 +203,13 @@ async def test_provider_cannot_resurrect_a_deleted_or_corrected_line(demo, provi
 async def test_reload_from_database_does_not_resurrect(demo, provider) -> None:
     line = await saved(demo, provider)
     kept = await say(demo, provider, "I was worried about the slides.")
-    await demo.client.act(kept, "confirm")
+    await settled(demo.live)
+    assert demo.live.transcripts[kept["utterance_id"]].persisted
     await demo.client.act(line, "retract")
     await registry.evict(demo.session_id)
     listed = (await demo.client.get(f"/sessions/{demo.session_id}/transcript")).json()
     assert [t["text"] for t in listed["transcripts"]] == ["I was worried about the slides."]
-    assert (await demo.client.act(line, "confirm")).status_code == 404
+    assert (await demo.client.act(line, "correct", "x")).status_code == 404
     snapshot = (await demo.therapist.connect()).events[0]
     assert snapshot["therapist"]["contexts"][0]["items"]
 
@@ -217,7 +218,7 @@ async def test_purge_reaches_other_live_sessions(demo, provider) -> None:
     """A record on screen in the current session disappears when it is purged elsewhere."""
     await begin(demo, memory_retrieval=True)
     await say(demo, provider)
-    await idle(demo)
+    await settled(demo.live)
     old = next(r for r in demo.live.retrieval.results if "excluded" in r.quote)
     therapist = await demo.therapist.connect()
     await demo.client.delete(f"/utterances/{old.utterance_id}")
@@ -245,7 +246,7 @@ async def test_purge_during_retrieval_is_not_published(demo, provider, monkeypat
     victim = next(iter(calls[0]))
     await demo.client.delete(f"/utterances/{victim}")
     gate.set()
-    await idle(demo)
+    await settled(demo.live)
     shown = [e for e in await therapist.drain() if e["type"] == "retrieval.updated"]
     assert len(calls) == 2 and shown
     assert victim not in str(shown)
@@ -254,7 +255,7 @@ async def test_purge_during_retrieval_is_not_published(demo, provider, monkeypat
 async def test_revoking_memory_retrieval_hides_that_session(demo, provider) -> None:
     await begin(demo, memory_retrieval=True)
     await say(demo, provider)
-    await idle(demo)
+    await settled(demo.live)
     old = next(r for r in demo.live.retrieval.results if "excluded" in r.quote)
     therapist = await demo.therapist.connect()
     response = await demo.client.post(
@@ -263,7 +264,7 @@ async def test_revoking_memory_retrieval_hides_that_session(demo, provider) -> N
     assert response.json()["scopes"]["memory_retrieval"] is False
     shown = (await therapist.until("retrieval.updated"))["retrieval"]["results"]
     assert old.session_id not in {r["session_id"] for r in shown}
-    query = {"query": "excluded materials interpreter", "source": "typed", "confirmed": True}
+    query = {"query": "excluded materials interpreter", "source": "typed"}
     found = await demo.therapist.post(f"/clients/{demo.client_id}/memory/search", query)
     assert old.utterance_id not in found.text
     assert await rows("utterances", "id", old.utterance_id) == 1

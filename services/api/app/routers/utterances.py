@@ -1,18 +1,12 @@
 from fastapi import APIRouter, Depends
 
-from app.access import require_role, session_for
+from app.access import session_for
 from app.db import pool
 from app.errors import ApiException, not_found
 from app.live import LiveSession, registry
-from app.models.contracts import (
-    GraphEvent,
-    Transcript,
-    TranscriptEvent,
-    UtteranceContext,
-    UtterancePatch,
-)
+from app.models.contracts import Transcript, TranscriptEvent, UtterancePatch
 from app.security import AuthUser, CurrentUser, command_limit
-from app.services.retention import persist_confirmed, purge_utterance
+from app.services.retention import purge_utterance
 
 router = APIRouter()
 command = Depends(command_limit)
@@ -37,9 +31,7 @@ async def patch_utterance(utterance_id: str, body: UtterancePatch, user: Current
         line = live.transcripts.get(utterance_id)
         if line is None:
             raise not_found()
-        if body.action == "request_clarification":
-            require_role(user, "therapist")
-        if (line.speaker == user.role) == (body.action == "request_clarification"):
+        if line.speaker != user.role:
             raise ApiException(403, "forbidden_role", "Only the speaker can change this line.")
         if line.revision != body.expected_revision:
             raise ApiException(409, "stale_revision", "This line changed. Reload it and try again.")
@@ -50,57 +42,15 @@ async def patch_utterance(utterance_id: str, body: UtterancePatch, user: Current
         if body.action == "correct" and not body.text:
             raise ApiException(422, "text_required", "Write the corrected line.")
 
-        if body.action == "request_clarification":
-            line = line.model_copy(update={"clarification_requested": True})
-            live.transcripts[utterance_id] = line
-            live.broadcast(TranscriptEvent(transcript=line))
-            return line
         if body.action == "retract":
             return await _retract(live, line, user)
-        changes: dict[str, object] = {"verification": "confirmed", "clarification_requested": False}
-        if body.action == "correct":
-            changes |= {"text": body.text, "state": "corrected", "revision": line.revision + 1}
-        return await _approve(live, line, line.model_copy(update=changes), user)
-
-
-async def _approve(
-    live: LiveSession, old: Transcript, line: Transcript, user: AuthUser
-) -> Transcript:
-    uid = line.utterance_id
-    # Seal first: provider updates must not change the line while we save it.
-    was_sealed = uid in live.sealed
-    live.sealed.add(uid)
-    context: UtteranceContext | None = None
-    try:
-        if live.consents[user.id].scopes["transcript_persistence"]:
-            if line.speaker == "client":
-                context = live.contexts.get(uid)
-                if context is None or context.source_revision != line.revision:
-                    context = await live.extract(line, local_only=not live.processing_allowed)
-            async with pool().acquire() as conn:
-                saved = await persist_confirmed(
-                    conn, line, context, user, index=live.processing_allowed
-                )
-            line = line.model_copy(update={"persisted": saved})
-            if saved and context:
-                items = [i.model_copy(update={"verification": "confirmed"}) for i in context.items]
-                context = context.model_copy(update={"items": items})
-    except BaseException:
-        if not was_sealed:
-            live.sealed.discard(uid)
-        raise
-    live.transcripts[uid] = line
-    live.broadcast(TranscriptEvent(transcript=line))
-    if line.revision != old.revision:
-        live.drop_context(uid)
-        if old.persisted:
-            registry.withdraw(live.client.id, [uid])
-    if context and uid in live.contexts:
-        live.refresh_context(context)
-    elif context or line.revision != old.revision:
-        live.derive(line, context)
-    live.broadcast(GraphEvent())
-    return line
+        changes = {
+            "verification": "confirmed",
+            "text": body.text,
+            "state": "corrected",
+            "revision": line.revision + 1,
+        }
+        return await live.save(line, line.model_copy(update=changes), user.id)
 
 
 async def _retract(live: LiveSession, line: Transcript, user: AuthUser) -> Transcript:
@@ -116,7 +66,6 @@ async def _retract(live: LiveSession, line: Transcript, user: AuthUser) -> Trans
             "verification": "rejected",
             "text": "",
             "revision": current.revision + 1,
-            "clarification_requested": False,
             "persisted": False,
         }
     )

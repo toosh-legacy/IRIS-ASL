@@ -14,9 +14,8 @@ UNSCOPED |= {"/reminders", "/reminders/{reminder_id}"}  # see test_reminders.py
 S, C, U, A = "/sessions/{session_id}", "/clients/{client_id}", "/utterances/{u}", "/annotations/{a}"
 MEETING, RECORD = "/meetings/{m}", "/records/{r}"
 WHEN = "2099-01-01T10:00:00Z"
-CAPTURE = f"{C}/memory/query-captures/{{q}}"
 DISMISS = {"from_utterance_id": "{u}", "to_utterance_id": "{u}"}
-SEARCH = {"query": "meeting", "source": "typed", "confirmed": True}
+SEARCH = {"query": "meeting", "source": "typed"}
 
 # (method, path, body, therapist only)
 ROUTES = [
@@ -29,7 +28,7 @@ ROUTES = [
     ("POST", f"{S}/recognition/call", {"stream_id": "x", "call_url": "https://x"}, False),
     ("POST", f"{S}/end", {}, True),
     ("GET", f"{S}/transcript", None, False),
-    ("PATCH", U, {"action": "confirm", "expected_revision": 1}, False),
+    ("PATCH", U, {"action": "correct", "expected_revision": 1, "text": "x"}, False),
     ("DELETE", U, None, False),
     ("GET", f"{S}/related?utterance_id={{u}}", None, True),
     ("POST", f"{S}/related/dismiss", DISMISS, True),
@@ -42,9 +41,6 @@ ROUTES = [
     ("GET", f"{C}/evidence", None, False),
     ("GET", f"{C}/compare?topic=x", None, True),
     ("POST", f"{C}/memory/search", SEARCH, False),
-    ("POST", f"{C}/memory/query-captures", {"consent_live_processing": True}, False),
-    ("GET", CAPTURE, None, False),
-    ("DELETE", CAPTURE, None, False),
     ("GET", f"{S}/annotations", None, True),
     ("POST", f"{S}/annotations", {"body": "x", "kind": "note"}, True),
     ("PATCH", A, {"body": "x"}, True),

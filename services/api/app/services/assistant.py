@@ -251,7 +251,7 @@ async def _find(
     ]
     if not lines and not notes:
         return AskAnswer(
-            text=f"I found nothing on that in {name}'s approved lines or your records. {NOTHING}"
+            text=f"I found nothing on that in what {name} said or in your records. {NOTHING}"
             f" Try a word {name} used, such as a place or an event."
         )
     parts = [_count(len(lines), "approved line")] if lines else []

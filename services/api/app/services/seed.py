@@ -254,9 +254,9 @@ class _Batch:
             self.add(
                 "reminders",
                 *(new_id("rem"), self.org_id),
-                self.therapist_id if entry["for"] == "therapist" else user_id,
-                client_id if entry.get("client") else None,
-                *(entry["title"], due, due if entry.get("done") else None),
+                self.therapist_id if entry["from"] == "therapist" else user_id,
+                *(client_id, entry.get("kind", "reminder"), entry["title"]),
+                *(due, due if entry.get("done") else None),
             )
         if get_settings().demo_data != "full":
             return
@@ -271,9 +271,7 @@ class _Batch:
     async def write(self, conn: Any) -> None:
         for (client_id, key), (uid, title, named) in self.wants.items():
             met_by = self.met.get((client_id, key))
-            self.add(
-                "wants", self.org_id, client_id, self.therapist_id, uid, title, met_by, named
-            )
+            self.add("wants", self.org_id, client_id, self.therapist_id, uid, title, met_by, named)
         for table, columns in _COLUMNS.items():
             if rows := self.rows.get(table):
                 marks = ", ".join(f"${n}" for n in range(1, len(rows[0]) + 1))
@@ -301,5 +299,5 @@ _COLUMNS = {
     " cancelled_at",
     "records": "id, org_id, client_id, author_id, meeting_id, kind, title, body, published_at,"
     " created_at, updated_at",
-    "reminders": "id, org_id, user_id, client_id, title, due_at, done_at",
+    "reminders": "id, org_id, user_id, client_id, kind, title, due_at, done_at",
 }

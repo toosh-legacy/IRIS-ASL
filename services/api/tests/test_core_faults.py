@@ -12,7 +12,7 @@ from app import access, security
 from app.db import pool
 from app.models.contracts import SummaryItem
 from app.routers import events
-from tests.conftest import Socket
+from tests.conftest import Socket, settled
 
 
 @pytest.fixture
@@ -181,9 +181,8 @@ async def test_lines_can_be_saved_in_a_session_left_open_for_weeks(demo, provide
     demo.live.started_at -= timedelta(days=40)
     await demo.client.post(f"/sessions/{demo.session_id}/recognition/start")
     await provider.say("client", "I felt relieved today.")
-    line = demo.live.ordered_transcripts()[-1].model_dump()
-    response = await demo.client.act(line, "confirm")
-    assert response.status_code == 200 and response.json()["persisted"]
+    await settled(demo.live)
+    assert demo.live.ordered_transcripts()[-1].persisted
 
 
 @pytest.mark.parametrize("hang", [False, True])

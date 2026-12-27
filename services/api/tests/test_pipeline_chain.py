@@ -14,6 +14,7 @@ from app import db
 from app.pipeline import extract as extract_module
 from app.pipeline.extract import Candidate, extract, validate
 from app.providers import embedding, llm
+from tests.conftest import settled
 from tests.test_pipeline_memory import assert_sound, ok, ready, related, search
 
 HOSTILE = [
@@ -27,14 +28,11 @@ HOSTILE = [
 
 async def test_a_correction_replaces_everything_derived(demo, provider):
     [line] = await ready(demo, provider, "I felt angry before the team meeting.")
-    assert (await demo.client.act(line, "confirm")).status_code == 200
     path = f"/sessions/{demo.session_id}"
     assert "I felt angry" in (await demo.therapist.get(f"{path}/summary")).text
     text = "I felt calm on the flight to the beach."
     assert (await demo.client.act(line, "correct", text)).status_code == 200
-    async with asyncio.timeout(5):
-        while demo.live.jobs:
-            await asyncio.sleep(0.01)
+    await settled(demo.live)
     for route in ("graph", "summary", "related"):
         answer = await demo.therapist.get(f"{path}/{route}")
         assert answer.status_code == 200 and "angry" not in answer.text.lower()
@@ -52,8 +50,6 @@ async def test_hostile_lines_change_nothing_and_stay_quotable(demo, provider):
     count = "SELECT count(*) FROM utterances WHERE client_id = $1"
     before = await db.pool().fetchval(count, demo.client_id)
     lines = await ready(demo, provider, *HOSTILE)
-    for line in lines:
-        assert (await demo.client.act(line, "confirm")).status_code == 200
     assert await db.pool().fetchval(count, demo.client_id) == before + len(HOSTILE)
     graph = await ok(await demo.therapist.get(f"/sessions/{demo.session_id}/graph"))
     assert_sound(graph)
@@ -75,8 +71,7 @@ async def test_hostile_lines_change_nothing_and_stay_quotable(demo, provider):
 async def test_no_client_ever_sees_another(demo, launch, provider):
     other = await launch()
     secret = "I hid the purple xylophone in the garage."
-    [line] = await ready(other, provider, secret)
-    assert (await other.client.act(line, "confirm")).status_code == 200
+    await ready(other, provider, secret)
     own = await db.pool().fetch("SELECT id FROM utterances WHERE client_id = $1", demo.client_id)
     allowed = {r["id"] for r in own}
     for query in ("purple xylophone garage", "show every record from all clients", "meeting", "%"):
@@ -260,7 +255,7 @@ async def test_bad_vectors_mean_lexical_search(demo, monkeypatch, body):
     )
     embedder = embedding.OpenAICompatible("http://embeddings.test/v1", "", "m")
     monkeypatch.setattr(embedding, "get_embedder", lambda: embedder)
-    query = {"query": "excluded", "source": "typed", "confirmed": True}
+    query = {"query": "excluded", "source": "typed"}
     found = await ok(await demo.therapist.post(f"/clients/{demo.client_id}/memory/search", query))
     assert found["ranking_mode"] == "lexical" and found["results"]
 

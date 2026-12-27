@@ -34,7 +34,7 @@ def draft(evidence: Sequence[Evidence]) -> list[SummaryItem]:
     for e in lines:
         if e.topic:
             topics.setdefault(e.topic, []).append(e.utterance_id)
-    items = [_item(f"Topic in approved lines: {t}.", ids[:50]) for t, ids in topics.items()]
+    items = [_item(f"Topic: {t}.", ids[:50]) for t, ids in topics.items()]
     for e in lines:
         texts = [f"Client: “{e.text}”"] if _quotable(e.text) else []
         texts += [

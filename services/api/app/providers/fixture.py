@@ -10,24 +10,17 @@ from app.models.contracts import Role
 from app.providers.base import Emit, Phrase, ProviderUpdate
 
 FIXTURE = Path(__file__).parents[4] / "fixtures" / "conversation.json"
-FIRST_DELAY_S = 1.0
-GAP_S = 3.5
-STEP_S = 1.1
-SECONDS_PER_WORD = 0.1
-MIN_TURN_S = 4.0
+# The pace of a real conversation: words arrive one by one, with a breath between turns.
+FIRST_DELAY_S = 1.5
+WORD_S = 0.4
+SETTLE_S = 0.6
+GAP_S = 1.2
+ANSWER_GAP_S = 2.2
 
 
 @cache
 def script() -> dict[str, Any]:
     return json.loads(FIXTURE.read_text(encoding="utf-8"))
-
-
-def pace(turn: dict[str, Any]) -> tuple[float, float]:
-    """Seconds per partial and seconds for the whole turn, at speed 1."""
-    reading = SECONDS_PER_WORD * len(turn["text"].split())
-    steps = len(turn["partials"]) + 1
-    step = max(STEP_S, (MIN_TURN_S - reading) / steps)
-    return step, step * steps + reading
 
 
 class _Conversation:
@@ -39,6 +32,7 @@ class _Conversation:
         self.floor = asyncio.Lock()
         self.changed = asyncio.Event()
         self.last_end = float("-inf")
+        self.last_speaker: Role | None = None
 
     def notify(self) -> None:
         self.changed.set()
@@ -88,24 +82,21 @@ class FixtureStream:
         return (asyncio.get_running_loop().time() - self._began) * self._speed
 
     async def say(self, key: str, turn: dict[str, Any]) -> None:
-        text = turn["text"]
-        step, total = pace(turn)
+        words = turn["text"].split()
         start = int(self.now() * 1000)
 
-        async def phrase(words: str, status: Any, closes: bool = False) -> None:
+        async def phrase(text: str, status: Any, closes: bool = False) -> None:
             end = max(start, int(self.now() * 1000))
             await self._emit(
-                ProviderUpdate(phrases=[Phrase(f"{key}:0", words, start, end, status, closes)])
+                ProviderUpdate(phrases=[Phrase(f"{key}:0", text, start, end, status, closes)])
             )
 
-        for partial in turn["partials"]:
-            await phrase(partial, "tentative")
-            await self.sleep(step)
-        await phrase(text, "tentative")
-        await self.sleep(total - step * (len(turn["partials"]) + 0.5))
-        await phrase(text, "finalizing")
-        await self.sleep(step / 2)
-        await phrase(text, "final", closes=True)
+        for count in range(1, len(words) + 1):
+            await phrase(" ".join(words[:count]), "tentative")
+            await self.sleep(WORD_S)
+        await phrase(turn["text"], "finalizing")
+        await self.sleep(SETTLE_S)
+        await phrase(turn["text"], "final", closes=True)
 
 
 def start(session_id: str, role: Role, emit: Emit, speed: float) -> FixtureStream:
@@ -133,7 +124,8 @@ async def _play(talk: _Conversation, stream: FixtureStream, role: Role, emit: Em
             await talk.changed.wait()
             continue
         async with talk.floor:
-            await stream.sleep(GAP_S - (loop.time() - talk.last_end) * stream._speed)
+            gap = GAP_S if talk.last_speaker == role else ANSWER_GAP_S
+            await stream.sleep(gap - (loop.time() - talk.last_end) * stream._speed)
             if talk.blocked(turn):
                 continue
             if role == "client":
@@ -141,18 +133,8 @@ async def _play(talk: _Conversation, stream: FixtureStream, role: Role, emit: Em
             await stream.say(turn["key"], turn)
             talk.played.add(turn["key"])
             talk.last_end = loop.time()
+            talk.last_speaker = role
             if role == "client":
                 await emit(ProviderUpdate(activity="idle"))
         talk.notify()
     await emit(ProviderUpdate(state="idle", code="script_finished"))
-
-
-def start_query(emit: Emit, speed: float) -> FixtureStream:
-    stream = FixtureStream(emit, speed)
-
-    async def play() -> None:
-        await stream.sleep(FIRST_DELAY_S)
-        await stream.say("query", script()["query"])
-
-    stream._task = asyncio.create_task(play())
-    return stream

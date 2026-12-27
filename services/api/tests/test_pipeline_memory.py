@@ -1,4 +1,4 @@
-"""Retrieval, graph, summary and signed search through the real API and database."""
+"""Retrieval, graph and summary through the real API and database."""
 
 import asyncio
 import hashlib
@@ -8,11 +8,11 @@ from typing import Any
 
 import pytest
 
-from app import db, providers
+from app import db
 from app.pipeline.lexicon import concepts
-from app.providers import ProviderError, embedding
+from app.providers import embedding
 from app.services.retention import index_quietly
-from tests.conftest import Demo, FakeProvider
+from tests.conftest import Demo, FakeProvider, settled
 
 C1 = "Today I felt relieved because a colleague shared the slides ahead of time."
 EXCLUDED = (
@@ -30,9 +30,8 @@ async def ready(demo: Demo, provider: FakeProvider, *texts: str) -> list[dict[st
     assert started.status_code == 200, started.text
     for text in texts:
         await provider.say("client", text)
-    async with asyncio.timeout(5):
-        while len(demo.live.contexts) < len(texts) or demo.live.jobs:
-            await asyncio.sleep(0.01)
+    await settled(demo.live)
+    assert len(demo.live.contexts) == len(texts)
     return [t.model_dump() for t in demo.live.ordered_transcripts()]
 
 
@@ -42,7 +41,7 @@ async def ok(response: Any) -> Any:
 
 
 async def search(actor: Any, client_id: str, query: str) -> list[dict[str, Any]]:
-    body = {"query": query, "source": "typed", "confirmed": True}
+    body = {"query": query, "source": "typed"}
     found = await ok(await actor.post(f"/clients/{client_id}/memory/search", body))
     return found["results"]
 
@@ -149,16 +148,12 @@ async def test_a_pair_in_the_history_graph_can_be_dismissed(demo):
     assert [e["id"] for e in await pairs()] == [e["id"] for e in before[1:]]
 
 
-async def test_search_is_scoped_and_confirmed(demo):
+async def test_search_is_scoped(demo):
     query = "When did I feel left out of meetings?"
     results = await search(demo.therapist, demo.client_id, query)
     assert results[0]["quote"] == EXCLUDED
     assert await search(demo.therapist, demo.client_id, "vacation planning") == []
     assert await search(demo.therapist, demo.client_id, "my cat is sick") == []
-    body = {"query": query, "source": "asl", "confirmed": False}
-    refused = await demo.therapist.post(f"/clients/{demo.client_id}/memory/search", body)
-    assert refused.status_code == 422
-    assert refused.json()["error"]["code"] == "query_not_confirmed"
 
 
 async def test_the_client_gets_quotes_without_analysis(demo):
@@ -238,7 +233,7 @@ async def test_session_graph_connects_now_to_then(demo, provider):
     for n in graph["nodes"]:
         by_kind.setdefault(n["kind"], []).append(n)
     feelings = {(n["label"], n["status"]) for n in by_kind["reported_feeling"]}
-    assert {("Relieved", "candidate"), ("Excluded", "confirmed")} <= feelings
+    assert {("Relieved", "confirmed"), ("Excluded", "confirmed")} <= feelings
     assert "Nervous" not in {label for label, _ in feelings}
     assert [n["label"] for n in by_kind["clinician_observation"]] == ["Asked about slides"]
     assert by_kind["patient_goal"][0]["source_utterance_ids"] == [second["utterance_id"]]
@@ -252,7 +247,7 @@ async def test_client_graph_is_approved_only_and_filters(demo, provider):
     path = f"/clients/{demo.client_id}/graph"
     graph = await ok(await demo.therapist.get(path))
     assert_sound(graph)
-    assert len(graph["evidence"]) == 7
+    assert len(graph["evidence"]) == 8
     assert {n["status"] for n in graph["nodes"]} == {"confirmed"}
     assert [e for e in graph["edges"] if e["kind"] == "chronologically_precedes"]
     assert (await ok(await demo.therapist.get(f"{path}?topic=Travel")))["nodes"] == []
@@ -261,7 +256,7 @@ async def test_client_graph_is_approved_only_and_filters(demo, provider):
     only = await ok(await demo.therapist.get(f"{path}?from={day}&to={day}"))
     assert {e["session_id"] for e in only["evidence"].values()} == {last["session_id"]}
     one = await ok(await demo.therapist.get(f"{path}?session_id={last['session_id']}"))
-    assert one["evidence"].keys() == only["evidence"].keys() and len(one["evidence"]) == 3
+    assert one["evidence"].keys() == only["evidence"].keys() and len(one["evidence"]) == 1
     assert (await demo.therapist.get(f"{path}?from=soon")).status_code == 422
 
 
@@ -277,11 +272,10 @@ async def test_compare_is_chronological_and_holds_feelings_only(demo):
 # --- Summary ---
 
 
-async def test_summary_cites_only_approved_lines(demo, provider):
+async def test_summary_cites_only_lines_that_are_still_there(demo, provider):
     first, second = await ready(demo, provider, C1, "I stopped asking for the slides early.")
     path = f"/sessions/{demo.session_id}/summary"
-    assert (await ok(await demo.therapist.get(path)))["items"] == []
-    assert (await demo.client.act(first, "confirm")).status_code == 200
+    assert (await demo.client.delete(f"/utterances/{second['utterance_id']}")).status_code == 204
     draft = await ok(await demo.therapist.get(path))
     assert draft["status"] == "draft"
     assert {i for item in draft["items"] for i in item["source_utterance_ids"]} == {
@@ -317,40 +311,6 @@ async def test_summary_cites_only_approved_lines(demo, provider):
     assert gone.status_code == 204
     left = await ok(await demo.therapist.get(path))
     assert [i["text"] for i in left["items"]] == [note["text"]]
-
-
-# --- Signed search queries ---
-
-
-async def test_signed_query_lives_in_memory_only(demo, launch):
-    path = f"/clients/{demo.client_id}/memory/query-captures"
-    assert (await demo.client.post(path, {"consent_live_processing": False})).status_code == 422
-    started = await ok(await demo.client.post(path, {"consent_live_processing": True}))
-    assert started["mode"] == "fixture" and started["credentials"] is None
-    one = f"{path}/{started['capture_id']}"
-    async with asyncio.timeout(5):
-        while (capture := await ok(await demo.client.get(one)))["state"] != "settled":
-            await asyncio.sleep(0.01)
-    assert capture["text"] == "When did I feel left out of meetings?"
-    assert (await demo.therapist.get(one)).status_code == 404
-    lines = await ok(await demo.client.get(f"/sessions/{demo.session_id}/transcript"))
-    assert lines["transcripts"] == []
-    assert not await db.pool().fetchval(
-        "SELECT count(*) FROM utterances WHERE approved_text = $1", capture["text"]
-    )
-    assert (await demo.client.delete(one)).status_code == 204
-    assert (await demo.client.get(one)).status_code == 404
-
-
-async def test_query_without_a_provider_says_so(demo, monkeypatch):
-    async def start(*_: Any) -> Any:
-        raise ProviderError("provider_unavailable", "Live recognition is not available.")
-
-    monkeypatch.setattr(providers, "start_query", start)
-    path = f"/clients/{demo.client_id}/memory/query-captures"
-    answer = await demo.client.post(path, {"consent_live_processing": True})
-    assert answer.status_code == 503
-    assert answer.json()["error"]["code"] == "provider_unavailable"
 
 
 # --- Embeddings ---
@@ -401,7 +361,7 @@ async def test_vectors_help_ranking_and_models_never_mix(launch, monkeypatch):
     demo = await launch()
 
     async def ask(query: str) -> dict[str, Any]:
-        body = {"query": query, "source": "typed", "confirmed": True}
+        body = {"query": query, "source": "typed"}
         path = f"/clients/{demo.client_id}/memory/search"
         return await ok(await demo.therapist.post(path, body))
 
