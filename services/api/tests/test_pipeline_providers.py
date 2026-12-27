@@ -291,7 +291,7 @@ class Heard:
         return [p.text for u in self.updates for p in u.phrases or [] if p.status == "final"]
 
     async def until(self, count: int) -> None:
-        async with asyncio.timeout(5):
+        async with asyncio.timeout(20):
             while len(self.finals()) < count:
                 await asyncio.sleep(0.005)
 

@@ -149,10 +149,13 @@ def _handle(live: LiveSession, connection: Connection, frame: ClientEvent) -> No
     elif isinstance(frame, ProviderEventFrame | ProviderFailedFrame):
         # Late frames after a stop are normal, so a stale stream id is dropped without a reply.
         stream = live.owned_stream(user, frame.stream_id)
-        if stream is None or live.mode != "live":
+        if stream is None:
             return
+        # A simulated stream has no captions to relay, but its owner can still leave.
         if isinstance(frame, ProviderFailedFrame):
             live.fail_stream(stream, frame.code)
+            return
+        if live.mode != "live":
             return
         try:
             update = providers.parse_browser_event(user.role, stream.id, frame.event)

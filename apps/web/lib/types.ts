@@ -109,45 +109,6 @@ export interface Retrieval {
   results: RelatedRecord[];
 }
 
-export type NodeKind =
-  | "session"
-  | "utterance"
-  | "topic"
-  | "experience"
-  | "reported_feeling"
-  | "reported_action"
-  | "reported_thought"
-  | "reported_sensation"
-  | "patient_goal"
-  | "clinician_observation";
-export type EdgeKind =
-  | "mentioned_in"
-  | "has_topic"
-  | "reports_feeling"
-  | "reports_action"
-  | "describes_experience"
-  | "related_topic"
-  | "chronologically_precedes"
-  | "references_goal";
-export interface GraphNode {
-  id: string;
-  kind: NodeKind;
-  label: string;
-  session_id: string | null;
-  occurred_at: string | null;
-  source_utterance_ids: string[];
-  status: "candidate" | "confirmed";
-}
-export interface GraphEdge {
-  id: string;
-  source: string;
-  target: string;
-  kind: EdgeKind;
-  source_utterance_ids: string[];
-  origin: "evidence" | "candidate" | "clinician";
-  status: "candidate" | "confirmed";
-  revision: number;
-}
 export interface Evidence {
   utterance_id: string;
   session_id: string;
@@ -163,13 +124,6 @@ export interface Evidence {
   source_clip_available: boolean;
   items: ContextItem[];
 }
-export interface Graph {
-  nodes: GraphNode[];
-  edges: GraphEdge[];
-  /** Every utterance any node or edge cites, keyed by utterance id. */
-  evidence: Record<string, Evidence>;
-}
-
 export interface FeelingFamily {
   id: string;
   label: string;

@@ -281,9 +281,12 @@ async def played(demo) -> list[str]:
     return [line.text for line in demo.live.ordered_transcripts()]
 
 
-async def test_the_simulated_conversation_runs_end_to_end(demo) -> None:
+async def test_the_simulated_conversation_runs_end_to_end(demo, monkeypatch) -> None:
+    # A slow machine must not let the first voice begin before the second has started.
+    monkeypatch.setattr("app.providers.fixture.FIRST_DELAY_S", get_settings().fixture_speed)
     for actor in (demo.client, demo.therapist):
         await actor.consent(live_processing=True, transcript_persistence=True)
+    for actor in (demo.client, demo.therapist):
         await start(actor)
     assert await played(demo) == [turn["text"] for turn in TURNS]
     assert all(t.state == "settled" and t.persisted for t in demo.live.transcripts.values())
@@ -323,6 +326,18 @@ async def test_a_stand_in_leaves_with_the_person_who_brought_it(
         while demo.live.streams:
             await asyncio.sleep(0.01)
     assert len(provider.stopped) == 2
+
+
+@pytest.mark.simulation
+async def test_leaving_ends_the_simulation_at_once(demo, provider) -> None:
+    socket = await demo.therapist.connect()
+    await begin(demo, "therapist")
+    mine = demo.live.streams["therapist"].id
+    await socket.send({"type": "provider.failed", "stream_id": mine, "code": "disconnected"})
+    await socket.until("provider.status")
+    async with asyncio.timeout(1):
+        while demo.live.streams:
+            await asyncio.sleep(0.01)
 
 
 @pytest.mark.simulation
