@@ -143,6 +143,9 @@ class _Batch:
     def __init__(self, org_id: str, therapist_id: str) -> None:
         self.org_id, self.therapist_id = org_id, therapist_id
         self.rows: dict[str, list[tuple[Any, ...]]] = {}
+        # Joined at the end, because the line that meets a want comes in a later session.
+        self.wants: dict[tuple[str, str], tuple[str, str, datetime]] = {}
+        self.met: dict[tuple[str, str], str] = {}
 
     @property
     def lines(self) -> list[tuple[Any, ...]]:
@@ -197,6 +200,12 @@ class _Batch:
                     *(item.get("subject", "client"), item["time_context"], item["source_span"]),
                     *(item.get("origin", "fixture"), "confirmed"),
                 )
+            if title := line.get("moment"):
+                self.add("moments", self.org_id, client_id, self.therapist_id, uid, title, ended)
+            if want := line.get("want"):
+                self.wants[client_id, want[0]] = (uid, want[1], ended)
+            if key := line.get("meets"):
+                self.met[client_id, key] = uid
         for note in session.get("notes", []):
             values = (note["kind"], note["body"], ended, ended)
             self.add("annotations", new_id("ann"), session_id, self.therapist_id, *values)
@@ -260,6 +269,11 @@ class _Batch:
             )
 
     async def write(self, conn: Any) -> None:
+        for (client_id, key), (uid, title, named) in self.wants.items():
+            met_by = self.met.get((client_id, key))
+            self.add(
+                "wants", self.org_id, client_id, self.therapist_id, uid, title, met_by, named
+            )
         for table, columns in _COLUMNS.items():
             if rows := self.rows.get(table):
                 marks = ", ".join(f"${n}" for n in range(1, len(rows[0]) + 1))
@@ -279,6 +293,8 @@ _COLUMNS = {
     " topic",
     "context_items": "id, utterance_id, source_revision, kind, value, subject, time_context,"
     " source_span, origin, verification",
+    "moments": "org_id, client_id, user_id, utterance_id, title, created_at",
+    "wants": "org_id, client_id, user_id, utterance_id, title, met_by, created_at",
     "annotations": "id, session_id, author_id, kind, body, created_at, updated_at",
     "summaries": "session_id, items, status, approved_by, updated_at",
     "meetings": "id, org_id, client_id, therapist_id, title, starts_at, session_id, checkin,"

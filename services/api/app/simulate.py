@@ -4,6 +4,7 @@ Every session goes through the same routes a browser uses: plan a meeting, check
 captions, correct, confirm, note, end, approve the summary, share records. Only the recognizer is
 replaced, by the typed script. So feelings, topics and summaries are what the app really produced
 from fictional words. It runs on a throwaway embedded database, and never on DATABASE_URL.
+Each patient is played by a process of their own, so the whole script takes as long as one story.
 """
 
 import asyncio
@@ -11,7 +12,12 @@ import json
 import os
 import re
 import secrets
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 os.environ |= {
@@ -52,6 +58,13 @@ def parse(text: str) -> list[dict[str, Any]]:
             days, checkin = rest.split(",")
             session = {"days_ago": int(days), "checkin": int(checkin), "lines": []}
             patients[-1]["sessions"].append(session | {"notes": [], "records": []})
+        elif mark == "!":
+            patients[-1]["sessions"][-1]["lines"][-1]["moment"] = rest
+        elif mark == ">":
+            key, title = rest.split(":", 1)
+            patients[-1]["sessions"][-1]["lines"][-1]["want"] = [key, title.strip()]
+        elif mark == "<":
+            patients[-1]["sessions"][-1]["lines"][-1]["meets"] = rest
         elif mark in "+x?":
             days, title = rest.split(",", 1)
             ahead = int(days) if mark == "+" else -int(days)
@@ -74,6 +87,11 @@ def parse(text: str) -> list[dict[str, Any]]:
             patients[-1]["sessions"][-1]["records"].append(record)
         else:
             raise SystemExit(f"{SOURCE.name}:{number} is not understood: {line}")
+    for patient in patients:
+        lines = [line for session in patient["sessions"] for line in session["lines"]]
+        wanted = {line["want"][0] for line in lines if "want" in line}
+        if lost := {line["meets"] for line in lines if "meets" in line} - wanted:
+            raise SystemExit(f"{patient['name']}: nobody wanted {', '.join(sorted(lost))}")
     return patients
 
 
@@ -154,6 +172,13 @@ async def play(
             change |= {"action": "correct", "text": line["meant"]}
         await people[line["speaker"]].call("PATCH", f"/utterances/{shown.utterance_id}", change)
         await idle(live)
+        if "moment" in line:
+            path = f"/clients/{client_id}/moments/{shown.utterance_id}"
+            await therapist.call("PUT", path, {"title": line["moment"]})
+        if "want" in line:
+            key, title = line["want"]
+            path = f"/clients/{client_id}/wants/{shown.utterance_id}"
+            await therapist.call("PUT", path, {"title": title})
     for note in script["notes"]:
         await therapist.post(f"{room}/annotations", {"body": note})
     await therapist.post(f"{room}/end")
@@ -164,7 +189,11 @@ async def play(
         body = {k: record[k] for k in ("kind", "title", "body")}
         body |= {"publish": record["published"], "meeting_id": meeting["id"]}
         await therapist.post(f"/clients/{client_id}/records", body)
-    return await stored(joined["session_id"], ids) | {
+    result = await stored(joined["session_id"], ids)
+    # A want and the line that meets it may be months apart, so the script's own key joins them.
+    for shown_line, line in zip(result["utterances"], script["lines"], strict=True):
+        shown_line |= {k: line[k] for k in ("want", "meets") if k in line}
+    return result | {
         "key": f"s{label.split()[-1]}",
         "label": label,
         "days_ago": script["days_ago"],
@@ -196,6 +225,11 @@ async def stored(session_id: str, ids: list[str]) -> dict[str, Any]:
     notes = await pool.fetch(
         "SELECT kind, body FROM annotations WHERE session_id = $1 ORDER BY created_at", session_id
     )
+    moments = await pool.fetch(
+        "SELECT utterance_id, title FROM moments WHERE utterance_id = ANY($1)", ids
+    )
+    for moment in moments:
+        utterances[place[moment["utterance_id"]]]["moment"] = moment["title"]
     summary = await pool.fetchval("SELECT items FROM summaries WHERE session_id = $1", session_id)
     return {
         "utterances": utterances,
@@ -232,54 +266,66 @@ async def add_people(names: list[str]) -> tuple[str, dict[str, tuple[str, str]]]
     return therapist, found
 
 
-async def simulate() -> dict[str, Any]:
+async def simulate(patient: dict[str, Any]) -> dict[str, Any]:
     recognizer = Recognizer()
     providers.start_stream = recognizer.start  # type: ignore[assignment]
-    patients = parse(SOURCE.read_text(encoding="utf-8"))
-    therapist_id, ids = await add_people([p["name"] for p in patients])
+    therapist_id, ids = await add_people([patient["name"]])
+    user_id, client_id = ids[patient["name"]]
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://sim/api") as http:
-        therapist = Person(http, therapist_id)
+        people = {"client": Person(http, user_id), "therapist": Person(http, therapist_id)}
+        sessions, meetings = [], []
+        for number, script in enumerate(patient["sessions"], 1):
+            label = f"Session {number}"
+            sessions.append(await play(recognizer, people, client_id, label, script))
+            meetings.append(
+                {"session": label, "checkin": script["checkin"], "records": script["records"]}
+            )
+    return {"display_name": patient["name"], "sessions": sessions, "meetings": meetings}
 
-        async def patient_story(patient: dict[str, Any]) -> dict[str, Any]:
-            user_id, client_id = ids[patient["name"]]
-            people = {"client": Person(http, user_id), "therapist": therapist}
-            sessions, meetings = [], []
-            for number, script in enumerate(patient["sessions"], 1):
-                label = f"Session {number}"
-                sessions.append(await play(recognizer, people, client_id, label, script))
-                meetings.append(
-                    {"session": label, "checkin": script["checkin"], "records": script["records"]}
-                )
-            first = patient is patients[0]
-            return {
-                "key": "primary" if first else patient["name"].split()[0].lower(),
-                "display_name": patient["name"],
-                "sessions": sessions,
-                "meetings": [*meetings, *([{"current": True}] if first else []), *patient["other"]],
-            }
 
-        clients = await asyncio.gather(*map(patient_story, patients))
-    return {
+async def play_one(patient: dict[str, Any], result: Path) -> None:
+    name = f"signmind_simulate_{secrets.token_hex(4)}"
+    url = await db.embedded_url(name)
+    get_settings().database_url = url
+    try:
+        async with app.router.lifespan_context(app):
+            data = await simulate(patient)
+    finally:
+        admin = await asyncpg.connect(url.rsplit("/", 1)[0] + "/postgres")
+        await admin.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
+        await admin.close()
+    # noqa: ASYNC240 - a small write on the way out of the process, nothing left to block.
+    result.write_text(json.dumps(data), encoding="utf-8")  # noqa: ASYNC240
+
+
+def main() -> None:
+    patients = parse(SOURCE.read_text(encoding="utf-8"))
+    if len(sys.argv) == 3:
+        asyncio.run(play_one(patients[int(sys.argv[1])], Path(sys.argv[2])))
+        return
+    # Started once here, so that the processes below find it running.
+    asyncio.run(db.embedded_url("postgres"))
+    with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(len(patients)) as pool:
+        results = [Path(folder) / f"{index}.json" for index in range(len(patients))]
+        commands = [
+            [sys.executable, "-m", "app.simulate", str(index), str(result)]
+            for index, result in enumerate(results)
+        ]
+        for done in pool.map(lambda command: subprocess.run(command, check=False), commands):  # noqa: S603
+            if done.returncode:
+                raise SystemExit("A story could not be played. Nothing was written.")
+        clients = [json.loads(result.read_text(encoding="utf-8")) for result in results]
+    for index, (client, patient) in enumerate(zip(clients, patients, strict=True)):
+        client["key"] = client["display_name"].split()[0].lower() if index else "primary"
+        client["meetings"] += [*([] if index else [{"current": True}]), *patient["other"]]
+    data: dict[str, Any] = {
         "notice": "Generated by app/simulate.py from mock_sessions.txt. Entirely fictional: typed"
         " words, not real signing, not provider output, not advice.",
         "therapist": {"key": "therapist", "display_name": THERAPIST},
         "clients": clients,
         "current_session_label": f"Session {len(clients[0]['sessions']) + 1}",
     }
-
-
-async def main() -> None:
-    name = f"signmind_simulate_{secrets.token_hex(4)}"
-    url = await db.embedded_url(name)
-    get_settings().database_url = url
-    try:
-        async with app.router.lifespan_context(app):
-            data = await simulate()
-    finally:
-        admin = await asyncpg.connect(url.rsplit("/", 1)[0] + "/postgres")
-        await admin.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
-        await admin.close()
     text = json.dumps(data, indent=1, ensure_ascii=False) + "\n"
     RESULT.write_text(text, encoding="utf-8", newline="\n")
     sessions = [s for c in data["clients"] for s in c["sessions"]]
@@ -292,4 +338,4 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()
