@@ -6,27 +6,26 @@ Submissions close **31 December 2026, 11:59 PM ET**. The prototype must stay fre
 
 **Project:** SignMind
 
-**Pitch:** ASL-first conversations with a memory the signer controls: every insight opens onto the
-exact words it came from.
+**Pitch:** ASL-first video sessions that caption themselves and show the therapist, live, what the signer said
+they feel and how it compares with every visit before.
 
 **Problem and audience:** Signing needs visual attention, and so does note-taking. In a therapy-style
 conversation, a hearing therapist who looks down to write misses language. SignMind is for Deaf ASL
 signers and the therapists who work with them. The workflow is a hypothesis: it has not yet been
 tested with Deaf signers or clinicians.
 
-**What it does:** Two people meet by video. Signing becomes captions both can see. A private sidebar
-organises what the signer said, finds earlier approved lines on the same topic, and links them in an
-evidence graph. Both have a portal with a shared calendar: the patient joins calls and reads what the
-therapist publishes, and the therapist sees check-ins and stated feelings over time and can search the
-history with a cited assistant. The signer confirms, corrects or deletes their own lines, and changes carry through.
+**What it does:** Two people meet by video. Captions start by themselves and both can see them. Beside the picture
+the therapist sees the feeling the signer just stated, the call so far as a line, and past visits as a graph. Both have
+a portal around a calendar: the patient joins calls, checks in, keeps reminders and reads what the therapist shares; the
+therapist sees each person's story over time and can search it with an assistant.
 It never infers emotion from appearance.
 
 **How Sign-Speak is integrated (under 1000 characters):** The signer's browser opens a WebRTC call to
 Sign-Speak `/v1` using a short-lived client secret minted by our server, so the API key is never
 exposed. We use `iris.5.view` with continuous recognition and sign activity detection. Tentative,
 finalizing and final segments update one caption line in place. Final lines feed grounded extraction,
-retrieval of earlier approved records, and the evidence graph. The same pipeline can caption spoken
-English with `asr.1` and accept a signed search of past sessions. Activity detection is shown only as
+retrieval of earlier lines, and the live insights. The same pipeline can caption spoken
+English with `asr.1`. Activity detection is shown only as
 connection status, never as emotion.
 
 *Confirm this paragraph with a real live run before submitting. It describes code that has only been
@@ -39,10 +38,10 @@ Check the commit dates fall inside 16 to 31 December 2026.
 
 | Criterion | Weight | Where to look |
 |---|---:|---|
-| Community impact | 30% | Signer controls correction, storage, memory and stopping. Community feedback: none yet |
-| Technical implementation | 25% | [Architecture](ARCHITECTURE.md), [test results](TEST_RESULTS.md) |
-| Innovation | 20% | Correctable, source-linked memory of signed conversation |
-| Accessibility and UX | 15% | Captions beside the video, resizable text, keyboard paths, list form of the graph |
+| Community impact | 30% | Built around the signer's view of the screen. Community feedback: none yet |
+| Technical implementation | 25% | [Architecture](ARCHITECTURE.md), `python scripts/sm.py test` |
+| Innovation | 20% | Live reading of signed conversation from words alone, beside a graph of every earlier visit |
+| Accessibility and UX | 15% | Captions under the video, resizable text, labelled buttons, keyboard paths, graphs in text form |
 | Presentation | 10% | [Demo script](DEMO.md) |
 
 ## Still needed from you
@@ -56,3 +55,12 @@ Check the commit dates fall inside 16 to 31 December 2026.
 5. **Video** of 3 minutes or less, public or unlisted on YouTube or Vimeo.
 6. **Feedback** from Deaf signers and, ideally, a Deaf clinician or mental health interpreter.
 7. **Submit the form.**
+
+## Known gaps
+
+- The live path has only met a local stand-in, never Sign-Speak itself.
+- Not tested: Safari video, real phones, screen readers, two separate networks, TURN.
+- The built-in rules miss some stated feelings (5 of 49 on locked fictional lines) and leave them blank.
+- One API process only. A restart loses captions that had not settled.
+- The deploy files have never been run.
+- No Deaf signer, clinician or interpreter has reviewed any of it.

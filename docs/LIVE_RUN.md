@@ -54,20 +54,17 @@ Read or sign this to the signer, and wait for a clear yes to each part:
 
 > This is a test of a student project. It is not therapy and not a medical service.
 >
-> When you press **Start captions**, video from your camera goes over the internet to a company called
-> Sign-Speak. Their computers turn your signing into English text. That video shows your face and hands.
+> When we are both in the call, video from your camera goes over the internet to a company called
+> Sign-Speak, by itself. Their computers turn your signing into English text. That video shows your face and hands.
 >
 > We don't record video. We don't know for certain how long Sign-Speak keeps it. *(If they have told
 > you, say what they said.)*
 >
-> The English text may be wrong. It is saved only if you turn on saving and confirm a line, and you can
-> correct or delete it. *(If this server makes backups:)* A deleted line can stay in our backups for up
-> to a week.
+> The English text may be wrong. It is saved so that I can look back at it. If you want a line gone, tell me and
+> I will have it deleted. *(If this server makes backups:)* A deleted line can stay in our backups for up to a week.
 >
-> You can press **Stop processing** at any time, or just wave, and we stop. You don't need a reason.
-> Either of us can stop it. If your computer loses contact with our server but can still reach
-> Sign-Speak, a stop from me can't reach you, and your video can go on for up to 20 seconds. Pressing
-> Stop on your own screen, turning off your camera or closing the page works at once.
+> You can press **Leave** or turn off your camera at any time, or just wave, and we stop. You don't need a reason.
+> Leaving, turning off your camera or closing the page works at once.
 >
 > Please sign only made-up things. Is that all right? May I write down how well the captions worked?
 
@@ -79,29 +76,28 @@ Two browser tabs, each signed in as one person. The therapist presses **New sess
 presses **Join** on their own page.
 
 - [ ] The setup page says video goes to Sign-Speak. It does **not** say "simulated".
-- [ ] The signer turns on Live processing and joins. Nothing is captioned yet.
-- [ ] The signer presses **Start captions**. "Waiting for captions" should become "Your captions on"
-      within seconds.
+- [ ] The signer joins alone. Nothing is captioned yet, and nothing is sent.
+- [ ] The therapist joins. Captions start by themselves within seconds.
 - [ ] Sign one short sentence, lower the hands, wait. Does text appear, and does it settle?
 - [ ] Sign two sentences without pausing. Do they stay separate lines, in order?
 - [ ] Sign a feeling and its topic ("I felt overwhelmed at the team meeting"). Does the therapist's
       Insights panel show the stated feeling, and only that?
-- [ ] Correct one line, confirm one, delete one.
-- [ ] The therapist presses **Stop processing**. Both screens say who stopped, and no more text comes.
-- [ ] Start again, then have the signer turn their camera off and on.
+- [ ] Press **CC** twice. The captions go and come back.
+- [ ] Have the signer turn their camera off and on. Captions should carry on.
+- [ ] The signer presses **Leave**. No more text comes. Join again.
 - [ ] End the session. In the Sign-Speak dashboard, check usage and that no session is still open.
 
-Stop at once if the signer seems unsure, if text appears before Start or after Stop, or if you see
+Stop at once if the signer seems unsure, if text appears before you are both in or after someone leaves, or if you see
 "Simulated captions" anywhere.
 
-Later, if this went well: a signed search from the signer's page, then `STT_PROVIDER=sign-speak`.
+Later, if this went well: `STT_PROVIDER=sign-speak`.
 
 ## 5. Write down
 
 | What | Note |
 |---|---|
 | Date, model, browser, camera | |
-| Seconds from Start to "Your captions on" | |
+| Seconds from joining to the first caption | |
 | Seconds from the end of a sentence to first text, and to settled text | |
 | What was signed, and what the caption said (signer's judgement) | |
 | Wrong captions that looked right: the most important ones | |
@@ -116,7 +112,7 @@ Sign-Speak; they never contain the key or any caption.
 
 ## 6. Afterwards
 
-`python scripts/sm.py stop`. Delete saved lines if the signer asks. Update
+`python scripts/sm.py stop`. Delete saved lines if the signer asks (`DELETE /api/utterances/{id}` as the signer). Update
 [PROVIDER_CONTRACT.md](PROVIDER_CONTRACT.md) with what turned out to be different, and say plainly in
 the submission what was and was not tested live.
 
@@ -126,5 +122,5 @@ the submission what was and was not tested live.
 | "refused the session settings" | A preview is off or a model is unavailable. Try `SIGN_SPEAK_MODEL=iris.5.glance` |
 | "no usage left" or "out of credits" | Check credits and the key's own limit |
 | Waiting for a slot | Another session is still open. It frees up when that one ends |
-| "Your captions on" but no text | Move back, add light, sign towards the camera, pause between sentences |
+| Captions are on but no text | Move back, add light, sign towards the camera, pause between sentences |
 | Everything is slow | Try `SIGN_SPEAK_MODEL=iris.5.glance`, which is faster and a little less accurate |

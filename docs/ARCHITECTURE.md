@@ -8,7 +8,7 @@ flowchart LR
   end
   subgraph Therapist browser
     TV[Peer video]
-    SB[Private sidebar]
+    SB[Insights]
   end
   RTC1 <-->|WebRTC, direct| TV
   SS <-->|WebRTC + short-lived secret| IRIS[IRIS 5]
@@ -29,15 +29,15 @@ flowchart LR
 
 **Captions never wait for analysis.** The reducer turns provider snapshots into in-place updates of
 stable lines and broadcasts them at once. Extraction and retrieval run as cancellable jobs keyed by
-line and revision. Before publishing, a job re-checks revision, consent and whether anyone pressed
-stop, so late results are dropped.
+line and revision. Before publishing, a job re-checks revision, consent and whether captions were
+stopped, so late results are dropped.
 
 **One validator for every extractor.** Built-in rules and the optional Claude engine both produce
 candidate items. Each must quote an exact substring of the line, have a known kind, and be about the
 signer to count as a reported feeling. Anything else is dropped or marked as needing clarification.
 Transcript text is treated as data, never as instructions.
 
-**Retrieval filters first, ranks second.** SQL limits rows to one organisation, one client, confirmed
+**Retrieval filters first, ranks second.** SQL limits rows to one organisation, one client, saved
 lines, and sessions whose client currently allows saving and reuse. Ranking only ever sees those rows. It is a hybrid:
 closeness in meaning from a sentence model on this machine, raised a little by shared words and by a
 shared topic. Without the model, words and topic decide alone. If nothing is relevant, nothing is shown.
@@ -77,5 +77,5 @@ and cascade on delete. A vector for an old revision cannot exist.
 ## Limits
 
 One API process: live captions, sockets and stop holds are in memory. A restart keeps consent and
-saved lines but loses unconfirmed captions. Tokens are kept in `sessionStorage` so one browser can
+saved lines but loses captions that had not settled. Tokens are kept in `sessionStorage` so one browser can
 show both roles; a production build should use an identity provider.

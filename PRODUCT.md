@@ -13,18 +13,18 @@ web
 Next.js + TypeScript + Tailwind, FastAPI, PostgreSQL + pgvector (specified by the brief). No Docker.
 
 ## Users
-- Deaf ASL signers in a therapy-style conversation: sign naturally, see captions, fix a wrong one.
+- Deaf ASL signers in a therapy-style conversation: sign naturally and see captions.
 - Therapists: stay visually present while the notes and earlier records keep up.
 - Hackathon judges reviewing a fictional demo.
 
 ## Product Purpose
-Real-time ASL captions plus a private, source-linked memory of what the client actually said.
+Real-time ASL captions, and live insights for the therapist into what the client actually said.
 
 ## Positioning
-Every insight opens onto the exact words, date and session it came from, and the signer controls them.
+The call runs itself: captions, saving and insights need no buttons, and insights come from words only.
 
 ## Operating Context
-A two-person video call. Signing needs the eyes, so the therapist can only glance at the sidebar.
+A two-person video call. Signing needs the eyes, so the therapist can only glance at the insights.
 
 ## Capabilities and Constraints
 Non-diagnostic. No emotion inference from face, body or signing pace. No risk scores or percentages.
@@ -39,4 +39,4 @@ Fictional seed records only. No users, testimonials, outcome data or ASL footage
 
 ## Accessibility & Inclusion
 Captions never cover hands or face, are resizable, and every state has words as well as colour.
-The signer never has to type English. Keyboard and screen-reader paths include the graph.
+The signer never has to type English. Every graph also has a text form.

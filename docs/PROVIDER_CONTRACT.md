@@ -80,12 +80,6 @@ video, and a data channel named `sign-speak-events`. The `Location` header is th
 reports to us. On stop the server sends `DELETE <call URL>` with the secret key. We accept only
 `https://api.sign-speak.com/v1/realtime/calls/<id>`, because the key is sent there.
 
-**Signed search queries** use the same mint and call, but the browser neither relays the events nor
-reports the call URL. The words stay in the browser until the person submits the search. The server
-therefore cannot hang that call up: the browser does, with `DELETE <call URL>` and its client secret.
-Our `DELETE .../query-captures/{cid}` only forgets the capture. If the browser dies first, the call
-ends only when the provider ends it.
-
 Events accepted from the browser relay (everything else is ignored):
 
 | Event | Used for |
@@ -152,7 +146,7 @@ The code relies on each of these, and the pages do not settle them:
   benchmark. We have measured nothing.
 - What Sign-Speak retains from a real-time session, and for how long.
 - The account limit is 2 live sessions by default. One meeting with signing and speech uses both, so
-  a second meeting, or a signed search during a meeting, would wait.
+  a second meeting would wait.
 
 ## Context model (optional, separate provider)
 

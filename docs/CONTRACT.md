@@ -16,17 +16,18 @@ interfaces in `apps/web/lib/types.ts`; the API mirrors them in `app/models/contr
   `APP_MODE=live` refuses to boot with `AUTH_MODE=demo` unless `ALLOW_DEMO_AUTH_IN_LIVE=true`.
 - **Demo sandboxes**: each demo launch clones the fictional seed into its own org (24 h expiry), so
   judges and parallel tests never share data.
-- **Only the speaker** may confirm, correct, retract or delete their words. A therapist can ask for
-  clarification, dismiss a relationship, annotate and summarise.
-- **Live captions stay in memory.** A row reaches `utterances` only when the speaker confirms it and
-  has `transcript_persistence`. It is retrievable only while that session's client also has
-  `memory_retrieval` granted. During a session, related lines and the session graph also need the grant of
-  that session. The client can change either for a past session.
+- **Only the speaker** may correct, retract or delete their words. The app itself offers no button for it.
+  A therapist can dismiss a relationship, annotate and summarise.
+- **Lines save themselves.** A settled line reaches `utterances` when its speaker has `transcript_persistence`.
+  It is retrievable while that session's client also has `memory_retrieval`. Joining grants every scope of
+  the person's role, and the join page says so.
+- **One person is enough in a demo.** In a sandbox organisation in fixture mode, the first `recognition/start`
+  also opens a simulated stream for the person who is not there, and records their consent if they were never
+  asked. The other person's own `start` then returns the stream that is already playing.
 - **Stop is sticky.** Whoever stops processing holds it; only that person can lift the hold.
   If both people stop, each lifts their own hold; the API reports one at a time.
 - **Corrections** drop summary items citing the old text and return the summary to draft. Linked notes
   are kept but marked `source_withdrawn`. Delete, retract and consent withdrawal also blank the notes.
-- **Signed search text** stays in the browser in live mode until the user reviews and submits it.
 - **Graph is a projection**, computed on read from evidence. Only dismissals are stored.
 
 ## REST
@@ -56,7 +57,7 @@ All under `/api`, JSON, `Authorization: Bearer`. Errors are `ApiError` with a st
 | POST `/sessions/{id}/end` | therapist | `SessionState` |
 | GET `/sessions/{id}/transcript` | member | `{transcripts: Transcript[]}` (memory + approved, by time) |
 | WS `/sessions/{id}/events` | member | see below |
-| PATCH `/utterances/{id}` | see Decisions | `{action:"confirm"\|"correct"\|"retract"\|"request_clarification", expected_revision, text?}` -> `Transcript`; 409 `stale_revision` |
+| PATCH `/utterances/{id}` | see Decisions | `{action:"correct"\|"retract", expected_revision, text?}` -> `Transcript`; 409 `stale_revision` |
 | DELETE `/utterances/{id}` | speaker | 204, purges everything derived |
 | GET `/sessions/{id}/related` `?utterance_id=` | therapist | `Retrieval` |
 | POST `/sessions/{id}/related/dismiss` | therapist | `{from_utterance_id,to_utterance_id}` -> 204 |
@@ -67,13 +68,11 @@ All under `/api`, JSON, `Authorization: Bearer`. Errors are `ApiError` with a st
 | PUT/DELETE `/clients/{id}/moments/{utterance_id}` | therapist | name a line as a key moment, `{title}` -> 204 |
 | PUT/DELETE `/clients/{id}/wants/{utterance_id}` | therapist | mark a line as something they want, `{title, met_by?}` -> 204; 422 if `met_by` was said earlier |
 | PUT `/clients/{id}/tones/{utterance_id}` | therapist | keep or remove a suggested feeling, `{family, accepted}` -> 204 |
-| GET `/sessions/{id}/reading` | therapist | `Reading`: the same engine over the call so far, live, off by default in the app. Never sent to the client |
+| GET `/sessions/{id}/reading` | therapist | `Reading`: the same engine over the call so far, live. Never sent to the client |
 | GET `/clients/{id}/sessions` | therapist or that client | `{sessions: SessionSummary[], next_cursor}` `?cursor=&limit=` |
 | GET `/clients/{id}/evidence` | therapist or that client | `{evidence: Evidence[]}`; for the client `items` is always `[]` |
 | GET `/clients/{id}/compare` `?topic=` | therapist | `{topic, entries: Evidence[]}` chronological, feelings only |
 | POST `/clients/{id}/memory/search` | therapist or that client | `{query, source:"typed"\|"asl", confirmed:bool}` -> `Retrieval`; 422 `query_not_confirmed` |
-| POST `/clients/{id}/memory/query-captures` | same | `{consent_live_processing:true}` -> `{capture_id, mode, credentials}` |
-| GET / DELETE `/clients/{id}/memory/query-captures/{cid}` | creator | `{capture_id, state:"provisional"\|"settled", text}`; memory only, never an utterance |
 | GET/POST `/sessions/{id}/annotations` | therapist | `{annotations}` / `{body, kind, utterance_id?}` -> `Annotation` |
 | PATCH/DELETE `/annotations/{id}` | author | `{body}` -> `Annotation` / 204 |
 | GET `/sessions/{id}/summary` | therapist | `Summary`, drafted from approved evidence if absent |
@@ -81,8 +80,7 @@ All under `/api`, JSON, `Authorization: Bearer`. Errors are `ApiError` with a st
 
 Further codes: 409 `mode_mismatch`, `stopped`, `session_ended`, `not_settled`, `retracted`,
 `stream_inactive`, `source_withdrawn`; 422 `invalid_call_url`, `text_required`, `unknown_utterance`,
-`invalid_cursor`. `confirm` and `request_clarification` keep the revision; `correct` increments it
-and counts as confirmed. `/recognition/call` returns 204.
+`invalid_cursor`. `correct` increments the revision. `/recognition/call` returns 204.
 
 ### Portal
 
@@ -100,9 +98,9 @@ records with `published_at` set; everything else is absent from their responses,
 | GET `/clients/{id}/records` | both | `{records: PatientRecord[]}`; published only for the patient |
 | POST `/clients/{id}/records` | therapist | `{kind, title, body, publish, meeting_id?, session_id?}` |
 | PATCH / DELETE `/records/{id}` | its author | `{title?, body?, publish?}` |
-| GET `/reminders` `?client_id=` | both | `{reminders: Reminder[]}`; the caller's own only, never anyone else's |
-| POST `/reminders` | both | `{title, due_at, client_id?}`; only a therapist may name a patient |
-| PATCH / DELETE `/reminders/{id}` | its author | `{done}` / 204 |
+| GET `/reminders` `?client_id=` | both | `{reminders: Reminder[]}`; a patient sees their own and those set for them, a therapist only those they set |
+| POST `/reminders` | both | `{title, due_at, client_id?, kind?}`; a therapist must name a patient, a patient can't |
+| PATCH / DELETE `/reminders/{id}` | the patient / its author | `{done}` / 204 |
 | POST `/clients/{id}/ask` | therapist | `{question}` -> `AskAnswer`: a search with sources. It declines to assess, explain or advise |
 
 ## WebSocket
@@ -127,7 +125,7 @@ app/live.py             LiveSession registry: transcripts, streams, hold, sequen
                         sockets, broadcast(event, roles), jobs                            [core]
 app/routers/*.py        sessions, consent, recognition, events, utterances, demo, auth,
                         annotations                                                       [core]
-app/services/retention.py  persist_confirmed / purge_utterance / apply_consent_change     [core]
+app/services/retention.py  persist / purge_utterance / apply_consent_change     [core]
 app/services/seed.py    clone_seed(conn, org_id) from fixtures/mock.json                  [core]
 app/providers/*.py      iris.py, fixture.py, base.py; llm.py, embedding.py, meaning.py    [pipeline]
 app/pipeline/reducer.py  phrase snapshots -> Transcript upserts                           [pipeline]
@@ -136,7 +134,7 @@ app/pipeline/retrieve.py scoped retrieval                                       
 app/pipeline/threads.py  feelings by kind, links between meetings; families.py: the kinds  [pipeline]
 app/pipeline/graph.py    projection                                                       [pipeline]
 app/pipeline/summary.py  draft builder                                                    [pipeline]
-app/routers/memory.py    related, graph, search, query-captures, compare, evidence, summary [pipeline]
+app/routers/memory.py    related, graph, search, compare, evidence, summary [pipeline]
 ```
 
 Signatures the two sides rely on (pipeline implements, core calls):

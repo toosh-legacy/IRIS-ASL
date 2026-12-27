@@ -1,19 +1,18 @@
 # SignMind
 
-ASL-first video conversations with captions, and a private memory in which every insight opens onto
-the exact words it came from. Built for the IRIS 5 Hackathon by Sign-Speak.
+ASL-first video conversations with captions, and live insights for the therapist. Built for the IRIS 5
+Hackathon by Sign-Speak.
 
-A Deaf signer signs. Both people see captions. The therapist's private sidebar shows the feeling the
-signer **stated**, the topic, and earlier approved records that relate to it. The signer can correct
-any line, and the correction flows through to everything derived from it. Either person can stop.
+A Deaf signer signs. Both people see captions. The therapist's side also shows the feeling the signer
+**stated**, the call as a graph, and every visit before it. Captions start by themselves and save themselves.
 
 **This is a fictional demonstration, not for clinical use.** It does not diagnose, score risk, or
 infer emotion from a face, body or signing pace. Captions supplement a qualified interpreter; they do
 not replace one. Never enter real patient information.
 
-![The therapist's home page: a large calendar, with the open call and what each color means beside it](docs/screenshots/03-therapist-home.png)
+![The therapist's home page: a large calendar with what each color means, and the open call beside it](docs/screenshots/03-therapist-home.png)
 
-![A call: captions under the video, and beside them the feeling the signer stated with its source](docs/screenshots/05-call-therapist.png)
+![A call: captions under the video, one bar of buttons, and the insights beside the picture](docs/screenshots/05-call-therapist.png)
 
 The green picture is the test browser's stand-in for a camera. Everyone shown is fictional.
 
@@ -48,16 +47,22 @@ busy it uses the next free one).
 
 The front page says what SignMind is and why. **Get Started** opens the sign-in page, and the two buttons
 at the bottom enter the fictional demo as the patient or the therapist. Each lands on a large calendar that
-stays put. Meetings and reminders are on it in different colors, with what each color means beside it.
+stays put, with the next call beside it.
 
-- **Patient:** the next call, an optional "How are you today?" and reminders. **Shared with you** has the
-  notes, plans and prescriptions their therapist chose to publish, by meeting or as one history.
-  **Your words** holds their own saved lines, to correct or delete.
-- **Therapist:** the next call, reminders and planning. **People** lights up one person's days on the calendar and
-  opens their full history: patterns over time, published and personal records, and transcripts with a
-  search assistant that cites its sources and gives no opinion. **Add a patient** makes a one-time link.
+- **Patient:** the next call, an optional "How are you today?", and reminders: their own, or set by the
+  therapist. **Shared with you** has the notes, plans and prescriptions their therapist chose to share.
+- **Therapist:** the next call, and **Add to calendar** for a meeting or a reminder for a patient. **People** is one
+  list. A person's page has three tabs: the story as graphs, every visit with a search assistant, and notes.
+  **Add a patient** makes a one-time link.
 
-To see both sides, open the address in two tabs and choose one button in each.
+## The call
+
+One bar at the bottom: **Mute**, **Stop video**, **CC**, **Settings** (caption size, camera, microphone) and the way
+out. The therapist also has **Insights**: the feeling now, this call as a line, and what was said before. Pressing
+the feeling opens past visits in a second bar. The patient's side never shows or receives any of it.
+
+In the demo one person is enough. The conversation starts as soon as you join, at the pace people talk, and the
+simulation speaks for whoever is missing. To see both sides, press **Demo: open the other side too** on the home page.
 
 ## Two modes, never mixed
 
@@ -98,14 +103,11 @@ that provider, so cover it in the consent you ask for.
 
 ## Privacy by design
 
-- Nothing is captured before consent. Captions, saving and memory search are separate
-  choices, and only the first is needed for captions.
-- Unconfirmed captions stay in memory. A line is saved only when its speaker confirms it and has
-  allowed saving. No video or audio is ever stored.
-- Deleting a line, or turning off saving, removes its context, vector, graph links and summary lines,
-  and blanks notes attached to it.
-- Memory search is off until the signer turns it on. Without it the therapist sees no earlier lines during
-  that session, and cannot look back at that session later. The signer can change it for any past session.
+- Nothing is captured before someone joins, and the join page says what joining allows. There are no further switches.
+- Captions are saved as text once they settle. No video or audio is ever stored.
+- Nothing starts, and no video goes to Sign-Speak, until both people are in a live call.
+- Deleting a line through the API removes its context, vector, links and summary lines, and blanks notes
+  attached to it. The app has no button for this.
 - The server decides who sees what. Therapist-only data is never sent to the client's connection.
 
 These are prototype safeguards. No compliance claim is made.
@@ -113,6 +115,5 @@ These are prototype safeguards. No compliance claim is made.
 ## Documentation
 
 [Architecture](docs/ARCHITECTURE.md) · [API contract](docs/CONTRACT.md) ·
-[Provider contract](docs/PROVIDER_CONTRACT.md) · [Test results](docs/TEST_RESULTS.md) ·
-[Build status](docs/BUILD_STATUS.md) · [Demo script](docs/DEMO.md) ·
+[Provider contract](docs/PROVIDER_CONTRACT.md) · [Demo script](docs/DEMO.md) ·
 [Submission](docs/SUBMISSION.md) · [Deployment](deploy/)
