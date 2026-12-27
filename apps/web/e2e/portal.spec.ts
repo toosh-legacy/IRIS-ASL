@@ -22,6 +22,7 @@ test("two tabs, one door each, meet in the same call", async ({ page, context })
     }),
   );
   expect(sessions[0]).toBe(sessions[1]);
+  await page.getByRole("button", { name: "Settings" }).click();
   await expect(page.getByRole("switch", { name: "Live processing" })).not.toBeChecked();
   expect(page.url() + other.url()).not.toContain("token");
 });
@@ -151,9 +152,11 @@ test("a patient is turned away from the therapist's patient page", async ({ brow
 
 test("a note written during the call can be published to the patient", async ({ browser, request }) => {
   const { demo, therapist, client } = await call(browser, request);
+  await meeting.open(therapist.page, "Insights");
   const insights = meeting.insights(therapist.page);
+  await insights.getByRole("button", { name: "Note", exact: true }).click();
   await insights.getByRole("textbox").first().fill("Ask for the slides early.");
-  await insights.getByRole("button", { name: /add|save/i }).first().click();
+  await insights.getByRole("button", { name: "Save note" }).click();
   await insights.getByRole("button", { name: "Publish to patient" }).click();
   await expect(insights.getByText("Published to patient")).toBeVisible();
   const { meetings } = await rest<{ meetings: Meeting[] }>(request, demo, "client", "/meetings");

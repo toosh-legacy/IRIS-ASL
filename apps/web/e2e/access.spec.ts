@@ -4,6 +4,7 @@ test("nothing starts before consent, and refusing it stops captions", async ({ b
   const demo = await launch(request);
   const client = await person(browser, demo, "client");
   await client.page.goto(setupPath(demo));
+  await setup.open(client.page);
   await expect(setup.consent(client.page, "Live processing")).not.toBeChecked();
   const refused = await request.post(`${API}/api/sessions/${demo.session_id}/recognition/start`, {
     data: {},

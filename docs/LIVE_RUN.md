@@ -85,7 +85,7 @@ presses **Join** on their own page.
 - [ ] Sign one short sentence, lower the hands, wait. Does text appear, and does it settle?
 - [ ] Sign two sentences without pausing. Do they stay separate lines, in order?
 - [ ] Sign a feeling and its topic ("I felt overwhelmed at the team meeting"). Does the therapist's
-      sidebar show the stated feeling, and only that?
+      Insights panel show the stated feeling, and only that?
 - [ ] Correct one line, confirm one, delete one.
 - [ ] The therapist presses **Stop processing**. Both screens say who stopped, and no more text comes.
 - [ ] Start again, then have the signer turn their camera off and on.

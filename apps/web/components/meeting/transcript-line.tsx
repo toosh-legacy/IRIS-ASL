@@ -97,7 +97,7 @@ export function TranscriptLine({
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <p
-          className={`min-w-0 flex-1 basis-64 py-1 lg:flex-initial lg:basis-auto leading-snug break-words ${retracted ? "text-mist" : ""} ${
+          className={`min-w-0 basis-full py-1 leading-snug break-words ${retracted ? "text-mist" : ""} ${
             settled || retracted ? "" : "underline decoration-amber decoration-dashed decoration-1 underline-offset-4"
           }`}
           // In rem, so captions also follow the text size set in the browser.
@@ -110,7 +110,7 @@ export function TranscriptLine({
             : line.text}
         </p>
         {!editing && own && settled && (
-          <div className="-ml-3 flex items-center sm:ml-0">
+          <div className="-ml-3 flex items-center">
             {line.verification !== "confirmed" && (
               <Button variant="ghost" className="px-3 text-mint" disabled={busy} onClick={() => run("confirm")}>
                 <CheckCircleIcon aria-hidden size={18} />
@@ -135,14 +135,14 @@ export function TranscriptLine({
           </div>
         )}
         {own && retracted && (
-          <Button variant="ghost" className="-ml-3 px-3 sm:ml-0" disabled={busy} onClick={() => run("delete")}>
+          <Button variant="ghost" className="-ml-3 px-3" disabled={busy} onClick={() => run("delete")}>
             Delete
           </Button>
         )}
         {!own && asker === null && settled && !flagged && line.verification !== "confirmed" && (
           <Button
             variant="ghost"
-            className="-ml-3 px-3 text-mist sm:ml-0"
+            className="-ml-3 px-3 text-mist"
             disabled={busy}
             onClick={() => run("request_clarification")}
           >

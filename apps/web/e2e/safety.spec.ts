@@ -8,8 +8,8 @@ test("withdrawing consent mid-session halts captions for both people", async ({ 
   const { therapist, client } = await call(browser, request);
   await meeting.start(client.page).click();
   await expect(client.page.locator("[data-utterance-id]").first()).toBeVisible();
-  await client.page.getByRole("button", { name: /allow captions$/ }).click();
-  const sheet = client.page.getByRole("dialog", { name: "Your consent" });
+  await meeting.open(client.page, "Settings");
+  const sheet = client.page.getByRole("complementary", { name: "Settings" });
   await sheet.getByRole("switch", { name: "Live processing" }).click();
   await sheet.getByRole("button", { name: "Save choices" }).click();
   await expect(sheet).toBeHidden();
@@ -29,6 +29,7 @@ test("a deleted line disappears from both screens, the server and the log", asyn
   await line.getByRole("button", { name: "Delete", exact: true }).click();
   await line.getByRole("button", { name: "Delete for good" }).click();
   for (const { page } of [client, therapist]) await expect(meeting.line(page, RELIEF)).toHaveCount(0);
+  await meeting.open(therapist.page, "Insights");
   await expect(meeting.insights(therapist.page)).not.toContainText("a colleague shared the slides");
   const { evidence } = await rest<{ evidence: Evidence[] }>(request, demo, "therapist", `/clients/${demo.client_id}/evidence`);
   expect(evidence.map((e) => e.text)).not.toContain(RELIEF);

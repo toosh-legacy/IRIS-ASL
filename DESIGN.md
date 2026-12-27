@@ -1,7 +1,11 @@
 # Design
 
 **Scene:** a therapist in a quiet office, eyes on a signer, glancing sideways for under a second.
-So: the video owns the screen, the sidebar is quiet, and nothing moves unless its state changed.
+So: the video owns the screen, and nothing moves unless its state changed.
+
+**Call:** the other person fills the window. Captions sit in a strip under the picture, never over hands.
+Transcript, Insights (therapist) and Settings are panels, one at a time, closed to begin with. An open
+panel narrows the picture instead of covering it. Closing Insights hides all analytics.
 
 **Colour** (tokens in `apps/web/app/globals.css`): slate canvas, mint accent for primary action,
 selection and "confirmed"; amber for unresolved translation; red for stop and error only.

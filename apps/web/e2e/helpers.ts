@@ -80,10 +80,19 @@ export const setupPath = (demo: DemoLaunch) => `/setup?session=${demo.session_id
 export const setup = {
   consent: (page: Page, name: "Live processing" | "Save confirmed captions" | "Use in memory search") =>
     page.getByRole("switch", { name }),
+  open: (page: Page) => page.getByRole("button", { name: "Settings" }).click(),
+  done: (page: Page) => page.getByRole("button", { name: "Done" }).click(),
   join: (page: Page) => page.getByRole("button", { name: "Join session" }),
 };
 
 export const meeting = {
+  /** Opens a panel, closing whichever was open. */
+  open: async (page: Page, name: "Transcript" | "Insights" | "Settings") => {
+    const button = page.getByRole("group", { name: "Panels" }).getByRole("button", { name });
+    if ((await button.getAttribute("aria-expanded")) !== "true") await button.click();
+    await expect(button).toHaveAttribute("aria-expanded", "true");
+  },
+  captions: (page: Page) => page.getByRole("region", { name: "Live captions" }),
   start: (page: Page) => page.getByRole("button", { name: "Start captions" }),
   stop: (page: Page) => page.getByRole("button", { name: "Stop processing" }),
   leave: (page: Page) => page.getByRole("button", { name: "Leave", exact: true }),
@@ -104,17 +113,20 @@ export const meeting = {
 export async function join(who: Person, demo: DemoLaunch, scopes: "all" | "live" = "all") {
   const { page, role } = who;
   await page.goto(setupPath(demo));
-  await setup.consent(page, "Live processing").click();
   await expect(page.getByText("Fixture mode: captions are simulated.")).toBeVisible();
+  await setup.open(page);
+  await setup.consent(page, "Live processing").click();
   if (scopes === "all") {
     await setup.consent(page, "Save confirmed captions").click();
     if (role === "client") await setup.consent(page, "Use in memory search").click();
   }
+  await setup.done(page);
   await setup.join(page).click();
   await expect(page).toHaveURL(new RegExp(`/session/${demo.session_id}`));
+  await meeting.open(page, "Transcript");
 }
 
-/** Both people set up, consented and in the call. */
+/** Both people set up, consented and in the call, with the transcript open. */
 export async function call(browser: Browser, request: APIRequestContext) {
   const demo = await launch(request);
   const [therapist, client] = await Promise.all([

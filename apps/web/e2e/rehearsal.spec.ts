@@ -35,25 +35,29 @@ test("the demo script works as it is written", async ({ page: patient, context }
   // Join call in both, and choose what is allowed.
   for (const [page, count] of [[patient, 3], [therapist, 2]] as const) {
     await page.getByRole("region", { name: "Next call" }).getByRole("button", { name: /Join call/ }).click();
+    if (page === patient) await shot(page, "04-setup");
+    await setup.open(page);
     const switches = page.getByRole("switch");
     await expect(switches).toHaveCount(count);
     for (const one of await switches.all()) await one.click();
-    if (page === patient) await shot(page, "04-setup");
+    await setup.done(page);
     await setup.join(page).click();
   }
 
   // Captions, the reported feeling and the correction.
   await meeting.start(patient).click();
+  await meeting.open(therapist, "Insights");
   const side = meeting.insights(therapist);
   await expect(side.getByRole("region", { name: "Reported feeling" })).toContainText("Relieved", { timeout: 30_000 });
   await expect(side.getByRole("region", { name: "Related experiences" })).toContainText(/slides|meeting/);
   await shot(therapist, "05-call-therapist");
   const wrong = meeting.settled(patient, "I stopped asking");
+  await meeting.open(patient, "Transcript");
   await wrong.waitFor({ timeout: 40_000 });
   await wrong.getByRole("button", { name: /^correct/i }).click();
   await patient.getByRole("button", { name: /suggestion/i }).click();
   await patient.getByRole("button", { name: /save correction/i }).click();
-  await expect(meeting.line(therapist, "I started asking")).toBeVisible();
+  await expect(meeting.captions(therapist)).toContainText("I started asking");
   await shot(patient, "06-call-patient-corrected");
 
   // The patient stops, and only the patient can start again.
@@ -65,6 +69,7 @@ test("the demo script works as it is written", async ({ page: patient, context }
   await shot(patient, "07-stopped");
 
   // Note, publish, leave, end.
+  await side.getByRole("button", { name: "Note", exact: true }).click();
   await side.getByRole("textbox").first().fill("Ask for the slides early.");
   await side.getByRole("button", { name: /^(save|add) note/i }).click();
   await side.getByRole("button", { name: "Publish to patient" }).click();

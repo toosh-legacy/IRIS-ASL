@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowSquareOut, ArrowUpRight } from "@phosphor-icons/react";
+import { ArrowSquareOut, ArrowUpRight, Check, Plus } from "@phosphor-icons/react";
 import { type ReactNode, useId, useState } from "react";
 import { Quote, VerificationStatus } from "@/components/evidence/evidence-detail";
 import { KIND_LABEL, feelingHeading, formatClock, formatDate, timeLabel } from "@/components/evidence/format";
@@ -22,71 +22,106 @@ interface Props {
   onOpenSource: (utteranceId: string) => void;
 }
 
+const VIEWS = [
+  { id: "feeling", label: "Feeling" },
+  { id: "context", label: "Context" },
+  { id: "related", label: "Related" },
+  { id: "chain", label: "EvidenceChain" },
+  { id: "note", label: "Note" },
+] as const;
+type View = (typeof VIEWS)[number]["id"];
+
 /**
  * Read by glancing. Nothing here is a live region, takes focus or scrolls by itself, so new
  * captions never pull the therapist's eyes or keyboard away from the signer. The meeting page
- * supplies the landmark, width and scroll container.
+ * supplies the landmark and width.
  */
 export function InsightsSidebar({ session, transcripts, contexts, retrieval, graphVersion, onOpenSource }: Props) {
+  const [watching, setWatching] = useState<View[]>(["feeling", "context", "related"]);
   const insight = currentInsight(transcripts, contexts);
   const graph = useApi<Graph>(`/sessions/${session.id}/graph`, graphVersion);
+  const toggle = (view: View) =>
+    setWatching(watching.includes(view) ? watching.filter((one) => one !== view) : [...watching, view]);
+  const off = (view: View) => !watching.includes(view);
   return (
-    <div className="dark-surface relative divide-y divide-line text-paper">
-      <Section title="Reported feeling">
-        <Feeling insight={insight} earlier={earlierFeeling(transcripts, contexts)} onOpenSource={onOpenSource} />
-      </Section>
-      <Section title="Current context">
-        <CurrentContext insight={insight} onOpenSource={onOpenSource} />
-      </Section>
-      <Section title="Related experiences">
-        <Related
-          key={retrieval?.for_utterance_id}
-          sessionId={session.id}
-          retrieval={retrieval}
-          allowed={hasScope(session, "client", "memory_retrieval")}
-          waiting={insight.status === "empty"}
-          onOpenSource={onOpenSource}
-        />
-      </Section>
-      <Section title="EvidenceChain">
-        {graph.data ? (
-          <EvidenceChainPreview
-            graph={graph.data}
-            topic={insight.topic}
-            onOpenSource={onOpenSource}
-            onChanged={graph.reload}
-          />
-        ) : graph.error ? (
-          <p className="text-[0.9375rem] text-mist">
-            The graph did not load. {graph.error.message}{" "}
-            <button type="button" onClick={graph.reload} className="min-h-11 text-paper underline underline-offset-4">
-              Try again
-            </button>
-          </p>
-        ) : (
-          <Placeholder rows={3} label="Loading the graph" />
+    <>
+      <div role="group" aria-label="Choose what to watch" className="flex shrink-0 flex-wrap gap-x-1.5 border-b border-line px-4 py-1 sm:px-5">
+        {VIEWS.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={!off(id)}
+            onClick={() => toggle(id)}
+            className="group inline-flex min-h-11 items-center text-sm font-medium text-mist aria-pressed:text-slate"
+          >
+            <span className="inline-flex items-center gap-1 rounded-control border border-line-strong px-2.5 py-1 transition-colors duration-150 group-hover:border-paper group-aria-pressed:border-mint group-aria-pressed:bg-mint">
+              {off(id) ? <Plus aria-hidden size={14} /> : <Check aria-hidden size={14} weight="bold" />}
+              {label}
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="dark-surface relative min-h-0 flex-1 divide-y divide-line overflow-y-auto overscroll-contain pb-5 text-paper">
+        {watching.length === 0 && (
+          <p className="px-5 py-5 text-[0.9375rem] text-mist">Nothing chosen. Pick what you want to watch above.</p>
         )}
-      </Section>
-      <Section title="Session note">
-        <SessionNotes sessionId={session.id} clientId={session.client.id} dark />
-        {/* rel="opener" lets the new tab inherit this tab's identity while the call keeps running here. */}
-        <a href={`/review/${session.id}`} target="_blank" rel="opener" className={`${buttonClass("ghost")} mt-2 -ml-4`}>
-          Open the draft summary
-          <ArrowSquareOut aria-hidden size={18} />
-          <span className="sr-only">in a new tab</span>
-        </a>
-      </Section>
-    </div>
+        <Section title="Reported feeling" hidden={off("feeling")}>
+          <Feeling insight={insight} earlier={earlierFeeling(transcripts, contexts)} onOpenSource={onOpenSource} />
+        </Section>
+        <Section title="Current context" hidden={off("context")}>
+          <CurrentContext insight={insight} onOpenSource={onOpenSource} />
+        </Section>
+        <Section title="Related experiences" hidden={off("related")}>
+          <Related
+            key={retrieval?.for_utterance_id}
+            sessionId={session.id}
+            retrieval={retrieval}
+            allowed={hasScope(session, "client", "memory_retrieval")}
+            waiting={insight.status === "empty"}
+            onOpenSource={onOpenSource}
+          />
+        </Section>
+        <Section title="EvidenceChain" hidden={off("chain")}>
+          {graph.data ? (
+            <EvidenceChainPreview
+              graph={graph.data}
+              topic={insight.topic}
+              onOpenSource={onOpenSource}
+              onChanged={graph.reload}
+            />
+          ) : graph.error ? (
+            <p className="text-[0.9375rem] text-mist">
+              The graph did not load. {graph.error.message}{" "}
+              <button type="button" onClick={graph.reload} className="min-h-11 text-paper underline underline-offset-4">
+                Try again
+              </button>
+            </p>
+          ) : (
+            <Placeholder rows={3} label="Loading the graph" />
+          )}
+        </Section>
+        <Section title="Session note" hidden={off("note")}>
+          <SessionNotes sessionId={session.id} clientId={session.client.id} dark />
+          {/* rel="opener" lets the new tab inherit this tab's identity while the call keeps running here. */}
+          <a href={`/review/${session.id}`} target="_blank" rel="opener" className={`${buttonClass("ghost")} mt-2 -ml-4`}>
+            Open the draft summary
+            <ArrowSquareOut aria-hidden size={18} />
+            <span className="sr-only">in a new tab</span>
+          </a>
+        </Section>
+      </div>
+    </>
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+/** Hidden rather than removed, so a half-written note survives. */
+function Section({ title, hidden, children }: { title: string; hidden: boolean; children: ReactNode }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="px-5 py-5">
-      <h2 id={id} className="mb-3 text-base font-semibold">
+    <section aria-labelledby={id} hidden={hidden} className="px-5 py-5">
+      <h3 id={id} className="mb-3 text-base font-semibold">
         {title}
-      </h2>
+      </h3>
       {children}
     </section>
   );

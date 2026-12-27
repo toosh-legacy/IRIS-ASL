@@ -24,6 +24,7 @@ test("a session from captions to corrected, approved evidence", async ({ browser
   expect(states.at(-1)).toBe("settled");
 
   // The therapist sees the reported feeling with its time and its source.
+  await meeting.open(therapist.page, "Insights");
   const side = meeting.insights(therapist.page);
   const feeling = side.getByRole("region", { name: "Reported feeling" });
   await expect(feeling).toContainText("Relieved");
@@ -76,6 +77,7 @@ test("a session from captions to corrected, approved evidence", async ({ browser
   await expect(meeting.insights(client.page)).toHaveCount(0);
 
   // Note, end, review.
+  await side.getByRole("button", { name: "Note", exact: true }).click();
   const note = side.getByRole("region", { name: "Session note" });
   await note.getByRole("textbox").first().fill("Slides ahead of time helped.");
   await note.getByRole("button", { name: /^(save|add) note/i }).click();

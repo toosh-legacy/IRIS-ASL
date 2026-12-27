@@ -1,7 +1,8 @@
 "use client";
 
 import {
-  EyeSlashIcon,
+  GearSixIcon,
+  ListIcon,
   MicrophoneIcon,
   MicrophoneSlashIcon,
   PlayIcon,
@@ -16,6 +17,7 @@ import {
 } from "@phosphor-icons/react";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { Button } from "@/components/ui/button";
+import { panelButtonId, panelId, type PanelName } from "./panel";
 
 function MediaButton({
   icon: Glyph,
@@ -49,90 +51,103 @@ interface Props {
   processing: {
     canStart: boolean;
     canStop: boolean;
-    /** Set when someone else holds processing stopped. */
-    blockedBy: string | null;
     stopping: boolean;
     /** For a moment after Start, so a double-click cannot also stop. */
     justStarted: boolean;
     start: () => void;
     stop: () => void;
   };
-  /** Therapist only. */
-  quiet: { on: boolean; toggle: () => void } | null;
-  /** Therapist on a narrow screen only. */
-  onInsights: (() => void) | null;
+  /** The ones this person has. */
+  panels: PanelName[];
+  open: PanelName | null;
+  onPanel: (name: PanelName) => void;
   onLeave: () => void;
 }
 
-/** Two groups that never mix: your call on the left, caption processing on the right. */
-export function Controls({ mic, camera, captions, processing, quiet, onInsights, onLeave }: Props) {
+const PANELS: Record<PanelName, { icon: Icon; label: string }> = {
+  transcript: { icon: ListIcon, label: "Transcript" },
+  insights: { icon: SidebarSimpleIcon, label: "Insights" },
+  settings: { icon: GearSixIcon, label: "Settings" },
+};
+
+/**
+ * One bar: caption processing, your call, and what opens beside the picture. Caption processing
+ * keeps its own group, because stopping it is not the same as hiding captions or leaving.
+ */
+export function Controls({ mic, camera, captions, processing, panels, open, onPanel, onLeave }: Props) {
+  const compact = "max-lg:px-3 max-[22.5rem]:px-1.5 max-[22.5rem]:text-sm short:px-2.5 short:text-sm";
   return (
-    <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-line px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:px-4 md:flex-row md:items-center md:justify-between short:flex-row short:items-center short:justify-between short:px-2 short:pt-1.5 short:pb-[max(0.375rem,env(safe-area-inset-bottom))]">
-      <div role="group" aria-label="Your call" className="flex flex-wrap items-center gap-2">
-        <MediaButton
-          icon={mic.on ? MicrophoneIcon : MicrophoneSlashIcon}
-          label={mic.on ? "Mute microphone" : "Unmute microphone"}
-          off={!mic.on}
-          disabled={mic.starting}
-          onClick={mic.toggle}
-        />
-        <MediaButton
-          icon={camera.on ? VideoCameraIcon : VideoCameraSlashIcon}
-          label={camera.on ? "Turn camera off" : "Turn camera on"}
-          off={!camera.on}
-          disabled={camera.starting}
-          onClick={camera.toggle}
-        />
-        <MediaButton
-          icon={captions.shown ? SubtitlesIcon : SubtitlesSlashIcon}
-          label={captions.shown ? "Hide captions" : "Show captions"}
-          off={!captions.shown}
-          onClick={captions.toggle}
-        />
-        <Button onClick={onLeave} className="max-md:ml-auto short:ml-0 short:px-3">
-          <SignOutIcon aria-hidden size={20} className="short:max-md:hidden" />
-          Leave
+    <footer className="flex shrink-0 flex-col gap-2 border-t border-line px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 lg:flex-row lg:items-center lg:gap-4 short:flex-row short:items-center short:gap-2 short:px-2 short:pt-1.5">
+      <div className="flex items-center gap-2 lg:contents short:contents">
+        <div role="group" aria-label="Caption processing" className="flex min-w-0 flex-1 items-center gap-2">
+          {processing.canStart && (
+            <Button variant="primary" className={`max-lg:flex-1 short:flex-none ${compact}`} onClick={processing.start}>
+              <PlayIcon aria-hidden size={20} className="max-sm:hidden short:hidden" />
+              Start captions
+            </Button>
+          )}
+          {processing.canStop && (
+            <Button
+              variant="stop"
+              className={`max-lg:flex-1 short:flex-none ${compact}`}
+              onClick={processing.justStarted ? undefined : processing.stop}
+              disabled={processing.stopping}
+              // Not `disabled`: keyboard focus moves here from Start, and would land on the microphone instead.
+              aria-disabled={processing.justStarted || undefined}
+            >
+              <StopCircleIcon aria-hidden size={20} className="max-sm:hidden short:hidden" />
+              {processing.stopping ? "Stopping" : "Stop processing"}
+            </Button>
+          )}
+        </div>
+        <Button onClick={onLeave} className="max-lg:ml-auto max-sm:w-11 max-sm:px-0! lg:order-2 short:order-2 short:ml-0 short:w-11 short:px-0!">
+          <SignOutIcon aria-hidden size={20} />
+          <span className="max-sm:sr-only short:sr-only">Leave</span>
         </Button>
       </div>
-      <div role="group" aria-label="Caption processing" className="flex flex-wrap items-center gap-2 md:justify-end short:justify-end">
-        {processing.blockedBy && (
-          <p className="basis-full text-sm text-mist md:basis-auto">Only {processing.blockedBy} can start captions</p>
-        )}
-        {processing.canStart && (
-          <Button variant="primary" className="max-md:flex-1 max-md:px-3 max-[22.5rem]:px-1 max-[22.5rem]:text-sm" onClick={processing.start}>
-            <PlayIcon aria-hidden size={20} className="max-sm:hidden short:max-md:hidden" />
-            Start captions
-          </Button>
-        )}
-        {processing.canStop && (
-          <Button
-            variant="stop"
-            className="max-md:flex-1 max-md:px-3 max-[22.5rem]:px-1 max-[22.5rem]:text-sm"
-            onClick={processing.justStarted ? undefined : processing.stop}
-            disabled={processing.stopping}
-            // Not `disabled`: keyboard focus moves here from Start, and would land on the microphone instead.
-            aria-disabled={processing.justStarted || undefined}
-          >
-            <StopCircleIcon aria-hidden size={20} className="max-sm:hidden short:max-md:hidden" />
-            {processing.stopping ? "Stopping" : "Stop processing"}
-          </Button>
-        )}
-        {quiet && (
-          <Button
-            aria-pressed={quiet.on}
-            onClick={quiet.toggle}
-            className={quiet.on ? "border-mint text-mint" : ""}
-          >
-            <EyeSlashIcon aria-hidden size={20} />
-            Quiet mode
-          </Button>
-        )}
-        {onInsights && (
-          <Button onClick={onInsights} className="max-md:w-11 max-md:px-0!">
-            <SidebarSimpleIcon aria-hidden size={20} className="-scale-x-100" />
-            <span className="max-md:sr-only">Insights</span>
-          </Button>
-        )}
+      <div className="flex items-center justify-between gap-1 lg:contents short:contents">
+        <div role="group" aria-label="Your call" className="flex items-center gap-1 sm:gap-2 lg:order-1 short:order-1 short:gap-1">
+          <MediaButton
+            icon={mic.on ? MicrophoneIcon : MicrophoneSlashIcon}
+            label={mic.on ? "Mute microphone" : "Unmute microphone"}
+            off={!mic.on}
+            disabled={mic.starting}
+            onClick={mic.toggle}
+          />
+          <MediaButton
+            icon={camera.on ? VideoCameraIcon : VideoCameraSlashIcon}
+            label={camera.on ? "Turn camera off" : "Turn camera on"}
+            off={!camera.on}
+            disabled={camera.starting}
+            onClick={camera.toggle}
+          />
+          <MediaButton
+            icon={captions.shown ? SubtitlesIcon : SubtitlesSlashIcon}
+            label={captions.shown ? "Hide captions" : "Show captions"}
+            off={!captions.shown}
+            onClick={captions.toggle}
+          />
+        </div>
+        <div role="group" aria-label="Panels" className="flex items-center justify-end gap-1 sm:gap-2 lg:order-3 lg:flex-1 short:order-3 short:gap-1">
+          {panels.map((name) => {
+            const { icon: Glyph, label } = PANELS[name];
+            return (
+              <Button
+                key={name}
+                id={panelButtonId(name)}
+                variant="ghost"
+                title={label}
+                aria-expanded={open === name}
+                aria-controls={panelId(name)}
+                onClick={() => onPanel(name)}
+                className={`max-xl:w-11 max-xl:px-0! xl:px-3 ${open === name ? "border-mint! text-mint!" : ""}`}
+              >
+                <Glyph aria-hidden size={22} className={name === "insights" ? "-scale-x-100" : ""} />
+                <span className="max-xl:sr-only">{label}</span>
+              </Button>
+            );
+          })}
+        </div>
       </div>
     </footer>
   );

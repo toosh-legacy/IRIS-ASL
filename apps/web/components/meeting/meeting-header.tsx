@@ -4,16 +4,14 @@ import {
   ClosedCaptioningIcon,
   FlaskIcon,
   HourglassMediumIcon,
-  ShieldCheckIcon,
   WarningIcon,
   WifiHighIcon,
   WifiSlashIcon,
 } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
-import { hasScope } from "@/components/consent/scopes";
 import type { Connection } from "@/lib/session-store";
-import type { Role, SessionState } from "@/lib/types";
-import { clock, personOf, type CaptionStatus } from "./status";
+import type { SessionState } from "@/lib/types";
+import { clock, type CaptionStatus } from "./status";
 
 const CONNECTION: Record<Connection, string> = {
   connecting: "Connecting",
@@ -23,18 +21,15 @@ const CONNECTION: Record<Connection, string> = {
 };
 const TONE = { on: "text-mint", busy: "text-amber", off: "text-mist", error: "text-stop" } as const;
 
+/** Floats over the top edge of the picture, beside your own camera. */
 export function MeetingHeader({
   session,
-  role,
   connection,
   status,
-  onConsent,
 }: {
   session: SessionState;
-  role: Role;
   connection: Connection;
   status: CaptionStatus;
-  onConsent: () => void;
 }) {
   const online = connection === "open";
   const Wifi = online ? WifiHighIcon : WifiSlashIcon;
@@ -42,18 +37,12 @@ export function MeetingHeader({
     status.tone
   ];
   return (
-    <header className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-1 border-b border-line px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 text-sm sm:px-5 short:flex-nowrap short:gap-x-4 short:py-1">
-      <h1 className="flex min-w-0 flex-1 basis-20 items-baseline sm:basis-40 short:basis-20 short:max-md:shrink-0 gap-3">
-        <span className="text-base font-semibold">SignMind</span>
-        <span className="truncate text-mist max-[22.5rem]:hidden short:max-md:hidden">{session.label}</span>
-      </h1>
-      {session.mode === "fixture" && (
-        <p className="flex shrink-0 items-center gap-1.5 rounded-control bg-amber px-2.5 py-1 font-semibold whitespace-nowrap text-slate">
-          <FlaskIcon aria-hidden size={16} />
-          Simulated captions
-        </p>
-      )}
-      <div className="flex w-full min-w-0 items-center gap-x-4 max-[22.5rem]:gap-x-3 sm:w-auto sm:gap-x-5 short:gap-x-3">
+    <header className="pointer-events-none absolute top-2 right-26 left-2 z-10 flex flex-wrap items-center gap-2 text-sm sm:right-36 lg:top-3 lg:right-58 lg:left-3 short:right-28">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 rounded-control bg-slate/85 px-2.5 py-1 sm:gap-x-4">
+        <h1 className="truncate font-semibold max-sm:sr-only short:sr-only">
+          <span className="sr-only">SignMind, </span>
+          {session.label}
+        </h1>
         <Elapsed since={session.started_at} />
         <p className={`flex items-center gap-1.5 ${online ? "text-mist" : "text-amber"}`} role="status">
           <Wifi aria-hidden size={18} />
@@ -63,27 +52,15 @@ export function MeetingHeader({
           <Captions aria-hidden size={18} className="shrink-0" />
           <span className="truncate">{status.label}</span>
         </p>
-        <button
-          type="button"
-          onClick={onConsent}
-          className="-mr-2 ml-auto flex min-h-11 items-center gap-1.5 rounded-control px-2 text-mist hover:bg-current/8 sm:ml-0"
-        >
-          <ShieldCheckIcon aria-hidden size={18} />
-          <span className="max-sm:hidden short:hidden">{consentLabel(session, role)}</span>
-          <span className="hidden max-sm:inline short:inline">Consent</span>
-        </button>
       </div>
+      {session.mode === "fixture" && (
+        <p className="flex shrink-0 items-center gap-1.5 rounded-control bg-amber px-2.5 py-1 font-semibold whitespace-nowrap text-slate">
+          <FlaskIcon aria-hidden size={16} />
+          Simulated captions
+        </p>
+      )}
     </header>
   );
-}
-
-function consentLabel(session: SessionState, role: Role) {
-  const mine = hasScope(session, role, "live_processing");
-  const other: Role = role === "client" ? "therapist" : "client";
-  const theirs = hasScope(session, other, "live_processing");
-  if (mine && theirs) return "Both allow captions";
-  if (mine) return `${personOf(session, other)} hasn't allowed captions`;
-  return theirs ? "You haven't allowed captions" : "Captions not allowed yet";
 }
 
 function Elapsed({ since }: { since: string }) {

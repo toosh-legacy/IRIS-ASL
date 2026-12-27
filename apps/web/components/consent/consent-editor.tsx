@@ -2,43 +2,12 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Sheet } from "@/components/ui/sheet";
 import { api, RequestError } from "@/lib/api";
 import type { ConsentState, Role, SessionState } from "@/lib/types";
 import { ConsentFields, type ScopeChoices } from "./consent-fields";
 import { consentOf, hasScope, scopesFor } from "./scopes";
 
-export function ConsentSheet({
-  session,
-  role,
-  open,
-  onOpenChange,
-  onProcessingRevoked,
-}: {
-  session: SessionState;
-  role: Role;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onProcessingRevoked: () => void;
-}) {
-  return (
-    <Sheet
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Your consent"
-      description="These are your own choices. You can change them at any time."
-    >
-      <Editor
-        session={session}
-        role={role}
-        onProcessingRevoked={onProcessingRevoked}
-        onSaved={() => onOpenChange(false)}
-      />
-    </Sheet>
-  );
-}
-
-function Editor({
+export function ConsentEditor({
   session,
   role,
   onProcessingRevoked,
@@ -84,7 +53,7 @@ function Editor({
       <Button variant="primary" className="mt-5 w-full" onClick={save} disabled={saving}>
         {saving ? "Saving" : "Save choices"}
       </Button>
-      <h3 className="mt-8 font-medium">{otherName}&apos;s choices</h3>
+      <h3 className="mt-8 font-semibold">What {otherName} shares</h3>
       <ul className="mt-2 space-y-1 text-[0.9375rem] text-mist">
         {scopesFor(other, session.mode).map(({ scope, label }) => (
           <li key={scope} className="flex justify-between gap-4">

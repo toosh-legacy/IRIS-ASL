@@ -1,11 +1,10 @@
 "use client";
 
-import { ArrowDownIcon, MinusIcon, PlusIcon } from "@phosphor-icons/react";
+import { ArrowDownIcon } from "@phosphor-icons/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { hasScope } from "@/components/consent/scopes";
 import { Button } from "@/components/ui/button";
 import type { Role, SessionState, Transcript } from "@/lib/types";
-import { CAPTION_SIZES } from "./prefs";
 import { isProcessing, personOf, type CaptionStatus } from "./status";
 import { TranscriptLine, type LineHandlers } from "./transcript-line";
 
@@ -16,24 +15,24 @@ export function TranscriptPanel({
   session,
   role,
   transcripts,
-  status,
   size,
-  onSize,
+  editing,
+  onEdit: setEditing,
   handlers,
 }: {
   session: SessionState;
   role: Role;
   transcripts: Transcript[];
-  status: CaptionStatus;
   size: number;
-  onSize: (size: number) => void;
+  /** The line being corrected. Held above, because the caption strip can open one too. */
+  editing: string | null;
+  onEdit: (id: string | null) => void;
   handlers: LineHandlers;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   /** The box as it was when last pinned. A different one means the layout moved, not the person. */
   const pinnedBox = useRef("");
   const [following, setFollowing] = useState(true);
-  const [editing, setEditing] = useState<string | null>(null);
   const pinned = following && editing === null;
 
   useLayoutEffect(() => {
@@ -50,45 +49,15 @@ export function TranscriptPanel({
     return () => observer.disconnect();
   }, [pinned, transcripts, size]);
 
-  const at = CAPTION_SIZES.findIndex(({ px }) => px === size);
-  const step = (by: number) => onSize(CAPTION_SIZES[at + by]?.px ?? size);
   const saves = hasScope(session, role, "transcript_persistence");
 
   return (
-    <section
-      aria-label="Transcript"
-      className="relative flex min-h-0 flex-col border-t border-line bg-panel-2 short:border-t-0 short:border-l"
-    >
-      <div className="flex shrink-0 items-center gap-3 border-b border-line py-1 pr-2 pl-4 sm:pl-5">
-        <p className="min-w-0 flex-1 text-sm text-mist">
-          <span className="max-sm:hidden short:hidden">
-            {saves
-              ? "Each person confirms their own lines. A confirmed line is saved."
-              : "Confirming marks your line as right. It isn't saved, because you haven't allowed saving."}
-          </span>
-          <span className="hidden max-sm:inline short:inline">
-            {saves ? "Confirming your own line saves it." : "Confirming your own line doesn't save it."}
-          </span>
-        </p>
-        <div className="flex shrink-0 items-center" role="group" aria-label="Caption size">
-          <Button variant="ghost" size="icon" aria-label="Smaller captions" disabled={at <= 0} onClick={() => step(-1)}>
-            <MinusIcon aria-hidden size={18} />
-          </Button>
-          <span aria-hidden className="text-base font-semibold">
-            Aa
-          </span>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Larger captions"
-            disabled={at === CAPTION_SIZES.length - 1}
-            onClick={() => step(1)}
-          >
-            <PlusIcon aria-hidden size={18} />
-          </Button>
-        </div>
-      </div>
-      <StatusDetail status={status} />
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <p className="shrink-0 border-b border-line px-4 py-2 text-sm text-mist sm:px-5 short:hidden">
+        {saves
+          ? "Each person confirms their own lines. A confirmed line is saved."
+          : "Confirming marks your line as right. It isn't saved, because you haven't allowed saving."}
+      </p>
       <div
         ref={scroller}
         tabIndex={0}
@@ -130,12 +99,11 @@ export function TranscriptPanel({
           Jump to latest
         </Button>
       )}
-      <Announcer transcripts={transcripts} />
-    </section>
+    </div>
   );
 }
 
-/** What is going on with processing, and who can change it. Also shown while captions are hidden. */
+/** What is going on with processing, and who can change it. Shown even while captions are hidden. */
 export function StatusDetail({ status }: { status: CaptionStatus }) {
   if (!status.detail) return null;
   return (
@@ -160,7 +128,7 @@ function emptyText(session: SessionState) {
 }
 
 /** Reads out each line once, when its words have settled. Unfinished captions are never spoken. */
-function Announcer({ transcripts }: { transcripts: Transcript[] }) {
+export function Announcer({ transcripts }: { transcripts: Transcript[] }) {
   const region = useRef<HTMLDivElement>(null);
   const spoken = useRef<Map<string, string> | null>(null);
   useEffect(() => {

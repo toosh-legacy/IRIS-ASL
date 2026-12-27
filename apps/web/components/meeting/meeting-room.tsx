@@ -4,24 +4,26 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ConsentSheet } from "@/components/consent/consent-sheet";
 import { hasScope } from "@/components/consent/scopes";
 import { transcriptToEvidence } from "@/components/evidence/format";
 import { SourceDrawer } from "@/components/evidence/source-drawer";
 import { InsightsSidebar } from "@/components/insights/insights-sidebar";
-import { useApi, useMediaQuery } from "@/components/insights/use-api";
+import { useApi } from "@/components/insights/use-api";
 import { Button, buttonClass } from "@/components/ui/button";
 import { NoticePage } from "@/components/ui/notice-page";
 import { Sheet } from "@/components/ui/sheet";
 import { api, RequestError, type Identity } from "@/lib/api";
 import type { SessionView } from "@/lib/session-store";
 import type { Graph, SessionState, Transcript } from "@/lib/types";
+import { CaptionStrip } from "./caption-strip";
 import { Controls } from "./controls";
 import { MeetingHeader } from "./meeting-header";
+import { Panel, panelButtonId, type PanelName } from "./panel";
 import { savePrefs, type Prefs } from "./prefs";
+import { SettingsPanel } from "./settings-panel";
 import { captionStatus, isProcessing, personOf } from "./status";
 import type { LineHandlers } from "./transcript-line";
-import { StatusDetail, TranscriptPanel } from "./transcript-panel";
+import { TranscriptPanel } from "./transcript-panel";
 import { useMeeting } from "./use-meeting";
 import { VideoStage } from "./video-stage";
 
@@ -49,10 +51,11 @@ export function MeetingRoom({
   const meeting = useMeeting(sessionId, identity, prefs);
   const { store, media, recognition, socket, local, captions } = meeting;
   const { session, transcripts } = socket.view;
-  const wide = useMediaQuery("(min-width: 1024px)");
   const [shown, setShown] = useState(true);
-  const [quiet, setQuiet] = useState(false);
-  const [panel, setPanel] = useState<"consent" | "insights" | "leave" | null>(null);
+  /** One at a time, and none to begin with: the call opens on the other person. */
+  const [panel, setPanel] = useState<PanelName | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
   const [stopping, setStopping] = useState(false);
   const [justStarted, setJustStarted] = useState(false);
   const [source, setSource] = useState<string | null>(null);
@@ -142,7 +145,7 @@ export function MeetingRoom({
 
   const start = () => {
     if (!hasScope(session, role, "live_processing")) {
-      setPanel("consent");
+      setPanel("settings");
       return;
     }
     // Stop appears where Start was, so the second half of a double-click would lock everyone out.
@@ -203,63 +206,93 @@ export function MeetingRoom({
     },
   };
 
-  // Quiet mode clears the sidebar. On a narrow screen the insights are already out of sight.
-  const insights = therapist && !(quiet && wide) && (
-    <InsightsSidebar
-      session={session}
-      transcripts={transcripts}
-      contexts={socket.view.contexts}
-      retrieval={socket.view.retrieval}
-      graphVersion={socket.view.graphVersion}
-      onOpenSource={setSource}
-    />
+  const closePanel = () => {
+    if (panel) document.getElementById(panelButtonId(panel))?.focus();
+    setPanel(null);
+  };
+  const correct = (id: string) => {
+    setEditing(id);
+    setPanel("transcript");
+  };
+  const toCheck = transcripts.find(
+    (line) =>
+      line.speaker === role &&
+      line.clarification_requested &&
+      line.verification !== "confirmed" &&
+      (line.state === "settled" || line.state === "corrected"),
   );
+  const other = personOf(session, therapist ? "client" : "therapist");
 
   return (
-    <div className="dark-surface meeting-shell flex h-dvh flex-col overflow-hidden bg-slate pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-paper tiny:h-auto tiny:min-h-dvh tiny:overflow-visible">
-      <MeetingHeader
-        session={session}
-        role={role}
-        connection={socket.connection}
-        status={status}
-        onConsent={() => setPanel("consent")}
-      />
+    <div className="dark-surface meeting-shell flex h-dvh flex-col overflow-hidden bg-slate pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-paper tiny:h-auto tiny:min-h-dvh tiny:overflow-visible">
       {socket.connection !== "open" && (
         <p role="status" className="shrink-0 bg-amber px-4 py-2 text-[0.9375rem] font-medium text-slate sm:px-5">
           Connection to SignMind lost. Trying again. New captions won&apos;t show until it&apos;s back.
         </p>
       )}
-      <div className={`grid min-h-0 flex-1 ${insights && wide ? "grid-cols-[minmax(0,68fr)_minmax(0,32fr)]" : "grid-cols-[minmax(0,1fr)]"}`}>
-        <main
-          className={`grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] ${
-            shown
-              ? "grid-rows-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1.35fr)_minmax(0,1fr)] short:grid-cols-2 short:grid-rows-[minmax(0,1fr)] tiny:grid-rows-[12rem_16rem]"
-              : "grid-rows-[minmax(0,1fr)_auto] tiny:grid-rows-[12rem_auto]"
-          }`}
-        >
-          <VideoStage meeting={meeting} session={session} role={role} />
-          {!shown && <StatusDetail status={status} />}
-          {shown && (
-            <TranscriptPanel
+      {/* The picture gives way to an open panel instead of going under it, so both hands stay in view. */}
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row short:flex-row tiny:flex-none">
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+          <MeetingHeader session={session} connection={socket.connection} status={status} />
+          <main className="flex min-h-0 flex-1 flex-col">
+            <VideoStage meeting={meeting} session={session} role={role} />
+            <CaptionStrip
               session={session}
               role={role}
               transcripts={transcripts}
               status={status}
               size={prefs.captionSize}
-              onSize={(captionSize) => savePrefs({ ...prefs, captionSize })}
+              // The transcript already ends with these lines.
+              shown={shown && panel !== "transcript"}
+              toCheck={panel === "transcript" ? null : (toCheck ?? null)}
+              asker={other}
               handlers={handlers}
+              onCorrect={correct}
+            />
+          </main>
+        </div>
+        <Panel name="transcript" title="Transcript" open={panel === "transcript"} onClose={closePanel}>
+          <TranscriptPanel
+            session={session}
+            role={role}
+            transcripts={transcripts}
+            size={prefs.captionSize}
+            editing={editing}
+            onEdit={setEditing}
+            handlers={handlers}
+          />
+        </Panel>
+        {therapist && (
+          <Panel
+            name="insights"
+            title="Private insights"
+            description={`Private to you. ${other} doesn't see this.`}
+            open={panel === "insights"}
+            onClose={closePanel}
+          >
+            <InsightsSidebar
+              session={session}
+              transcripts={transcripts}
+              contexts={socket.view.contexts}
+              retrieval={socket.view.retrieval}
+              graphVersion={socket.view.graphVersion}
+              onOpenSource={setSource}
+            />
+          </Panel>
+        )}
+        <Panel name="settings" title="Settings" open={panel === "settings"} onClose={closePanel}>
+          {/* Started afresh each time, so it always shows what is really allowed. */}
+          {panel === "settings" && (
+            <SettingsPanel
+              session={session}
+              role={role}
+              size={prefs.captionSize}
+              onSize={(captionSize) => savePrefs({ ...prefs, captionSize })}
+              onProcessingRevoked={() => recognition.stop()}
+              onSaved={closePanel}
             />
           )}
-        </main>
-        {insights && wide && (
-          <aside
-            aria-label="Private insights"
-            className="min-h-0 overflow-y-auto overscroll-contain border-l border-line bg-panel-2 pb-5"
-          >
-            <p className="px-5 pt-4 text-sm text-mist">Private to you. {personOf(session, "client")} doesn&apos;t see this.</p>
-            {insights}
-          </aside>
-        )}
+        </Panel>
       </div>
       <Controls
         mic={{
@@ -276,41 +309,20 @@ export function MeetingRoom({
         processing={{
           canStart: !ownBusy && !heldByOther,
           canStop: isProcessing(session) || ownBusy,
-          blockedBy: heldByOther ? personOf(session, hold.role) : null,
           stopping,
           justStarted,
           start,
           stop,
         }}
-        quiet={therapist && wide ? { on: quiet, toggle: () => setQuiet(!quiet) } : null}
-        onInsights={insights && !wide ? () => setPanel("insights") : null}
-        onLeave={() => (therapist ? setPanel("leave") : onLeave())}
+        panels={therapist ? ["transcript", "insights", "settings"] : ["transcript", "settings"]}
+        open={panel}
+        onPanel={(name) => setPanel(panel === name ? null : name)}
+        onLeave={() => (therapist ? setLeaving(true) : onLeave())}
       />
 
-      <ConsentSheet
-        session={session}
-        role={role}
-        open={panel === "consent"}
-        onOpenChange={(open) => setPanel(open ? "consent" : null)}
-        onProcessingRevoked={() => recognition.stop()}
-      />
       {therapist && (
         <>
-          <Sheet
-            open={panel === "insights" && !wide}
-            onOpenChange={(open) => setPanel(open ? "insights" : null)}
-            flush
-            title="Private insights"
-            description={`Private to you. ${personOf(session, "client")} doesn't see this.`}
-          >
-            {insights}
-          </Sheet>
-          <Sheet
-            place="center"
-            open={panel === "leave"}
-            onOpenChange={(open) => setPanel(open ? "leave" : null)}
-            title="Leave the session?"
-          >
+          <Sheet place="center" open={leaving} onOpenChange={setLeaving} title="Leave the session?">
             <p className="text-mist">
               Ending it closes the call and captions for both of you and opens the review. If you leave for now, you can
               come back.

@@ -1,5 +1,6 @@
 "use client";
 
+import { GearSixIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
@@ -7,6 +8,7 @@ import { ConsentFields, type ScopeChoices } from "@/components/consent/consent-f
 import { consentOf, scopesFor } from "@/components/consent/scopes";
 import { Button, buttonClass } from "@/components/ui/button";
 import { NoticePage } from "@/components/ui/notice-page";
+import { Sheet } from "@/components/ui/sheet";
 import { api, RequestError } from "@/lib/api";
 import { useIdentity, useStore } from "@/lib/session-store";
 import type { ConsentState, Role, SessionState } from "@/lib/types";
@@ -88,6 +90,7 @@ function SetupForm({ role, name, session }: { role: Role; name: string; session:
   const fixture = session.mode === "fixture";
   const [prefs, setPrefs] = useState<Prefs>(() => defaultPrefs(role));
   const [scopes, setScopes] = useState<ScopeChoices>(() => ({ ...consentOf(session, role)?.scopes }));
+  const [settings, setSettings] = useState(false);
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [media] = useState(() => new LocalMedia());
@@ -151,97 +154,85 @@ function SetupForm({ role, name, session }: { role: Role; name: string; session:
   );
 
   return (
-    <main className="min-h-dvh bg-paper text-ink">
-      <div className="mx-auto max-w-6xl px-5 pt-8 pb-16 sm:px-8 lg:pt-12">
-        <header className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-          <h1 className="text-[1.75rem] leading-tight font-semibold">Set up before you join</h1>
-          <p className="text-ink-2">
-            {session.label}, joining as {name} ({signer ? "patient" : "therapist"})
+    <main className="min-h-dvh bg-paper text-ink lg:grid lg:place-content-center">
+      <div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] items-center gap-x-12 gap-y-8 px-5 py-6 sm:px-8 lg:w-screen lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <CameraPreview media={media} signer={signer} onToggle={toggleCamera} />
+        <div>
+          <h1 className="text-[1.75rem] leading-tight font-semibold">Ready to join?</h1>
+          <p className="mt-1 text-ink-2">
+            {session.label} with {otherName}. You&apos;re joining as {name} ({signer ? "patient" : "therapist"}).
           </p>
-        </header>
-        {fixture && (
-          <p className="mt-5 rounded-panel border border-amber-deep/40 bg-amber/20 px-4 py-3 leading-relaxed">
-            <strong className="font-semibold">Fixture mode: captions are simulated.</strong> They come from a written
-            script, not from your signing or speech, and no video leaves your browser for captioning. Your camera is
-            only shown to {otherName}, over the encrypted call.
-          </p>
-        )}
-
-        {typeof RTCPeerConnection === "undefined" && (
-          <p role="alert" className="mt-5 rounded-panel border border-amber-deep/40 bg-amber/20 px-4 py-3 leading-relaxed">
-            <strong className="font-semibold">This browser can&apos;t make video calls.</strong> You can join and read
-            captions, but you and {otherName} won&apos;t see each other. Chrome, Edge, Firefox or Safari will work.
-          </p>
-        )}
-
-        <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-          <div className="space-y-8">
-            <CameraPreview media={media} signer={signer} onToggle={toggleCamera} />
-            <section aria-labelledby={`${id}-devices`}>
-              <h2 id={`${id}-devices`} className="text-lg font-semibold">
-                Camera and microphone
+          <section aria-labelledby={`${id}-share`} className="mt-6">
+            <div className="flex items-center justify-between gap-4">
+              <h2 id={`${id}-share`} className="text-lg font-semibold">
+                What you share
               </h2>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                {picker("camera", "Camera")}
-                {picker("mic", "Microphone")}
-              </div>
-              <label className="mt-3 flex min-h-11 items-center gap-3">
-                <input
-                  type="checkbox"
-                  checked={prefs.mic}
-                  onChange={(event) => setPrefs({ ...prefs, mic: event.target.checked })}
-                  className="size-5 accent-mint-deep"
-                />
-                Join with my microphone on
-              </label>
-            </section>
-            <fieldset>
-              <legend className="text-lg font-semibold">I&apos;ll communicate in</legend>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                {(["ase", "en"] as const).map((language) => (
-                  <Choice
-                    key={language}
-                    name={`${id}-language`}
-                    checked={prefs.language === language}
-                    onChange={() => setPrefs({ ...prefs, language, mic: language === "en" })}
-                  >
-                    {language === "ase" ? "American Sign Language" : "Spoken English"}
-                  </Choice>
-                ))}
-              </div>
-              <p className="mt-3 text-[0.9375rem] text-ink-2">{fixture ? "In this demo the captions are simulated, whichever you choose." : languageNote(signer, prefs.language)}</p>
-            </fieldset>
-            <fieldset>
-              <legend className="text-lg font-semibold">Caption size</legend>
-              <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3 sm:grid-cols-4">
-                {CAPTION_SIZES.map(({ px, label }) => (
-                  <Choice
-                    key={px}
-                    name={`${id}-size`}
-                    checked={prefs.captionSize === px}
-                    onChange={() => setPrefs({ ...prefs, captionSize: px })}
-                  >
-                    {label}
-                  </Choice>
-                ))}
-              </div>
-              <p
-                className="mt-3 rounded-panel bg-slate px-5 py-4 leading-snug text-paper"
-                style={{ fontSize: `${prefs.captionSize / 16}rem` }}
-              >
-                Captions will look like this.
-              </p>
-            </fieldset>
+              <Button onClick={() => setSettings(true)}>
+                <GearSixIcon aria-hidden size={20} />
+                Settings
+              </Button>
+            </div>
+            <ul className="mt-3 divide-y divide-paper-line border-y border-paper-line text-[0.9375rem]">
+              {scopesFor(role, session.mode).map(({ scope, label }) => (
+                <li key={scope} className="flex justify-between gap-4 py-2.5">
+                  <span>{label}</span>
+                  <span className={scopes[scope] ? "font-medium text-mint-deep" : "text-ink-2"}>
+                    {scopes[scope] ? "On" : "Off"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+          {fixture && (
+            <p className="mt-4 rounded-panel border border-amber-deep/40 bg-amber/20 px-4 py-3 leading-relaxed">
+              <strong className="font-semibold">Fixture mode: captions are simulated.</strong> They come from a written
+              script, not from your signing or speech, and no video leaves your browser for captioning. Your camera is
+              only shown to {otherName}, over the encrypted call.
+            </p>
+          )}
+
+          {typeof RTCPeerConnection === "undefined" && (
+            <p role="alert" className="mt-4 rounded-panel border border-amber-deep/40 bg-amber/20 px-4 py-3 leading-relaxed">
+              <strong className="font-semibold">This browser can&apos;t make video calls.</strong> You can join and read
+              captions, but you and {otherName} won&apos;t see each other. Chrome, Edge, Firefox or Safari will work.
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="mt-5 text-stop-deep">
+              {error}
+            </p>
+          )}
+          <div className="mt-6 flex flex-wrap gap-3">
+            {scopes.live_processing ? (
+              <Button variant="solid" onClick={join} disabled={joining} aria-describedby={`${id}-join`} className="flex-1 basis-40">
+                {joining ? "Joining" : "Join session"}
+              </Button>
+            ) : (
+              <>
+                <Button variant="solid" onClick={() => setSettings(true)} aria-describedby={`${id}-join`} className="flex-1 basis-52">
+                  Choose what you share
+                </Button>
+                <Button onClick={join} disabled={joining} className="flex-1 shrink! basis-52 py-2 whitespace-normal!">
+                  {joining ? "Joining" : "Join without captions"}
+                </Button>
+              </>
+            )}
           </div>
+          <p id={`${id}-join`} className="mt-3 text-[0.9375rem] text-ink-2">
+            {scopes.live_processing
+              ? "Captions don't start until you start them in the session."
+              : "Nothing is shared for captions until you turn on live processing."}
+          </p>
+        </div>
+      </div>
 
-          <div className="lg:sticky lg:top-8 lg:self-start">
-            <section aria-labelledby={`${id}-consent`}>
-              <h2 id={`${id}-consent`} className="text-lg font-semibold">
-                What you allow
-              </h2>
-              <p className="mt-1 mb-4 text-ink-2">You can change any of these later, during the session.</p>
-              <ConsentFields role={role} mode={session.mode} value={scopes} onChange={setScopes} />
-            </section>
+      <Sheet light open={settings} onOpenChange={setSettings} title="Settings" description="You can change what you share at any time during the call.">
+        <div className="space-y-8">
+          <section aria-labelledby={`${id}-consent`}>
+            <h3 id={`${id}-consent`} className="mb-3 text-lg font-semibold">
+              What you share
+            </h3>
+            <ConsentFields role={role} mode={session.mode} value={scopes} onChange={setScopes} />
             <dl className="mt-6 space-y-4 text-[0.9375rem] leading-relaxed">
               <div>
                 <dt className="font-medium">Who can stop it</dt>
@@ -262,35 +253,67 @@ function SetupForm({ role, name, session }: { role: Role; name: string; session:
                 </dd>
               </div>
             </dl>
-            {error && (
-              <p role="alert" className="mt-5 text-stop-deep">
-                {error}
-              </p>
-            )}
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Button
-                variant="solid"
-                onClick={join}
-                disabled={joining || !scopes.live_processing}
-                aria-describedby={`${id}-join`}
-                className="flex-1 basis-40"
-              >
-                {joining ? "Joining" : "Join session"}
-              </Button>
-              {!scopes.live_processing && (
-                <Button onClick={join} disabled={joining} className="flex-1 shrink! basis-52 py-2 whitespace-normal!">
-                  Join without captions
-                </Button>
-              )}
+          </section>
+          <section aria-labelledby={`${id}-devices`}>
+            <h3 id={`${id}-devices`} className="text-lg font-semibold">
+              Camera and microphone
+            </h3>
+            <div className="mt-4 grid gap-4">
+              {picker("camera", "Camera")}
+              {picker("mic", "Microphone")}
             </div>
-            <p id={`${id}-join`} className="mt-3 text-[0.9375rem] text-ink-2">
-              {scopes.live_processing
-                ? "Captions don't start until you start them in the session."
-                : "Turn on live processing to join with captions, or join without them."}
+            <label className="mt-3 flex min-h-11 items-center gap-3">
+              <input
+                type="checkbox"
+                checked={prefs.mic}
+                onChange={(event) => setPrefs({ ...prefs, mic: event.target.checked })}
+                className="size-5 accent-mint-deep"
+              />
+              Join with my microphone on
+            </label>
+          </section>
+          <fieldset>
+            <legend className="text-lg font-semibold">I&apos;ll communicate in</legend>
+            <div className="mt-3 grid gap-3">
+              {(["ase", "en"] as const).map((language) => (
+                <Choice
+                  key={language}
+                  name={`${id}-language`}
+                  checked={prefs.language === language}
+                  onChange={() => setPrefs({ ...prefs, language, mic: language === "en" })}
+                >
+                  {language === "ase" ? "American Sign Language" : "Spoken English"}
+                </Choice>
+              ))}
+            </div>
+            <p className="mt-3 text-[0.9375rem] text-ink-2">{fixture ? "In this demo the captions are simulated, whichever you choose." : languageNote(signer, prefs.language)}</p>
+          </fieldset>
+          <fieldset>
+            <legend className="text-lg font-semibold">Caption size</legend>
+            <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
+              {CAPTION_SIZES.map(({ px, label }) => (
+                <Choice
+                  key={px}
+                  name={`${id}-size`}
+                  checked={prefs.captionSize === px}
+                  onChange={() => setPrefs({ ...prefs, captionSize: px })}
+                >
+                  {label}
+                </Choice>
+              ))}
+            </div>
+            <p
+              className="mt-3 rounded-panel bg-slate px-5 py-4 leading-snug text-paper"
+              style={{ fontSize: `${prefs.captionSize / 16}rem` }}
+            >
+              Captions will look like this.
             </p>
-          </div>
+          </fieldset>
+          <Button variant="solid" className="w-full" onClick={() => setSettings(false)}>
+            Done
+          </Button>
         </div>
-      </div>
+      </Sheet>
     </main>
   );
 }

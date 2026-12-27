@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 
+/** The most of a picture that may be cropped to fill its frame. More than this could cut off hands. */
+const MAX_CROP = 0.2;
+
 /** One picture. `media` is a stream from the other person or a single local track. */
 export function Video({
   media,
@@ -14,10 +17,30 @@ export function Video({
   label: string;
   mirrored?: boolean;
   muted?: boolean;
-  fit?: "contain" | "cover";
+  /** `fill` covers the frame when little is lost, and otherwise shows the whole picture. */
+  fit?: "contain" | "cover" | "fill";
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [blocked, setBlocked] = useState(false);
+  const [fills, setFills] = useState(false);
+
+  useEffect(() => {
+    const video = ref.current;
+    if (!video || fit !== "fill") return;
+    const measure = () => {
+      const picture = video.videoWidth / video.videoHeight;
+      const frame = video.clientWidth / video.clientHeight;
+      setFills(Math.min(picture / frame, frame / picture) >= 1 - MAX_CROP);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(video);
+    // Fires on the first frame and again when the other person turns their phone.
+    video.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      video.removeEventListener("resize", measure);
+    };
+  }, [fit]);
 
   useEffect(() => {
     const video = ref.current;
@@ -40,7 +63,7 @@ export function Video({
         aria-label={label}
         playsInline
         muted={muted}
-        className={`absolute inset-0 size-full ${fit === "contain" ? "object-contain" : "object-cover"} ${mirrored ? "-scale-x-100" : ""}`}
+        className={`absolute inset-0 size-full ${fit === "cover" || (fit === "fill" && fills) ? "object-cover" : "object-contain"} ${mirrored ? "-scale-x-100" : ""}`}
       />
       {blocked && (
         <button
