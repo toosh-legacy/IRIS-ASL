@@ -330,6 +330,34 @@ class ReadingLink(Wire):
     text: str
 
 
+class CallTheme(Wire):
+    """What the feelings of this call are around, counted in feelings."""
+
+    label: str
+    unpleasant: int = 0
+    pleasant: int = 0
+
+
+class CallKind(Wire):
+    """A feeling of this call, and how many earlier visits had the same kind."""
+
+    value: str
+    label: str
+    direction: int
+    visits_before: int
+
+
+class CallSoFar(Wire):
+    """How this call is going. Counted from what was said, with the last visit to compare."""
+
+    moving: str = ""
+    pleasant: int = 0
+    unpleasant: int = 0
+    last: VisitSeen | None = None
+    around: list[CallTheme] = Field(default_factory=list)
+    kinds: list[CallKind] = Field(default_factory=list)
+
+
 class Reading(Wire):
     """The story engine on a call that is still going: the latest line, and the meeting so far."""
 
@@ -342,6 +370,9 @@ class Reading(Wire):
     wants: list[Want] = Field(default_factory=list)
     # What earlier visits hold on the matter being talked about now.
     recall: Theme | None = None
+    call: CallSoFar = Field(default_factory=CallSoFar)
+    # Open wants whose matter was named in this call: the want's line -> the matter.
+    raised: dict[str, str] = Field(default_factory=dict)
 
 
 class Annotation(Wire):

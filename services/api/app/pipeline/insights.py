@@ -12,6 +12,9 @@ from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
 
 from app.models.contracts import (
+    CallKind,
+    CallSoFar,
+    CallTheme,
     Evidence,
     InsightLine,
     KindSeen,
@@ -19,12 +22,15 @@ from app.models.contracts import (
     StoryPoint,
     Theme,
     VisitSeen,
+    Want,
 )
 from app.pipeline.lexicon import DIRECTION, PEOPLE, TOPICS, stem, words
 
 REACH = 2  # how many lines before a feeling still belong to it
 THEMES, KINDS, GOOD, QUOTES = 7, 6, 3, 4
 CLEAR = 2  # one visit more on one side than on the other is not yet a pattern
+AROUND = 5  # matters shown for a call that is still going
+SPAN = 4  # feelings on each side when a call's latest are compared with its first
 RECENT = 3  # visits on each side when the latest are compared with those before
 
 # Words for nobody in particular say nothing about what a feeling is around.
@@ -253,3 +259,86 @@ def around(found: Sequence[Theme]) -> str:
     if found and not said:
         return "Each of these came up with pleasant and unpleasant feelings about equally."
     return " ".join(said) or "Nothing has come up with a feeling in more than one visit yet."
+
+
+# --- A call that is still going. ---
+
+
+def call_so_far(now: Sequence[Evidence], before: Sequence[Evidence], story: Story) -> CallSoFar:
+    """`now` is this call and `before` the earlier visits, both oldest first."""
+    felt, names = _felt(story), names_in([*before, *now])
+    points: list[StoryPoint] = []
+    found: dict[str, CallTheme] = {}
+    for at, line in enumerate(now):
+        own = [p for p in felt.get(line.utterance_id, []) if p.direction]
+        if line.speaker != "client" or not own:
+            continue
+        points += own
+        for key, label in _matter(now, at, names)[0].items():
+            theme = found.pop(key) if key in found else CallTheme(label=label)
+            found[key] = theme  # the newest last
+            theme.pleasant += sum(p.direction > 0 for p in own)
+            theme.unpleasant += sum(p.direction < 0 for p in own)
+    earlier: dict[str, set[str]] = defaultdict(set)
+    for line in before:
+        for point in felt.get(line.utterance_id, []):
+            earlier[point.family].add(line.session_id)
+    latest = {p.family: p for p in points}  # one for each kind, in the word used last
+    seen = visits(before, story, {})
+    return CallSoFar(
+        moving=moving_now([p.direction for p in points]),
+        pleasant=sum(p.direction > 0 for p in points),
+        unpleasant=sum(p.direction < 0 for p in points),
+        last=seen[-1] if seen else None,
+        around=sorted(
+            reversed(found.values()), key=lambda t: t.pleasant + t.unpleasant, reverse=True
+        )[:AROUND],
+        kinds=[
+            CallKind(
+                value=p.value,
+                label=p.label,
+                direction=p.direction,
+                visits_before=len(earlier[p.family]),
+            )
+            for p in latest.values()
+        ],
+    )
+
+
+def moving_now(directions: Sequence[int]) -> str:
+    """The latest feelings of a call against its first ones. Never how strong they are."""
+    total, size = len(directions), min(SPAN, len(directions) // 2)
+    if not total:
+        return ""
+    if size < CLEAR:
+        return "Too early to see a direction."
+    first = sum(d < 0 for d in directions[:size])
+    last = sum(d < 0 for d in directions[-size:])
+    if abs(last - first) >= CLEAR:
+        way = "more pleasant" if last < first else "more unpleasant"
+        return (
+            f"Turning {way}: {last} of the last {size} feelings were unpleasant, "
+            f"{first} of the first {size}."
+        )
+    hard = sum(d < 0 for d in directions)
+    if abs(2 * hard - total) < CLEAR:
+        return "Pleasant and unpleasant feelings about equally so far."
+    side, count = ("unpleasant", hard) if 2 * hard > total else ("pleasant", total - hard)
+    return f"Mostly {side} so far: {count} of {total} feelings."
+
+
+def raised(
+    now: Sequence[Evidence], before: Sequence[Evidence], wants: Sequence[Want]
+) -> dict[str, str]:
+    """Open wants whose person, place or matter the signer has named in this call."""
+    names, texts = names_in([*before, *now]), {line.utterance_id: line.text for line in before}
+    today: dict[str, str] = {}
+    for line in now:
+        if line.speaker == "client":
+            today |= about(line.text, names)
+    found = {}
+    for want in wants:
+        matters = about(f"{want.title}. {texts.get(want.utterance_id, '')}", names)
+        if shared := [today[key] for key in matters if key in today]:
+            found[want.utterance_id] = shared[0]
+    return found

@@ -1,3 +1,4 @@
+import { formatClock } from "@/lib/format";
 import type { StoryPoint } from "@/lib/types";
 
 export interface Felt {
@@ -15,10 +16,13 @@ const FILL: Record<number, string> = { 1: "bg-pleasant", 0: "bg-soft", [-1]: "bg
 /**
  * This call as a line: pleasant above, unpleasant below, one dot for each feeling, evenly spaced in
  * the order they came. Up and down says which side a feeling is on, never how strong it is.
+ * During a call `span` is the part that was spoken so far, on the clock of the call: every feeling
+ * then stands at its own minute.
  */
-export function FeelingLine({ felt }: { felt: Felt[] }) {
-  const shown = felt.slice(-SHOWN);
-  const x = (index: number) => ((index + 0.5) / Math.max(shown.length, 4)) * 100;
+export function FeelingLine({ felt, span }: { felt: Felt[]; span?: { from: number; to: number } }) {
+  const shown = span ? felt : felt.slice(-SHOWN);
+  const x = (index: number) =>
+    span ? 3 + ((shown[index].at - span.from) / Math.max(span.to - span.from, 1)) * 94 : ((index + 0.5) / Math.max(shown.length, 4)) * 100;
   return (
     <div className="grid grid-cols-[4.75rem_minmax(0,1fr)]">
       <div aria-hidden className="relative text-xs text-soft">
@@ -51,8 +55,15 @@ export function FeelingLine({ felt }: { felt: Felt[] }) {
           />
         ))}
       </div>
+      {span?.to ? (
+        <p aria-hidden className="col-start-2 flex justify-between text-xs text-soft tabular-nums">
+          <span>{formatClock(span.from)}</span>
+          <span>{formatClock(span.to)}</span>
+        </p>
+      ) : null}
     </div>
   );
 }
+
 const summary = (felt: Felt[]) =>
   felt.length ? `Feelings in order: ${felt.map(({ point }) => point.value).join(", ")}` : "No feelings yet";

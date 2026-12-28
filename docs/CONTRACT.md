@@ -65,7 +65,7 @@ All under `/api`, JSON, `Authorization: Bearer`. Errors are `ApiError` with a st
 | PUT/DELETE `/clients/{id}/moments/{utterance_id}` | therapist | name a line as a key moment, `{title}` -> 204 |
 | PUT/DELETE `/clients/{id}/wants/{utterance_id}` | therapist | mark a line as something they want, `{title, met_by?}` -> 204; 422 if `met_by` was said earlier |
 | PUT `/clients/{id}/tones/{utterance_id}` | therapist | keep or remove a suggested feeling, `{family, accepted}` -> 204 |
-| GET `/sessions/{id}/reading` | therapist | `Reading`: the same engine over the call so far, live, with what earlier visits hold on the matter being talked about (`recall`). Never sent to the client |
+| GET `/sessions/{id}/reading` | therapist | `Reading`: the same engine over the call so far, live, with what earlier visits hold on the matter being talked about (`recall`), how the call is going beside the last visit (`call`), and open wants whose matter came up (`raised`). Never sent to the client |
 | GET `/clients/{id}/sessions` | therapist or that client | `{sessions: SessionSummary[], next_cursor}` `?cursor=&limit=` |
 | GET `/clients/{id}/evidence` | therapist or that client | `{evidence: Evidence[]}`; for the client `items` is always `[]` |
 | GET/POST `/sessions/{id}/annotations` | therapist | `{annotations}` / `{body, kind, utterance_id?}` -> `Annotation` |

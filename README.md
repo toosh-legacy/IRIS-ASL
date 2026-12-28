@@ -58,7 +58,8 @@ stays put, with the next call beside it.
 ## The call
 
 One bar at the bottom: **Mute**, **Stop video**, **CC**, **Settings** (caption size, camera, microphone) and the way
-out. The therapist also has **Insights**: the feeling now, this call as a line, and what earlier visits hold on the
+out. The therapist also has **Insights**: the feeling now, which way the call is going, what its feelings
+are around, the last visit beside it, and what earlier visits hold on the
 matter being talked about. Pressing the feeling opens **History**, where each graph answers one question:
 
 | Graph | Question | Why it is there |

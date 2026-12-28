@@ -205,6 +205,21 @@ export interface Reading {
   wants: Want[];
   /** What earlier visits hold on the matter being talked about now. */
   recall: Theme | null;
+  call: CallSoFar;
+  /** Open wants whose matter was named in this call: the want's line, and the matter. */
+  raised: Record<string, string>;
+}
+
+/** How this call is going. Counted from what was said, with the last visit to compare. */
+export interface CallSoFar {
+  moving: string;
+  pleasant: number;
+  unpleasant: number;
+  last: VisitSeen | null;
+  /** What the feelings of this call are around, counted in feelings. */
+  around: { label: string; unpleasant: number; pleasant: number }[];
+  /** One for each kind of feeling, with how many earlier visits had it. */
+  kinds: { value: string; label: string; direction: number; visits_before: number }[];
 }
 
 /** A line with the feeling on it, so that every count can be checked. */

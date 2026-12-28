@@ -6,6 +6,7 @@ import { type ReactNode, useId, useState } from "react";
 import { formatDate } from "@/lib/format";
 import { moodOf } from "@/lib/moods";
 import { FILL, firstKind, firstTheme, Mark, TileFor } from "./glance";
+import { Sides, SidesKey } from "./two-sides";
 import type { Goal, InsightLine, Insights, KindSeen, Theme, VisitSeen } from "@/lib/types";
 
 /** Each view answers one question, so the graph is chosen by what the therapist wants to know. */
@@ -241,14 +242,7 @@ function Themes({ themes, linked }: { themes: Theme[]; linked: boolean }) {
   const most = Math.max(...themes.flatMap((theme) => [theme.unpleasant, theme.pleasant]));
   return (
     <>
-      <div aria-hidden className="flex flex-wrap justify-between gap-x-4 text-sm text-soft">
-        <span className="flex items-center gap-1.5">
-          <Mark direction={-1} /> Unpleasant
-        </span>
-        <span className="flex items-center gap-1.5">
-          Pleasant <Mark direction={1} />
-        </span>
-      </div>
+      <SidesKey />
       <ul aria-label="What feelings were around" className="-mx-2 mt-1">
         {themes.map((theme) => (
           <li key={theme.key}>
@@ -256,11 +250,7 @@ function Themes({ themes, linked }: { themes: Theme[]; linked: boolean }) {
               <span className="sr-only">
                 {theme.label}: unpleasant in {theme.unpleasant} visits, pleasant in {theme.pleasant}
               </span>
-              <span aria-hidden className="grid grid-cols-[minmax(0,1fr)_6.5rem_minmax(0,1fr)] items-center text-[0.9375rem]">
-                <Bar count={theme.unpleasant} most={most} direction={-1} />
-                <span className="truncate text-center">{theme.label}</span>
-                <Bar count={theme.pleasant} most={most} direction={1} />
-              </span>
+              <Sides label={theme.label} unpleasant={theme.unpleasant} pleasant={theme.pleasant} most={most} />
             </Row>
           </li>
         ))}
@@ -274,13 +264,6 @@ function Themes({ themes, linked }: { themes: Theme[]; linked: boolean }) {
     </>
   );
 }
-const Bar = ({ count, most, direction }: { count: number; most: number; direction: 1 | -1 }) => (
-  <span className={`flex items-center gap-1.5 text-sm tabular-nums ${direction < 0 ? "flex-row-reverse" : ""}`}>
-    <span className={`h-3.5 transition-[width] duration-200 ease-out starting:w-0! ${direction < 0 ? "rounded-l-sm" : "rounded-r-sm"} ${FILL[direction]}`} style={{ width: `${(count / most) * 75}%` }} />
-    {count}
-  </span>
-);
-
 /** Open wants first, each drawn from the day it was said to the day it came true. */
 function Goals({ goals, visits }: { goals: Goal[]; visits: VisitSeen[] }) {
   if (!goals.length) return <p className="text-soft">No wants are marked yet. Mark one on a line in the patient’s page.</p>;

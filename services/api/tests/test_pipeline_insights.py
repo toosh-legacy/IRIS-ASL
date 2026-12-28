@@ -1,5 +1,6 @@
 """Insights count what was said, keep the lines behind each count, and never claim a cause."""
 
+from app.models.contracts import Want
 from app.pipeline import insights
 from app.pipeline.story import tell
 from tests.test_pipeline_threads import said
@@ -101,6 +102,48 @@ def test_progress_compares_equal_spans_and_small_changes_stay_small():
     assert insights.moving(seen[2:]).startswith("Unpleasant feelings are about as frequent")
     assert insights.moving(seen[:1]).startswith("One visit so far")
     assert insights.moving([]) == ""
+
+
+def test_a_call_says_which_way_it_is_going_only_when_the_counts_do():
+    say = insights.moving_now
+    assert say([]) == ""
+    assert say([-1, 1, 1]).startswith("Too early")
+    assert say([-1, -1, 1, 1]) == (
+        "Turning more pleasant: 0 of the last 2 feelings were unpleasant, 2 of the first 2."
+    )
+    assert say([1, 1, -1, -1]).startswith("Turning more unpleasant")
+    assert say([-1, 1, -1, 1]).startswith("Pleasant and unpleasant feelings about equally")
+    assert say([-1, -1, 1, -1, -1]) == "Mostly unpleasant so far: 4 of 5 feelings."
+
+
+def test_a_call_is_counted_by_itself_and_set_beside_the_last_visit():
+    lines, story = _read(
+        ["I felt ignored."],
+        ["My sister called.", "I felt sad.", "I felt invisible."],
+        ["My sister came.", "I felt happy.", "The meeting was long.", "I felt ignored."],
+    )
+    before, now = lines[:4], lines[4:]
+    call = insights.call_so_far(now, before, story)
+    assert (call.pleasant, call.unpleasant) == (1, 1)
+    assert call.last and (call.last.session_id, call.last.unpleasant) == ("s1", 2)
+    assert [(t.label, t.unpleasant, t.pleasant) for t in call.around] == [
+        ("Meeting", 1, 0),
+        ("Sister", 0, 1),
+    ]
+    assert {k.value: k.visits_before for k in call.kinds} == {"Happy": 0, "Ignored": 2}
+    alone = insights.call_so_far(now, [], story)
+    assert alone.last is None and all(k.visits_before == 0 for k in alone.kinds)
+
+
+def test_a_want_is_raised_by_its_matter_and_only_by_the_signer():
+    lines = said(
+        ["I want a voice in the meeting.", "I want to visit my sister."],
+        ["The meeting went well.", "How is your sister?"],
+    )
+    lines[3].speaker = "therapist"
+    wants = [Want(utterance_id=line.utterance_id, title="x") for line in lines[:2]]
+    found = insights.raised(lines[2:], lines[:2], wants)
+    assert found == {lines[0].utterance_id: "Meeting"}
 
 
 async def test_only_the_therapist_gets_insights_and_the_call_itself_can_be_left_out(demo):

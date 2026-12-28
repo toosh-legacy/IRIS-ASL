@@ -1,13 +1,14 @@
 "use client";
 
-import { CaretRightIcon, XIcon } from "@phosphor-icons/react";
+import { CaretRightIcon, CheckCircle, XIcon } from "@phosphor-icons/react";
 import { type ReactNode, useId, useState } from "react";
-import { formatDate } from "@/lib/format";
+import { formatClock, formatDate } from "@/lib/format";
 import { ChipLabel, chipClass } from "@/components/story/chip";
-import type { Insights as History, Reading, Retrieval, SessionState, StoryPoint, Theme, Transcript, UtteranceContext } from "@/lib/types";
+import type { CallSoFar, Insights as History, Reading, Retrieval, SessionState, StoryPoint, Theme, Transcript, UtteranceContext, VisitSeen } from "@/lib/types";
 import { type Felt, FeelingLine } from "./feeling-line";
 import { Agreed, GoodTimes, hasAgreed, HistoryGraphs, Words } from "./history";
-import { currentTopic, isComplete } from "./insight-model";
+import { isComplete, topics } from "./insight-model";
+import { Sides, SidesKey } from "./two-sides";
 import { useApi } from "@/lib/use-api";
 
 interface Props {
@@ -18,13 +19,16 @@ interface Props {
 }
 
 /**
- * For the therapist only, read by glancing. The first bar is this call, as it happens, with what
- * earlier visits hold on the same matter. Pressing the feeling opens a second bar with the history. Nothing here is a live region, takes focus or
- * scrolls by itself, so new words never pull the eyes or the keyboard away from the signer.
+ * For the therapist only, read by glancing. The first bar is this call as it happens: the feeling
+ * now, which way the call is going, what the feelings are around, and the last visit to compare.
+ * Pressing the feeling opens a second bar with the history. Nothing here is a live region, takes
+ * focus or scrolls by itself, so new words never pull the eyes or the keyboard away from the signer.
  */
 export function Insights({ session, transcripts, contexts, retrieval }: Props) {
   const [past, setPast] = useState(false);
-  const topic = currentTopic(transcripts, contexts);
+  const spoken = topics(transcripts, contexts);
+  const topic = spoken.at(-1);
+  const covered = [...new Set(spoken.map((one) => one.topic))].filter((one) => one !== topic?.topic);
   // Asked again whenever a line has finished, has been read, or has changed.
   const version = transcripts
     .filter(isComplete)
@@ -32,12 +36,16 @@ export function Insights({ session, transcripts, contexts, retrieval }: Props) {
     .join();
   const reading = useApi<Reading>(`/sessions/${session.id}/reading`, version, true).data;
   const lines = new Map(transcripts.map((line) => [line.utterance_id, line]));
+  // The line begins at the first words, since a room can be open long before anyone speaks.
+  const said = transcripts.filter(isComplete);
+  const span = said.length ? { from: Math.min(...said.map((line) => line.t_start_ms)), to: Math.max(...said.map((line) => line.t_end_ms)) } : { from: 0, to: 0 };
   const felt: Felt[] = (reading?.so_far ?? []).flatMap((point) => {
     const line = lines.get(point.utterance_id);
     return line ? [{ point, at: line.t_start_ms, text: line.text }] : [];
   });
+  const call = reading?.call;
   const now = felt.at(-1);
-  const before = reading?.links.at(-1);
+  const before = reading?.links.findLast((link) => !lines.has(link.utterance_id));
   const related = retrieval?.results[0];
   const recall = reading?.recall;
   const earlier = before
@@ -67,7 +75,8 @@ export function Insights({ session, transcripts, contexts, retrieval }: Props) {
           {now ? <span className="mt-1.5 block leading-snug text-mist [overflow-wrap:anywhere]">“{now.text}”</span> : null}
         </button>
         <Section title="This call">
-          <FeelingLine felt={felt} />
+          {call?.moving ? <p className="mb-2 leading-snug font-medium">{call.moving}</p> : null}
+          <FeelingLine felt={felt.filter(({ point }) => point.origin !== "suggested")} span={span} />
           <ul aria-label="Feelings so far, the latest first" className="mt-2 flex flex-wrap gap-1.5 empty:hidden">
             {[...new Map(felt.toReversed().map(({ point }) => [point.value, point])).values()].slice(0, 4).map((point) => (
               <li key={point.value} className="flex min-w-0">
@@ -77,8 +86,14 @@ export function Insights({ session, transcripts, contexts, retrieval }: Props) {
           </ul>
         </Section>
         <Section title="Talking about">
-          <p className="text-lg font-medium">{topic ?? <span className="text-base font-normal text-mist">Nothing yet</span>}</p>
+          <p className="text-lg leading-snug font-medium">
+            {topic ? topic.topic : <span className="text-base font-normal text-mist">Nothing yet</span>}
+            {topic ? <span className="ml-2 text-sm font-normal text-mist tabular-nums">since {formatClock(topic.since)}</span> : null}
+          </p>
+          {covered.length ? <p className="mt-0.5 leading-snug text-mist">Before that: {covered.join(", ").toLowerCase()}</p> : null}
         </Section>
+        {call?.around.length ? <Around call={call} /> : null}
+        {call?.last && call.pleasant + call.unpleasant ? <Compared call={call} last={call.last} /> : null}
         {recall ? <Recall theme={recall} /> : null}
         {echo ? (
           <Section title={`Said before, ${formatDate(echo.when)}`}>
@@ -91,6 +106,12 @@ export function Insights({ session, transcripts, contexts, retrieval }: Props) {
               {reading.wants.slice(-3).map((want) => (
                 <li key={want.utterance_id} className="leading-snug [overflow-wrap:anywhere]">
                   {want.title}
+                  {reading.raised[want.utterance_id] ? (
+                    <span className="flex items-center gap-1.5 text-sm text-mint">
+                      <CheckCircle aria-hidden size={16} weight="fill" className="shrink-0" />
+                      {reading.raised[want.utterance_id]} came up in this call
+                    </span>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -137,6 +158,62 @@ const Chip = ({ point }: { point: StoryPoint }) => (
     <ChipLabel point={point} />
   </span>
 );
+
+/** What the feelings of this call are around, counted as they come. */
+function Around({ call }: { call: CallSoFar }) {
+  const most = Math.max(...call.around.flatMap((one) => [one.unpleasant, one.pleasant]));
+  return (
+    <Section title="What the feelings are around">
+      <SidesKey />
+      <ul className="mt-1.5 space-y-1.5">
+        {call.around.map((one) => (
+          <li key={one.label}>
+            <span className="sr-only">
+              {one.label}: {one.unpleasant} unpleasant, {one.pleasant} pleasant
+            </span>
+            <Sides {...one} most={most} />
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+/** This call beside the visit before it, and which of its feelings are old or new. */
+function Compared({ call, last }: { call: CallSoFar; last: VisitSeen }) {
+  const rows = [
+    { label: "This call", unpleasant: call.unpleasant, pleasant: call.pleasant },
+    { label: "Last visit", unpleasant: last.unpleasant, pleasant: last.pleasant },
+  ];
+  const most = Math.max(...rows.flatMap((row) => [row.unpleasant, row.pleasant]));
+  const back = call.kinds.filter((kind) => kind.direction < 0 && kind.visits_before > 1).toSorted((a, b) => b.visits_before - a.visits_before)[0];
+  const fresh = call.kinds.filter((kind) => !kind.visits_before);
+  return (
+    <Section title={`Beside the last visit, ${formatDate(last.date)}`}>
+      <SidesKey />
+      <ul className="mt-1.5 space-y-1.5">
+        {rows.map((row) => (
+          <li key={row.label}>
+            <span className="sr-only">
+              {row.label}: {row.unpleasant} unpleasant, {row.pleasant} pleasant
+            </span>
+            <Sides {...row} most={most} />
+          </li>
+        ))}
+      </ul>
+      {back ? (
+        <p className="mt-3 leading-snug">
+          <span className="font-medium">{back.value}</span> is back. Feelings like it came up in {back.visits_before} earlier visits.
+        </p>
+      ) : null}
+      {fresh.length ? (
+        <p className="mt-2 leading-snug">
+          New, not in an earlier visit: <span className="font-medium">{fresh.map((kind) => kind.value).join(", ")}</span>
+        </p>
+      ) : null}
+    </Section>
+  );
+}
 
 /** The matter being talked about now, in the visits before: how often, and one line from each side. */
 function Recall({ theme }: { theme: Theme }) {

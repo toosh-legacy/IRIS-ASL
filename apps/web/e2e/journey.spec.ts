@@ -28,6 +28,12 @@ test("one person joins, and the whole call runs by itself through to the review"
   const feeling = side.getByRole("button", { name: /^Feeling now/ });
   await expect(feeling).toContainText("Relieved");
   await expect(side.getByRole("img", { name: /^Feelings in order: Relieved/ })).toBeVisible();
+  // How the call is going, as it goes: a count, what it is around, and the last visit beside it.
+  await expect(side.getByRole("region", { name: "What the feelings are around" })).toContainText("Slides: 0 unpleasant, 1 pleasant");
+  await expect(side.getByRole("region", { name: /^Beside the last visit/ }).getByRole("listitem")).toHaveCount(2);
+  await heard(therapist, "everyone would stare at me");
+  await expect(side.getByRole("region", { name: "This call" })).toContainText(/Pleasant and unpleasant feelings about equally|Mostly|Turning/);
+  await expect(side.getByRole("region", { name: "What the feelings are around" })).toContainText("Interpreter: 1 unpleasant");
   await expect(side).not.toContainText("%");
   // Pressing it opens the visits before.
   await feeling.click();
