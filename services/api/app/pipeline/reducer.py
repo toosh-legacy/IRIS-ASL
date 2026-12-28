@@ -32,7 +32,6 @@ class StreamReducer:
         self._offset_ms = offset_ms
         self._items: dict[str, list[Phrase]] = {}
         self._open: dict[str, Transcript] = {}  # by the key of the unit's first phrase
-        self._locked: dict[str, bool] = {}
         self._settled: set[str] = set()  # phrase keys that can no longer change
 
     def apply(self, phrases: list[Phrase]) -> list[Transcript]:

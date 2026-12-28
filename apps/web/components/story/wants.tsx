@@ -1,5 +1,5 @@
 import { CheckCircle, Circle } from "@phosphor-icons/react";
-import { formatDate } from "@/components/evidence/format";
+import { formatDate } from "@/lib/format";
 import type { Visit, WantRow } from "./visits";
 import { LINE } from "./trend";
 

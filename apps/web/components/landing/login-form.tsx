@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { inputClass } from "@/components/insights/page-shell";
-import { useApi } from "@/components/insights/use-api";
-import { DemoDoors } from "@/components/portal/demo-doors";
+import { inputClass } from "@/components/ui/page-shell";
+import { useApi } from "@/lib/use-api";
+import { DemoDoors } from "@/components/demo/demo-doors";
 import { Button } from "@/components/ui/button";
 import { type Identity, RequestError, api, setIdentity } from "@/lib/api";
 

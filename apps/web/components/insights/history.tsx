@@ -3,8 +3,8 @@
 import { CheckCircle, Circle } from "@phosphor-icons/react";
 import Link from "next/link";
 import { type ReactNode, useId, useState } from "react";
-import { formatDate } from "@/components/evidence/format";
-import { moodOf } from "@/components/portal/moods";
+import { formatDate } from "@/lib/format";
+import { moodOf } from "@/lib/moods";
 import { FILL, firstKind, firstTheme, Mark, TileFor } from "./glance";
 import type { Goal, InsightLine, Insights, KindSeen, Theme, VisitSeen } from "@/lib/types";
 

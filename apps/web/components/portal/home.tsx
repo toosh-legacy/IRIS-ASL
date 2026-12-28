@@ -3,16 +3,16 @@
 import { ArrowRight } from "@phosphor-icons/react";
 import Link from "next/link";
 import { Brief } from "@/components/insights/glance";
-import { LoadError, PageShell, Skeleton } from "@/components/insights/page-shell";
-import { useApi } from "@/components/insights/use-api";
+import { LoadError, PageShell, Skeleton } from "@/components/ui/page-shell";
+import { useApi } from "@/lib/use-api";
 import type { ClientRef, Me, PatientRecord, User } from "@/lib/types";
-import { Calendar } from "./calendar";
+import { Calendar } from "@/components/calendar/calendar";
 import { CheckIn } from "./check-in";
 import { dayKey, nextMeeting } from "./model";
-import { NextCall } from "./next-call";
-import { RECORD_KINDS } from "./record-card";
-import { useFresh, useMeetings } from "./use-meetings";
-import { dayName } from "./when";
+import { NextCall } from "@/components/calendar/next-call";
+import { RECORD_KINDS } from "@/components/records/record-card";
+import { useFresh, useMeetings } from "@/components/calendar/use-meetings";
+import { dayName } from "@/components/calendar/when";
 
 /** The calendar, with the next call beside it. Everything else has its own page in the menu. */
 export function PortalHome() {

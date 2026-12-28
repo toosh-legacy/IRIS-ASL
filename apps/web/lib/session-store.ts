@@ -92,7 +92,7 @@ export function upsertTranscript(view: SessionView, next: Transcript): SessionVi
   };
 }
 
-export function removeTranscript(view: SessionView, id: string): SessionView {
+function removeTranscript(view: SessionView, id: string): SessionView {
   const contexts = { ...view.contexts };
   delete contexts[id];
   return {

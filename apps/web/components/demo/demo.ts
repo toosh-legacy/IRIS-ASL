@@ -10,7 +10,7 @@ import { clearPrefs } from "@/components/meeting/prefs";
 type DemoPair = Record<Role, Identity>;
 const KEY = "signmind.demo";
 
-export function demoPair(): DemoPair | null {
+function demoPair(): DemoPair | null {
   try {
     const pair = JSON.parse(localStorage.getItem(KEY) ?? "null") as DemoPair | null;
     return pair?.therapist?.token && pair?.client?.token ? pair : null;

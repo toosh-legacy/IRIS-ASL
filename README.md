@@ -129,8 +129,19 @@ that provider, so cover it in the consent you ask for.
 
 These are prototype safeguards. No compliance claim is made.
 
+## Where things are
+
+| Folder | What is in it |
+|---|---|
+| `apps/web/app` | The routes. Each one only opens a component |
+| `apps/web/components` | One folder for each part of the product: `landing`, `demo`, `portal` (home), `calendar`, `patients`, `records` (what is shared), `meeting` (the call), `insights`, `story`, `review`, and `ui` for shared pieces |
+| `apps/web/lib` | API client, live connection, video, wire types, small helpers |
+| `apps/web/e2e` | Browser tests |
+| `services/api/app` | `routers` (endpoints), `pipeline` (what is read from the words), `providers` (Sign-Speak, simulation, models), `services` (saving, demo data) |
+| `db/migrations`, `fixtures`, `scripts`, `deploy` | Schema, fictional data, commands, server setup |
+
 ## Documentation
 
 [Architecture](docs/ARCHITECTURE.md) · [API contract](docs/CONTRACT.md) ·
 [Provider contract](docs/PROVIDER_CONTRACT.md) · [Demo script](docs/DEMO.md) ·
-[Submission](docs/SUBMISSION.md) · [Deployment](deploy/)
+[Submission](docs/SUBMISSION.md) · [Original brief](docs/HANDOFF.md) · [Deployment](deploy/)

@@ -2,13 +2,13 @@
 
 import { ArrowRight } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
-import { Quote } from "@/components/evidence/quote";
-import { formatDate } from "@/components/evidence/format";
+import { Quote } from "@/components/ui/quote";
+import { formatDate } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { RequestError, api } from "@/lib/api";
 import type { Evidence, FeelingLink, Threads } from "@/lib/types";
-import type { Kinds } from "./model";
-import { TONE } from "./tone";
+import type { Kinds } from "@/components/portal/model";
+import { TONE } from "@/components/story/tone";
 
 const FEW = 3;
 

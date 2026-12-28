@@ -1,4 +1,4 @@
-import { markSpans } from "./format";
+import { markSpans } from "@/lib/format";
 
 /** The signer's exact words, with the ones that matter underlined. */
 export function Quote({ text, spans = [] }: { text: string; spans?: string[] }) {

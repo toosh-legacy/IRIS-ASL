@@ -2,12 +2,12 @@
 
 import { ArrowCounterClockwise, Bell, CalendarBlank, CaretLeft, CaretRight, Prohibit, VideoCamera, type Icon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { inputClass } from "@/components/insights/page-shell";
+import { inputClass } from "@/components/ui/page-shell";
 import { Button } from "@/components/ui/button";
 import type { ClientRef, Reminder, Role } from "@/lib/types";
 import { AddItem } from "./add-item";
 import { MeetingRow } from "./meeting-row";
-import { calendarDays, dayKey, monthWeeks, nextMeeting, type CalendarItem, type CalendarKind } from "./model";
+import { calendarDays, dayKey, monthWeeks, nextMeeting, type CalendarItem, type CalendarKind } from "@/components/portal/model";
 import { ReminderRow } from "./reminders";
 import { useFresh, type useMeetings } from "./use-meetings";
 import { dayName, shortTime } from "./when";

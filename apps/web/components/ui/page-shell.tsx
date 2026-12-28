@@ -4,8 +4,8 @@ import { CalendarBlank, FolderOpen, House, SignOut, UsersThree, type Icon } from
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect } from "react";
-import { Button, buttonClass } from "@/components/ui/button";
-import { NoticePage } from "@/components/ui/notice-page";
+import { Button, buttonClass } from "./button";
+import { NoticePage } from "./notice-page";
 import { type Identity, type RequestError, setIdentity } from "@/lib/api";
 import { useIdentity } from "@/lib/session-store";
 import type { Role } from "@/lib/types";

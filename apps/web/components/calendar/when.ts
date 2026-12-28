@@ -1,6 +1,6 @@
-import { formatDate } from "@/components/evidence/format";
+import { formatDate } from "@/lib/format";
 import type { Meeting } from "@/lib/types";
-import { dayKey } from "./model";
+import { dayKey } from "@/components/portal/model";
 
 const clock = (date: Date) => date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 

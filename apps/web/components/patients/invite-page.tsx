@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { inputClass } from "@/components/insights/page-shell";
+import { inputClass } from "@/components/ui/page-shell";
 import { Button, buttonClass } from "@/components/ui/button";
 import { NoticePage } from "@/components/ui/notice-page";
 import { type Identity, RequestError, api } from "@/lib/api";
 import type { InviteOffer } from "@/lib/types";
-import { signIn } from "./demo";
+import { signIn } from "@/components/demo/demo";
 
 const failure = (cause: unknown) =>
   cause instanceof RequestError ? cause : new RequestError("unknown", "Something went wrong. Try again.", 0);

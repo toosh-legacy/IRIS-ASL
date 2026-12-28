@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PatientPage } from "@/components/portal/patient-page";
+import { PatientPage } from "@/components/patients/patient-page";
 import { NoticePage } from "@/components/ui/notice-page";
 
 export const metadata: Metadata = { title: "Patient" };

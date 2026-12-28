@@ -1,5 +1,5 @@
-import { moodOf } from "@/components/portal/moods";
-import { formatDate } from "@/components/evidence/format";
+import { moodOf } from "@/lib/moods";
+import { formatDate } from "@/lib/format";
 import type { Meeting } from "@/lib/types";
 import type { Column } from "./layout";
 import { rem } from "./units";

@@ -1,4 +1,4 @@
-import { moodOf } from "@/components/portal/moods";
+import { moodOf } from "@/lib/moods";
 import type { Evidence, Meeting, Story, Want } from "@/lib/types";
 
 /** What each chart counts. Pure. Every number is a count of lines or visits, never a rating. */

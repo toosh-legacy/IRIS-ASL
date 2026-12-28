@@ -3,7 +3,7 @@
 import { ChalkboardTeacher, HandWaving, type Icon } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useApi } from "@/components/insights/use-api";
+import { useApi } from "@/lib/use-api";
 import { Button } from "@/components/ui/button";
 import { RequestError } from "@/lib/api";
 import type { Mode, Role } from "@/lib/types";

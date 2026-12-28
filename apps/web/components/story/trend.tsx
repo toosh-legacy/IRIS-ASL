@@ -1,8 +1,8 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
-import { MOODS } from "@/components/portal/moods";
-import { formatDate } from "@/components/evidence/format";
+import { MOODS } from "@/lib/moods";
+import { formatDate } from "@/lib/format";
 import { DataTable } from "./data-table";
 import { rem } from "./units";
 import type { Visit } from "./visits";

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SharedPage } from "@/components/portal/shared";
+import { SharedPage } from "@/components/records/shared";
 
 export const metadata: Metadata = { title: "Shared with you" };
 

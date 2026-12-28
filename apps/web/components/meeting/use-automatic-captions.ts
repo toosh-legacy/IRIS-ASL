@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { hasScope } from "@/components/consent/scopes";
+import { hasScope } from "./scopes";
 import type { Role } from "@/lib/types";
 import type { Meeting } from "./use-meeting";
 

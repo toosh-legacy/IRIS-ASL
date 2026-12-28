@@ -2,7 +2,7 @@
 
 Authority for API, WebSocket and Python module boundaries. JSON shapes are named after the
 interfaces in `apps/web/lib/types.ts`; the API mirrors them in `app/models/contracts.py`.
-`SignMind_Coding_Agent_Handoff.md` is the product spec. If the two disagree, tell the lead.
+`docs/HANDOFF.md` is the product spec. If the two disagree, tell the lead.
 
 ## Decisions
 

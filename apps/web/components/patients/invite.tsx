@@ -2,8 +2,8 @@
 
 import { Check, Copy, UserPlus } from "@phosphor-icons/react";
 import { useState } from "react";
-import { formatDate } from "@/components/evidence/format";
-import { inputClass } from "@/components/insights/page-shell";
+import { formatDate } from "@/lib/format";
+import { inputClass } from "@/components/ui/page-shell";
 import { Button } from "@/components/ui/button";
 import { RequestError, api } from "@/lib/api";
 import type { ClientInvite, ClientRef } from "@/lib/types";

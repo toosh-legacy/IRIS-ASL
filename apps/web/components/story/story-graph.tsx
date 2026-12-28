@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { formatDate } from "@/components/evidence/format";
-import { inputClass } from "@/components/insights/page-shell";
+import { formatDate } from "@/lib/format";
+import { inputClass } from "@/components/ui/page-shell";
 import type { Evidence, Meeting, Story } from "@/lib/types";
 import { Canvas } from "./canvas";
 import { Detail } from "./detail";

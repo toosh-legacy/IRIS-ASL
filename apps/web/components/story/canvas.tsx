@@ -2,7 +2,7 @@
 
 import { Flag } from "@phosphor-icons/react";
 import { useLayoutEffect, useRef } from "react";
-import { formatDate } from "@/components/evidence/format";
+import { formatDate } from "@/lib/format";
 import type { LensLink, Meeting, Moment } from "@/lib/types";
 import { CheckIns } from "./check-ins";
 import { ChipLabel, chipClass } from "./chip";

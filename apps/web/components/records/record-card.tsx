@@ -2,7 +2,7 @@
 
 import { Eye, ListChecks, Lock, NotePencil, Pill, type Icon } from "@phosphor-icons/react";
 import { useState } from "react";
-import { formatDate } from "@/components/evidence/format";
+import { formatDate } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { RequestError, api } from "@/lib/api";
 import type { PatientRecord, RecordKind } from "@/lib/types";

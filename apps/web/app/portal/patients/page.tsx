@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PatientsPage } from "@/components/portal/patients";
+import { PatientsPage } from "@/components/patients/patients";
 
 export const metadata: Metadata = { title: "Patients" };
 

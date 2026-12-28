@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { RequestError, api } from "@/lib/api";
+import { RequestError, api } from "./api";
 
 interface Settled<T> {
   key: string;

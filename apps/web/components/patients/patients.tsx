@@ -3,15 +3,15 @@
 import { CaretRight } from "@phosphor-icons/react";
 import Link from "next/link";
 import { Avatar, Leads, Mark, MiniBars } from "@/components/insights/glance";
-import { LoadError, PageShell, Skeleton } from "@/components/insights/page-shell";
-import { useApi } from "@/components/insights/use-api";
+import { LoadError, PageShell, Skeleton } from "@/components/ui/page-shell";
+import { useApi } from "@/lib/use-api";
 import type { ClientRef, Insights, Me, Meeting } from "@/lib/types";
 import { AddPatient } from "./invite";
-import { isAhead } from "./model";
-import { moodOf } from "./moods";
+import { isAhead } from "@/components/portal/model";
+import { moodOf } from "@/lib/moods";
 import { TherapistOnly } from "./therapist-only";
-import { useMeetings } from "./use-meetings";
-import { dayName } from "./when";
+import { useMeetings } from "@/components/calendar/use-meetings";
+import { dayName } from "@/components/calendar/when";
 
 export function PatientsPage() {
   return <PageShell title="People">{({ user }) => (user.role === "therapist" ? <People /> : <TherapistOnly />)}</PageShell>;

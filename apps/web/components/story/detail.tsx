@@ -2,9 +2,9 @@
 
 import { ArrowRight, Flag, Star } from "@phosphor-icons/react";
 import { useState } from "react";
-import { Quote } from "@/components/evidence/quote";
-import { formatDate } from "@/components/evidence/format";
-import { inputClass } from "@/components/insights/page-shell";
+import { Quote } from "@/components/ui/quote";
+import { formatDate } from "@/lib/format";
+import { inputClass } from "@/components/ui/page-shell";
 import { Button } from "@/components/ui/button";
 import { RequestError, api } from "@/lib/api";
 import type { Evidence, LensLink, Moment, StoryPoint, Want } from "@/lib/types";

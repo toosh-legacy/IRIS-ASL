@@ -5,25 +5,25 @@ import * as Tabs from "@radix-ui/react-tabs";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { formatDate } from "@/components/evidence/format";
+import { formatDate } from "@/lib/format";
 import { Agreed, GoodTimes, hasAgreed, HistoryGraphs } from "@/components/insights/history";
 import { Avatar } from "@/components/insights/glance";
-import { LoadError, PageShell, Skeleton } from "@/components/insights/page-shell";
-import { useApi } from "@/components/insights/use-api";
+import { LoadError, PageShell, Skeleton } from "@/components/ui/page-shell";
+import { useApi } from "@/lib/use-api";
 import { Button, buttonClass } from "@/components/ui/button";
 import { StoryGraph } from "@/components/story/story-graph";
 import type { Evidence, Insights, Me, Meeting, Moment, PatientRecord, SessionSummary, Story, Threads } from "@/lib/types";
 import { Assistant } from "./assistant";
 import { FeelingLinks } from "./feeling-links";
-import { RecordCard } from "./record-card";
-import { RecordForm } from "./record-form";
+import { RecordCard } from "@/components/records/record-card";
+import { RecordForm } from "@/components/records/record-form";
 import { InvitePatient } from "./invite";
-import { JoinButton } from "./join-button";
-import { kindsOf, nextMeeting } from "./model";
-import { moodOf } from "./moods";
+import { JoinButton } from "@/components/calendar/join-button";
+import { kindsOf, nextMeeting } from "@/components/portal/model";
+import { moodOf } from "@/lib/moods";
 import { TherapistOnly } from "./therapist-only";
-import { useMeetings } from "./use-meetings";
-import { dayName, timeOf } from "./when";
+import { useMeetings } from "@/components/calendar/use-meetings";
+import { dayName, timeOf } from "@/components/calendar/when";
 
 const TABS = [
   ["overview", "Overview"],

@@ -2,14 +2,14 @@
 
 import { PaperPlaneRight } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
-import { Quote } from "@/components/evidence/quote";
-import { formatDate } from "@/components/evidence/format";
-import { inputClass } from "@/components/insights/page-shell";
+import { Quote } from "@/components/ui/quote";
+import { formatDate } from "@/lib/format";
+import { inputClass } from "@/components/ui/page-shell";
 import { Button } from "@/components/ui/button";
 import { RequestError, api } from "@/lib/api";
 import type { AskAnswer, ClientRef } from "@/lib/types";
-import { RecordCard } from "./record-card";
-import { dayName, timeRange } from "./when";
+import { RecordCard } from "@/components/records/record-card";
+import { dayName, timeRange } from "@/components/calendar/when";
 
 interface Turn {
   question: string;

@@ -4,7 +4,7 @@ import { PhoneCallIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
-import { joiningAllows } from "@/components/consent/scopes";
+import { joiningAllows } from "./scopes";
 import { Button, buttonClass } from "@/components/ui/button";
 import { NoticePage } from "@/components/ui/notice-page";
 import { api, RequestError } from "@/lib/api";

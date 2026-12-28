@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { RequestError, api } from "@/lib/api";
 import type { Meeting } from "@/lib/types";
-import { MOODS } from "./moods";
+import { MOODS } from "@/lib/moods";
 
 /** One tap, optional, and the patient can take it back. Nothing else in the app guesses a mood. */
 export function CheckIn({ meeting, onChanged }: { meeting: Meeting; onChanged: () => void }) {

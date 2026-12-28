@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useApi } from "@/components/insights/use-api";
+import { useApi } from "@/lib/use-api";
 import type { Meeting } from "@/lib/types";
 
 const CHECK_EVERY_MS = 10_000;

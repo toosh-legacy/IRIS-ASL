@@ -15,7 +15,7 @@ interface LocalMediaState {
 const OFF: Device = { track: null, starting: false, error: null };
 const NAMES = { camera: "camera", mic: "microphone" } as const;
 
-export function describeMediaError(error: unknown, kind: DeviceKind): string {
+function describeMediaError(error: unknown, kind: DeviceKind): string {
   const name = NAMES[kind];
   switch (error instanceof Error ? error.name : "") {
     case "NotAllowedError":

@@ -3,14 +3,14 @@
 import { ClockCounterClockwise } from "@phosphor-icons/react";
 import * as Tabs from "@radix-ui/react-tabs";
 import { useState } from "react";
-import { formatDate } from "@/components/evidence/format";
-import { LoadError, PageShell, Skeleton, inputClass } from "@/components/insights/page-shell";
-import { useApi } from "@/components/insights/use-api";
+import { formatDate } from "@/lib/format";
+import { LoadError, PageShell, Skeleton, inputClass } from "@/components/ui/page-shell";
+import { useApi } from "@/lib/use-api";
 import type { ClientRef, PatientRecord } from "@/lib/types";
-import { dayKey, sharedGroups, type SharedGroup } from "./model";
+import { dayKey, sharedGroups, type SharedGroup } from "@/components/portal/model";
 import { RecordCard } from "./record-card";
 import { TherapistHint } from "./shared-hint";
-import { useFresh, useMeetings } from "./use-meetings";
+import { useFresh, useMeetings } from "@/components/calendar/use-meetings";
 
 export function SharedPage() {
   return <PageShell title="Shared with you">{({ user }) => (user.role === "client" ? <Shared /> : <TherapistHint />)}</PageShell>;

@@ -4,9 +4,9 @@ import { ArrowSquareOut } from "@phosphor-icons/react";
 import { useState } from "react";
 import { openRoleInNewTab } from "@/lib/api";
 import type { Meeting, Role } from "@/lib/types";
-import { otherDemoPerson } from "./demo";
+import { otherDemoPerson } from "@/components/demo/demo";
 import { JoinButton } from "./join-button";
-import { nextMeeting } from "./model";
+import { nextMeeting } from "@/components/portal/model";
 import { dayName, timeRange } from "./when";
 
 /** The one thing most visits are for, first on both home pages. */

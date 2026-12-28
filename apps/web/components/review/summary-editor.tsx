@@ -2,12 +2,12 @@
 
 import { CheckCircle, Plus, Trash } from "@phosphor-icons/react";
 import { useState } from "react";
-import { LoadError, inputClass } from "@/components/insights/page-shell";
-import { useApi } from "@/components/insights/use-api";
+import { LoadError, inputClass } from "@/components/ui/page-shell";
+import { useApi } from "@/lib/use-api";
 import { Button } from "@/components/ui/button";
 import { RequestError, api } from "@/lib/api";
 import type { Summary, SummaryItem } from "@/lib/types";
-import { formatDate } from "./format";
+import { formatDate } from "@/lib/format";
 
 export function SummaryEditor({ sessionId, ended }: { sessionId: string; ended: boolean }) {
   const summary = useApi<Summary>(`/sessions/${sessionId}/summary`);
@@ -31,7 +31,7 @@ export function SummaryEditor({ sessionId, ended }: { sessionId: string; ended: 
 }
 
 /** Checks a draft before it is sent: every evidence line must cite at least one source. */
-export function summaryProblem(items: SummaryItem[]): string | null {
+function summaryProblem(items: SummaryItem[]): string | null {
   if (items.some((item) => !item.text.trim())) return "One line is empty. Write it or remove it.";
   if (items.some((item) => item.origin === "evidence" && !item.source_utterance_ids.length))
     return "One line has lost its source. Remove it.";

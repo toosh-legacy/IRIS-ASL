@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { RequestError, api } from "@/lib/api";
 import type { Meeting, Role } from "@/lib/types";
 import { JoinButton } from "./join-button";
-import { RecordCard } from "./record-card";
+import { RecordCard } from "@/components/records/record-card";
 import { timeRange } from "./when";
 
 const STATUS: Record<Meeting["status"], string> = {

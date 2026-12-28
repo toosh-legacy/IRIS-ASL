@@ -2,13 +2,13 @@
 
 import { CaretRightIcon, XIcon } from "@phosphor-icons/react";
 import { type ReactNode, useId, useState } from "react";
-import { formatDate } from "@/components/evidence/format";
+import { formatDate } from "@/lib/format";
 import { ChipLabel, chipClass } from "@/components/story/chip";
 import type { Insights as History, Reading, Retrieval, SessionState, StoryPoint, Theme, Transcript, UtteranceContext } from "@/lib/types";
 import { type Felt, FeelingLine } from "./feeling-line";
 import { Agreed, GoodTimes, hasAgreed, HistoryGraphs, Words } from "./history";
 import { currentTopic, isComplete } from "./insight-model";
-import { useApi } from "./use-api";
+import { useApi } from "@/lib/use-api";
 
 interface Props {
   session: SessionState;

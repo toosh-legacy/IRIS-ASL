@@ -2,7 +2,7 @@
 
 <!-- impeccable:product-schema 1 -->
 
-Inferred from `SignMind_Coding_Agent_Handoff.md`, which directs the build to proceed without an
+Inferred from `docs/HANDOFF.md`, which directs the build to proceed without an
 interview. Nothing here has been separately confirmed with users.
 
 ## Platform

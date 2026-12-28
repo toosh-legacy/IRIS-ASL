@@ -2,15 +2,15 @@
 
 import { ArrowLeft } from "@phosphor-icons/react";
 import Link from "next/link";
-import { LoadError, PageShell, Skeleton } from "@/components/insights/page-shell";
-import { SessionNotes } from "@/components/insights/session-notes";
-import { useApi } from "@/components/insights/use-api";
+import { LoadError, PageShell, Skeleton } from "@/components/ui/page-shell";
+import { SessionNotes } from "./session-notes";
+import { useApi } from "@/lib/use-api";
 import { buttonClass } from "@/components/ui/button";
 import { type Felt, FeelingLine } from "@/components/insights/feeling-line";
 import { ChipLabel, chipClass } from "@/components/story/chip";
 import type { SessionState, Story, Transcript } from "@/lib/types";
-import { TherapistOnly } from "@/components/portal/therapist-only";
-import { formatClock, formatDate } from "./format";
+import { TherapistOnly } from "@/components/patients/therapist-only";
+import { formatClock, formatDate } from "@/lib/format";
 import { SummaryEditor } from "./summary-editor";
 
 const card = "rounded-panel border border-paper-line bg-white p-5 sm:p-6";

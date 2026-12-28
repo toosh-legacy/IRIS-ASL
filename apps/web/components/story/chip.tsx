@@ -1,5 +1,5 @@
 import { Check, Question } from "@phosphor-icons/react";
-import { TONE } from "@/components/portal/tone";
+import { TONE } from "./tone";
 import type { StoryPoint } from "@/lib/types";
 
 /** Said: filled. Suggested: dashed, with a question mark. Kept by the therapist: outlined, with a check. */

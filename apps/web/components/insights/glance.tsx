@@ -3,9 +3,9 @@
 import { ArrowRight, CheckCircle, Circle } from "@phosphor-icons/react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { moodOf } from "@/components/portal/moods";
+import { moodOf } from "@/lib/moods";
 import type { Insights, KindSeen, Theme, VisitSeen } from "@/lib/types";
-import { useApi } from "./use-api";
+import { useApi } from "@/lib/use-api";
 
 /** Small pictures of the same counts the history graphs show, for places read in passing. */
 

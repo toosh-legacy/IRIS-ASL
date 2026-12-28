@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { inputClass } from "@/components/insights/page-shell";
+import { inputClass } from "@/components/ui/page-shell";
 import { Button } from "@/components/ui/button";
 import { RequestError, api } from "@/lib/api";
 import type { ClientRef } from "@/lib/types";
-import { dayKey } from "./model";
+import { dayKey } from "@/components/portal/model";
 
 export function ScheduleForm({ clients, day, onClose, onSaved }: { clients: ClientRef[]; day: string; onClose: () => void; onSaved: () => void }) {
   const [busy, setBusy] = useState(false);

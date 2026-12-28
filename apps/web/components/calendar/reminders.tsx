@@ -2,11 +2,11 @@
 
 import { Trash } from "@phosphor-icons/react";
 import { useState } from "react";
-import { inputClass } from "@/components/insights/page-shell";
+import { inputClass } from "@/components/ui/page-shell";
 import { Button } from "@/components/ui/button";
 import { RequestError, api } from "@/lib/api";
 import type { ClientRef, Reminder, Role } from "@/lib/types";
-import { dayKey } from "./model";
+import { dayKey } from "@/components/portal/model";
 import { dayName, timeOf } from "./when";
 
 /** The patient ticks it off. Whoever set it can take it away. */

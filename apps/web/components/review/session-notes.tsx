@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { RequestError, api } from "@/lib/api";
 import { useIdentity } from "@/lib/session-store";
 import type { Annotation, PatientRecord } from "@/lib/types";
-import { useApi } from "./use-api";
+import { useApi } from "@/lib/use-api";
 
 const messageOf = (cause: unknown, fallback: string) => (cause instanceof RequestError ? cause.message : fallback);
 

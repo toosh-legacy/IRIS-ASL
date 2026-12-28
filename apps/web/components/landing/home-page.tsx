@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { DemoDoors } from "@/components/portal/demo-doors";
+import { DemoDoors } from "@/components/demo/demo-doors";
 import { buttonClass } from "@/components/ui/button";
 import { Mascot } from "./mascot";
 import { ProductPreview } from "./product-preview";
