@@ -39,6 +39,12 @@ it("reports a failure rather than looking switched off", () => {
   expect(captionStatus(session("error", "idle"), "therapist", idle).detail).toContain("Maya");
 });
 
+it("does not call it a failure when the server captions signing only", () => {
+  const off = { phase: "failed", queue: null, error: { code: "speech_off", message: "Off." } } as const;
+  expect(captionStatus(session("active", "idle"), "therapist", off)).toMatchObject({ tone: "on", detail: null });
+  expect(captionStatus(session("idle", "idle"), "therapist", off)).toMatchObject({ tone: "off", detail: null });
+});
+
 it("formats elapsed time", () => {
   expect(clock(-5)).toBe("00:00");
   expect(clock(751_000)).toBe("12:31");

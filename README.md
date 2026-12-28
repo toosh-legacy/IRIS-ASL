@@ -70,19 +70,24 @@ simulation speaks for whoever is missing. To see both sides, press **Demo: open 
 and permission code as live mode. It is labelled "Simulated captions" throughout. No video leaves the
 browser for recognition.
 
-**Live mode** uses Sign-Speak IRIS 5. Put this in `.env` (copy `.env.example`):
+**Live mode** uses Sign-Speak: IRIS 5 for signing and `asr.1` for speech, with one key. To switch over:
 
-```
-APP_MODE=live
-AUTH_MODE=password
-SECRET_KEY=<32+ random bytes>
-SIGN_SPEAK_API_KEY=<secret key>
-STT_PROVIDER=sign-speak        # optional spoken English captions
-```
+1. Put the key in `.env` (copy `.env.example`):
 
-Check the key with `python scripts/live_check.py` (it sends no video), create accounts with
-`python scripts/sm.py create-user --help`, then run `python scripts/sm.py demo --live`. For the first run
-with a signer, follow [docs/LIVE_RUN.md](docs/LIVE_RUN.md). If live recognition fails, the app says so. It never switches to
+   ```
+   APP_MODE=live
+   SECRET_KEY=<python -c "import secrets; print(secrets.token_hex(32))">
+   SIGN_SPEAK_API_KEY=<secret key, starts with s8k_sk_>
+   ALLOW_DEMO_AUTH_IN_LIVE=true   # keeps the two demo buttons; only on your own computer
+   ```
+
+2. `python scripts/live_check.py` tests the key. It opens no call and sends no video.
+3. `python scripts/sm.py demo --live`, then join from two windows. Captions start by themselves once both people
+   are in, and end when one leaves.
+
+For real accounts, or a server others can reach, use `AUTH_MODE=password` instead of the last line and
+`python scripts/sm.py create-user --help`. `STT_PROVIDER=off` captions signing only. For the first run with a
+signer, follow [docs/LIVE_RUN.md](docs/LIVE_RUN.md). If live recognition fails, the app says so. It never switches to
 simulated captions.
 
 > The live path is written against Sign-Speak's published `/v1` documentation and tested against a

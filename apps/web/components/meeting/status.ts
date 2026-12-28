@@ -16,10 +16,6 @@ export const personOf = (session: SessionState, role: Role) =>
   session.participants.find((person) => person.role === role)?.display_name ??
   (role === "client" ? session.client.display_name : "The therapist");
 
-const isBusy = (state: SessionState["streams"][Role]["state"]) => state === "active" || state === "starting";
-export const isProcessing = (session: SessionState) =>
-  isBusy(session.streams.client.state) || isBusy(session.streams.therapist.state);
-
 /** One reading of both streams, shared by the header and the captions. */
 export function captionStatus(
   session: SessionState,
@@ -32,7 +28,9 @@ export function captionStatus(
   // Your own hold is lifted by itself when captions begin again.
   if (hold && hold.role !== role)
     return { tone: "off", label: "Captions paused", detail: `Captions are paused by ${other}.` };
-  switch (recognition.phase) {
+  // A server that only captions signing is set up that way. Nothing went wrong for the therapist.
+  const speechOff = recognition.error?.code === "speech_off";
+  switch (speechOff ? "idle" : recognition.phase) {
     case "failed":
       return {
         tone: "error",

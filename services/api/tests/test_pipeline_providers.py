@@ -85,10 +85,10 @@ async def test_signing_secret_uses_the_documented_request(monkeypatch):
     assert KEY not in credentials.model_dump_json()
 
 
-async def test_speech_needs_its_own_switch(monkeypatch):
+async def test_speech_can_be_switched_off(monkeypatch):
     api = Api(monkeypatch, httpx.Response(201, json=MINTED))
     with pytest.raises(ProviderError) as error:
-        await iris.start(live(), "asr", "s-asr")
+        await iris.start(live(stt_provider="off"), "asr", "s-asr")
     assert error.value.code == "provider_unavailable" and not api.requests
     await iris.start(live(stt_provider="sign-speak"), "asr", "s-asr")
     assert json.loads(api.requests[0].content)["session"] == {

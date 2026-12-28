@@ -3,10 +3,14 @@ import { hasScope } from "@/components/consent/scopes";
 import type { Role } from "@/lib/types";
 import type { Meeting } from "./use-meeting";
 
+/** Long enough for the other person to come back from a dropped connection or a reload. */
+const ALONE_LIMIT_MS = 5_000;
+
 /**
  * Captions run by themselves for the whole call. Nobody starts them. A demo begins as soon as one
  * person is in, because the simulation speaks for the other. Real captions wait until both are in,
- * so nobody's video is sent anywhere while they sit alone. A failure is left for the person to see.
+ * and end when one leaves, so nobody's video is sent anywhere while they sit alone. A failure is
+ * left for the person to see.
  */
 export function useAutomaticCaptions({ store, recognition, socket, local, captions }: Meeting, role: Role) {
   const { session } = socket.view;
@@ -34,4 +38,11 @@ export function useAutomaticCaptions({ store, recognition, socket, local, captio
     }, 400);
     return () => clearTimeout(timer);
   }, [ready, orphaned, recognition, store]);
+
+  const alone = session?.mode === "live" && !both && captions.phase !== "idle" && captions.phase !== "failed";
+  useEffect(() => {
+    if (!alone) return;
+    const timer = setTimeout(() => recognition.leave(), ALONE_LIMIT_MS);
+    return () => clearTimeout(timer);
+  }, [alone, recognition]);
 }

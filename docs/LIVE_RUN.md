@@ -24,10 +24,11 @@ APP_MODE=live
 AUTH_MODE=password
 SECRET_KEY=<python -c "import secrets; print(secrets.token_hex(32))">
 SIGN_SPEAK_API_KEY=<your secret key, starts with s8k_sk_>
+STT_PROVIDER=off
 ```
 
-Leave `STT_PROVIDER` empty the first time: one thing at a time, and speech uses the second of your
-two live sessions.
+`STT_PROVIDER=off` leaves speech out the first time: one thing at a time, and speech uses the second of
+your two live sessions.
 
 ```
 python scripts/sm.py bootstrap
@@ -90,7 +91,7 @@ presses **Join** on their own page.
 Stop at once if the signer seems unsure, if text appears before you are both in or after someone leaves, or if you see
 "Simulated captions" anywhere.
 
-Later, if this went well: `STT_PROVIDER=sign-speak`.
+Later, if this went well: remove `STT_PROVIDER=off`, and speech is captioned too.
 
 ## 5. Write down
 

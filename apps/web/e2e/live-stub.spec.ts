@@ -52,7 +52,7 @@ async function provider(who: Person, status = 201) {
       const session = value?.session;
       if (session?.participants) {
         session.mode = "live";
-        for (const one of session.participants) one.online = true;
+        for (const one of session.participants) one.online = !sessionStorage.getItem("alone");
       }
       return value;
     };
@@ -123,6 +123,20 @@ test("live captions send video only, relay events, and hang up on leaving", asyn
   ).toBe(true);
   await meeting.leave(client.page).click();
   await expect.poll(() => stub.calls).toContain("DELETE /calls/call_1");
+});
+
+test("live captions end soon after the other person has gone", async ({ browser, request }) => {
+  const demo = await launch(request);
+  const client = await person(browser, demo, "client");
+  const stub = await provider(client);
+  await join(client, demo);
+  await stub.emit({ type: "session.admitted" });
+  await expect.poll(() => received(stub.page)).toBeGreaterThan(0);
+  // From here on the stub says nobody else is there. Any news of the session delivers that.
+  await client.page.evaluate(() => sessionStorage.setItem("alone", "yes"));
+  await join(await person(browser, demo, "therapist"), demo);
+  await expect.poll(() => stub.calls, { timeout: 15_000 }).toContain("DELETE /calls/call_1");
+  await expectNoMoreVideo(stub.page);
 });
 
 test("reloading during live captions ends the call and starts a new one", async ({ browser, request }) => {

@@ -9,7 +9,7 @@ from app.providers import ProviderError, ProviderUpdate, fixture
 from tests.conftest import settled
 
 PROCESSING = {"transcript.updated", "context.updated", "retrieval.updated"}
-PRIVATE = {"context.updated", "retrieval.updated", "graph.updated"}
+PRIVATE = {"context.updated", "retrieval.updated"}
 FELT = "I felt excluded during the team meeting."
 
 
@@ -388,3 +388,16 @@ async def test_captions_started_with_nobody_connected_stop_themselves(
     await demo.client.connect()
     await asyncio.sleep(0.3)
     assert demo.live.view().streams["client"].state == "active"
+
+
+async def test_a_server_that_captions_signing_only_leaves_the_therapist_out(
+    demo, provider, monkeypatch
+) -> None:
+    await demo.client.consent(live_processing=True)
+    await demo.therapist.consent(live_processing=True)
+    demo.live.mode = "live"
+    monkeypatch.setattr(get_settings(), "app_mode", "live")
+    monkeypatch.setattr(get_settings(), "stt_provider", "off")
+    assert code(await start(demo.therapist)) == "speech_off"
+    assert demo.live.statuses["therapist"].state == "idle"
+    assert (await start(demo.client)).status_code == 200

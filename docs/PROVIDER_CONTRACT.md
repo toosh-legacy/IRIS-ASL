@@ -69,7 +69,7 @@ Sign-Speak-Beta: slr-continuous, sign-activity-detection
                      "sign_activity_detection": {"enabled": true, "autotrigger": true}}}}
 ```
 
-Spoken captions (`STT_PROVIDER=sign-speak`) use
+Spoken captions (on unless `STT_PROVIDER=off`) use
 `{"modalities": ["asr"], "asr": {"model": "asr.1"}}` and no preview header.
 
 From the `201` we read `client_secret.value`, `client_secret.expires_at` and `ice_servers`. The

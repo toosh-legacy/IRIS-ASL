@@ -26,7 +26,6 @@ from app.models.contracts import (
     ConsentState,
     ContextEvent,
     ContextItem,
-    GraphEvent,
     Mode,
     Participant,
     ProcessingHold,
@@ -54,7 +53,7 @@ from app.pipeline.retrieve import retrieve
 from app.security import AuthUser, new_id
 from app.services.retention import apply_consent_change, load_consent, persist_line
 
-THERAPIST_ONLY = {"context.updated", "retrieval.updated", "graph.updated"}
+THERAPIST_ONLY = {"context.updated", "retrieval.updated"}
 DEBOUNCE_S = 0.35
 EXTRACT_TIMEOUT_S = 12.0
 HANGUP_TIMEOUT_S = 5.0
@@ -300,6 +299,9 @@ class LiveSession:
             )
         if not self.consents[user.id].scopes["live_processing"]:
             raise ApiException(403, "consent_required", "Allow live processing first.")
+        speech_off = get_settings().stt_provider == "off"
+        if self.mode == "live" and user.role == "therapist" and speech_off:
+            raise ApiException(409, "speech_off", "Spoken captions are turned off on this server.")
         # Lift the caller's own hold even if another remains, or two holds could never be resolved.
         if self.holds.pop(user.id, None):
             self.broadcast_state()
@@ -579,7 +581,6 @@ class LiveSession:
             self.refresh_context(context)
         elif context or line.revision != old.revision:
             self.derive(line, context)
-        self.broadcast(GraphEvent())
         return line
 
     def remove_line(self, uid: str) -> None:
@@ -600,7 +601,6 @@ class LiveSession:
             if self.retrieval and self.retrieval.for_utterance_id == uid:
                 self.retrieval = None
                 self.broadcast(RetrievalEvent(retrieval=Retrieval()))
-            self.broadcast(GraphEvent())
 
     def drop_related(self, utterance_ids: Iterable[str]) -> None:
         """Take withdrawn or dismissed records out of the retrieval on screen."""
@@ -609,14 +609,12 @@ class LiveSession:
             kept = [r for r in self.retrieval.results if r.utterance_id not in gone]
             self.retrieval = self.retrieval.model_copy(update={"results": kept})
             self.broadcast(RetrievalEvent(retrieval=self.retrieval))
-        self.broadcast(GraphEvent())
 
     def memory_changed(self) -> None:
         """The client switched memory on or off for this session: redo what is on screen."""
         shown, self.retrieval = self.retrieval, None
         if shown:
             self.broadcast(RetrievalEvent(retrieval=Retrieval()))
-        self.broadcast(GraphEvent())
         lines = [t for t in self.ordered_transcripts() if t.utterance_id in self.contexts]
         if self.memory_allowed and lines:
             self.derive(lines[-1], self.contexts[lines[-1].utterance_id])
@@ -685,7 +683,6 @@ class LiveSession:
                 return
             self.contexts[uid] = context
             self.broadcast(ContextEvent(status="ready", utterance_id=uid, context=context))
-            self.broadcast(GraphEvent())
             retrieval = await self._retrieve(line, context.topic)
             if self._is_current(uid, revision) and order > self.shown_order:
                 self.shown_order = order

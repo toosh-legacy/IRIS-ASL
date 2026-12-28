@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     sign_speak_api_key: str = ""
     sign_speak_model: str = "iris.5.view"
     sign_speak_base_url: str = "https://api.sign-speak.com/v1"
-    stt_provider: str = ""
+    stt_provider: Literal["sign-speak", "off"] = "sign-speak"  # one key does signing and speech
 
     llm_provider: str = ""
     llm_api_key: str = ""
