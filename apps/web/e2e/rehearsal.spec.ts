@@ -14,7 +14,7 @@ const shot = async (page: Page, name: string) => {
 };
 
 test("the demo script works as it is written", async ({ page: patient, context }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(240_000);
   const problems: string[] = [];
   context.on("weberror", (error) => problems.push(error.error().message));
 
@@ -39,7 +39,10 @@ test("the demo script works as it is written", async ({ page: patient, context }
     await page.getByRole("button", { name: "Join", exact: true }).click();
   }
   const feeling = meeting.insights(therapist).getByRole("button", { name: /^Feeling now/ });
-  await expect(feeling).not.toContainText("Listening", { timeout: 30_000 });
+  // The first feeling ends 29 seconds in, at the pace people talk.
+  await expect(feeling).not.toContainText("Listening", { timeout: 60_000 });
+  // For the picture, a call with more to show.
+  if (process.env.DEMO_SHOTS) await expect(feeling).toContainText("Frustrated", { timeout: 120_000 });
   await shot(therapist, "05-call-therapist");
   await feeling.click();
   const history = meeting.history(therapist);
