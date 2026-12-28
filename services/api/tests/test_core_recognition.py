@@ -1,10 +1,12 @@
 import asyncio
+from types import SimpleNamespace
 
 import pytest
 
 from app import live as live_module
 from app import providers
 from app.config import get_settings
+from app.live import registry
 from app.providers import ProviderError, ProviderUpdate, fixture
 from tests.conftest import settled
 
@@ -290,6 +292,17 @@ async def test_the_simulated_conversation_runs_end_to_end(demo, monkeypatch) -> 
         await start(actor)
     assert await played(demo) == [turn["text"] for turn in TURNS]
     assert all(t.state == "settled" and t.persisted for t in demo.live.transcripts.values())
+
+
+async def test_lines_that_begin_together_stay_in_the_order_they_arrived(demo) -> None:
+    live = await registry.open(demo.session_id)
+    lines = {"utt_c": 20, "utt_z": 10, "utt_a": 10, "utt_m": 10}
+    live.transcripts = {
+        id: SimpleNamespace(utterance_id=id, t_start_ms=at) for id, at in lines.items()
+    }
+    found = [line.utterance_id for line in live.ordered_transcripts()]
+    live.transcripts = {}
+    assert found == ["utt_z", "utt_a", "utt_m", "utt_c"]
 
 
 @pytest.mark.simulation

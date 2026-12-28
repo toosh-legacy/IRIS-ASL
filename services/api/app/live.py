@@ -199,7 +199,8 @@ class LiveSession:
         )
 
     def ordered_transcripts(self) -> list[Transcript]:
-        return sorted(self.transcripts.values(), key=lambda t: (t.t_start_ms, t.utterance_id))
+        """By time. Lines that began in the same millisecond stay in the order they arrived."""
+        return sorted(self.transcripts.values(), key=lambda t: t.t_start_ms)
 
     # --- sockets ---
 
