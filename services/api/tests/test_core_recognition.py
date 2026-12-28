@@ -294,6 +294,26 @@ async def test_the_simulated_conversation_runs_end_to_end(demo, monkeypatch) -> 
     assert all(t.state == "settled" and t.persisted for t in demo.live.transcripts.values())
 
 
+@pytest.mark.simulation
+async def test_a_coarse_clock_keeps_the_conversation_in_order(demo, monkeypatch) -> None:
+    """Windows may only move its clock every 16 ms, which is seconds of a sped-up script."""
+    loop, tick, open_stream = asyncio.get_running_loop(), 1 / 64, providers.start_stream
+    fine = loop.time
+
+    async def slow_open(*args, **kwargs):
+        await asyncio.sleep(2 * tick)  # the second side opens a little after the first
+        return await open_stream(*args, **kwargs)
+
+    monkeypatch.setattr(loop, "time", lambda: fine() // tick * tick)
+    monkeypatch.setattr(loop, "_clock_resolution", tick)
+    monkeypatch.setattr(providers, "start_stream", slow_open)
+    monkeypatch.setattr("app.providers.fixture.FIRST_DELAY_S", get_settings().fixture_speed)
+    for actor in (demo.client, demo.therapist):
+        await actor.consent(live_processing=True, transcript_persistence=True)
+    await start(demo.client)
+    assert await played(demo) == [turn["text"] for turn in TURNS]
+
+
 async def test_lines_that_begin_together_stay_in_the_order_they_arrived(demo) -> None:
     live = await registry.open(demo.session_id)
     lines = {"utt_c": 20, "utt_z": 10, "utt_a": 10, "utt_m": 10}

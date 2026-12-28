@@ -31,6 +31,8 @@ class _Conversation:
         self.running: dict[Role, FixtureStream] = {}
         self.floor = asyncio.Lock()
         self.changed = asyncio.Event()
+        self.began = asyncio.get_running_loop().time()
+        self.last_end_ms = 0  # on the clock both sides share
         self.last_end = float("-inf")
         self.last_speaker: Role | None = None
 
@@ -62,11 +64,12 @@ def forget_session(session_id: str) -> None:
 
 
 class FixtureStream:
-    def __init__(self, emit: Emit, speed: float) -> None:
+    def __init__(self, emit: Emit, speed: float, talk: _Conversation) -> None:
         self._emit = emit
         self._speed = max(speed, 0.01)
         self._task: asyncio.Task[None] | None = None
-        self._began = asyncio.get_running_loop().time()
+        self._talk = talk
+        self._joined_ms = int((asyncio.get_running_loop().time() - talk.began) * 1000)
 
     async def stop(self) -> None:
         task = self._task
@@ -77,18 +80,20 @@ class FixtureStream:
     async def sleep(self, seconds: float) -> None:
         await asyncio.sleep(max(0.0, seconds) / self._speed)
 
-    def now(self) -> float:
-        """Seconds of script time since this stream started."""
-        return (asyncio.get_running_loop().time() - self._began) * self._speed
+    def now_ms(self) -> int:
+        """Script time since the conversation began, on one clock for both sides."""
+        return int((asyncio.get_running_loop().time() - self._talk.began) * self._speed * 1000)
 
-    async def say(self, key: str, turn: dict[str, Any]) -> None:
+    async def say(self, key: str, turn: dict[str, Any], gap: float) -> None:
         words = turn["text"].split()
-        start = int(self.now() * 1000)
+        # Never before the last line's end, even when a coarse clock has not moved since.
+        start = max(self.now_ms(), self._talk.last_end_ms + int(gap * 1000))
 
         async def phrase(text: str, status: Any, closes: bool = False) -> None:
-            end = max(start, int(self.now() * 1000))
+            end = self._talk.last_end_ms = max(start, self.now_ms())
+            at = [max(0, ms - self._joined_ms) for ms in (start, end)]
             await self._emit(
-                ProviderUpdate(phrases=[Phrase(f"{key}:0", text, start, end, status, closes)])
+                ProviderUpdate(phrases=[Phrase(f"{key}:0", text, at[0], at[1], status, closes)])
             )
 
         for count in range(1, len(words) + 1):
@@ -101,7 +106,7 @@ class FixtureStream:
 
 def start(session_id: str, role: Role, emit: Emit, speed: float) -> FixtureStream:
     talk = _conversations.setdefault(session_id, _Conversation())
-    stream = FixtureStream(emit, speed)
+    stream = FixtureStream(emit, speed, talk)
     talk.running[role] = stream
     stream._task = asyncio.create_task(_play(talk, stream, role, emit))
 
@@ -130,7 +135,7 @@ async def _play(talk: _Conversation, stream: FixtureStream, role: Role, emit: Em
                 continue
             if role == "client":
                 await emit(ProviderUpdate(activity="signing"))
-            await stream.say(turn["key"], turn)
+            await stream.say(turn["key"], turn, gap)
             talk.played.add(turn["key"])
             talk.last_end = loop.time()
             talk.last_speaker = role
