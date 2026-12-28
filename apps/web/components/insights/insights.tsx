@@ -2,11 +2,11 @@
 
 import { CaretRightIcon, XIcon } from "@phosphor-icons/react";
 import { type ReactNode, useId, useState } from "react";
-import { formatClock, formatDate } from "@/components/evidence/format";
+import { formatDate } from "@/components/evidence/format";
 import { ChipLabel, chipClass } from "@/components/story/chip";
-import { visitsOf } from "@/components/story/visits";
-import type { Evidence, Meeting, Reading, Retrieval, SessionState, Story, StoryPoint, Transcript, UtteranceContext } from "@/lib/types";
-import { type Felt, FeelingLine, VisitBars } from "./feeling-line";
+import type { Insights as History, Reading, Retrieval, SessionState, StoryPoint, Theme, Transcript, UtteranceContext } from "@/lib/types";
+import { type Felt, FeelingLine } from "./feeling-line";
+import { Agreed, GoodTimes, hasAgreed, HistoryGraphs, Words } from "./history";
 import { currentTopic, isComplete } from "./insight-model";
 import { useApi } from "./use-api";
 
@@ -18,8 +18,8 @@ interface Props {
 }
 
 /**
- * For the therapist only, read by glancing. The first bar is this call, as it happens. Pressing the
- * feeling opens a second bar with the visits before. Nothing here is a live region, takes focus or
+ * For the therapist only, read by glancing. The first bar is this call, as it happens, with what
+ * earlier visits hold on the same matter. Pressing the feeling opens a second bar with the history. Nothing here is a live region, takes focus or
  * scrolls by itself, so new words never pull the eyes or the keyboard away from the signer.
  */
 export function Insights({ session, transcripts, contexts, retrieval }: Props) {
@@ -39,11 +39,14 @@ export function Insights({ session, transcripts, contexts, retrieval }: Props) {
   const now = felt.at(-1);
   const before = reading?.links.at(-1);
   const related = retrieval?.results[0];
-  const echo = before
+  const recall = reading?.recall;
+  const earlier = before
     ? { when: before.occurred_at, text: before.text }
     : related
       ? { when: related.occurred_at, text: related.quote }
       : null;
+  // The same line twice would only fill the panel.
+  const echo = earlier && !recall?.lines.some((line) => line.text === earlier.text) ? earlier : null;
   return (
     <>
       <Bar title="Insights" hidden={past}>
@@ -56,7 +59,7 @@ export function Insights({ session, transcripts, contexts, retrieval }: Props) {
           <span className="flex items-center justify-between text-sm text-mist">
             {now?.point.origin === "suggested" ? "Feeling now, from the story" : "Feeling now"}
             <span className="flex items-center gap-1 text-mint">
-              Past
+              History
               <CaretRightIcon aria-hidden size={14} weight="bold" />
             </span>
           </span>
@@ -65,29 +68,36 @@ export function Insights({ session, transcripts, contexts, retrieval }: Props) {
         </button>
         <Section title="This call">
           <FeelingLine felt={felt} />
+          <ul aria-label="Feelings so far, the latest first" className="mt-2 flex flex-wrap gap-1.5 empty:hidden">
+            {[...new Map(felt.toReversed().map(({ point }) => [point.value, point])).values()].slice(0, 4).map((point) => (
+              <li key={point.value} className="flex min-w-0">
+                <Chip point={point} />
+              </li>
+            ))}
+          </ul>
         </Section>
         <Section title="Talking about">
           <p className="text-lg font-medium">{topic ?? <span className="text-base font-normal text-mist">Nothing yet</span>}</p>
         </Section>
+        {recall ? <Recall theme={recall} /> : null}
         {echo ? (
           <Section title={`Said before, ${formatDate(echo.when)}`}>
             <p className="leading-snug [overflow-wrap:anywhere]">“{echo.text}”</p>
           </Section>
         ) : null}
-        {felt.length ? (
-          <Section title="Feelings so far">
-            <ol className="space-y-1.5">
-              {felt.toReversed().map(({ point, at }) => (
-                <li key={point.utterance_id + point.value} className="flex items-center gap-3">
-                  <span className="w-10 shrink-0 text-sm text-mist tabular-nums">{formatClock(at)}</span>
-                  <Chip point={point} />
+        {reading?.wants.length ? (
+          <Section title="Still wants">
+            <ul className="space-y-1.5">
+              {reading.wants.slice(-3).map((want) => (
+                <li key={want.utterance_id} className="leading-snug [overflow-wrap:anywhere]">
+                  {want.title}
                 </li>
               ))}
-            </ol>
+            </ul>
           </Section>
         ) : null}
       </Bar>
-      {past ? <PastFeelings session={session} onClose={() => setPast(false)} /> : null}
+      {past ? <HistoryBar session={session} onClose={() => setPast(false)} /> : null}
     </>
   );
 }
@@ -128,55 +138,64 @@ const Chip = ({ point }: { point: StoryPoint }) => (
   </span>
 );
 
-/** The visits before this one: how they went as a graph, then each with its feelings, newest first. */
-function PastFeelings({ session, onClose }: { session: SessionState; onClose: () => void }) {
-  const base = `/clients/${session.client.id}`;
-  const story = useApi<Story>(`${base}/story`);
-  const evidence = useApi<{ evidence: Evidence[] }>(`${base}/evidence`);
-  const meetings = useApi<{ meetings: Meeting[] }>(`/meetings?client_id=${encodeURIComponent(session.client.id)}`);
+/** The matter being talked about now, in the visits before: how often, and one line from each side. */
+function Recall({ theme }: { theme: Theme }) {
+  const visits = (count: number) => `${count} ${count === 1 ? "visit" : "visits"}`;
+  const lines = [-1, 1].flatMap((side) => theme.lines.find((line) => line.direction === side) ?? []);
+  return (
+    <Section title={`${theme.label}, in earlier visits`}>
+      <p className="leading-snug">
+        Unpleasant feelings in {visits(theme.unpleasant)}, pleasant in {visits(theme.pleasant)}.
+      </p>
+      <ul className="mt-2 space-y-2">
+        {lines.map((line) => (
+          <li key={line.utterance_id} className={`border-l-2 pl-3 leading-snug [overflow-wrap:anywhere] ${line.direction < 0 ? "border-unpleasant" : "border-pleasant"}`}>
+            <Words line={line} />
+            <span className="block text-sm text-mist">
+              {line.feeling}, {formatDate(line.occurred_at)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+/** What the visits before this one say, a question at a time. */
+function HistoryBar({ session, onClose }: { session: SessionState; onClose: () => void }) {
+  const { data, error } = useApi<History>(`/clients/${session.client.id}/insights?without=${encodeURIComponent(session.id)}`);
   const close = (
-    <button type="button" aria-label="Close past feelings" onClick={onClose} className="grid size-11 place-content-center rounded-control hover:bg-panel">
+    <button type="button" aria-label="Close history" onClick={onClose} className="grid size-11 place-content-center rounded-control hover:bg-panel">
       <XIcon aria-hidden size={20} />
     </button>
   );
-  const problem = story.error ?? evidence.error;
-  const lines = evidence.data?.evidence.filter((line) => line.session_id !== session.id) ?? [];
-  const visits = story.data ? visitsOf(story.data, lines, meetings.data?.meetings ?? []) : [];
-  const of = new Map(lines.map((line) => [line.utterance_id, line.session_id]));
-  const feelings = (visit: string) => {
-    const own = story.data?.points.filter((point) => of.get(point.utterance_id) === visit && point.origin !== "suggested") ?? [];
-    return [...new Map(own.map((point) => [point.value, point])).values()].slice(0, 5);
-  };
   return (
-    <Bar title="Past feelings" action={close}>
-      {problem ? (
+    <Bar title="History" action={close}>
+      {error ? (
         <p role="alert" className="px-5 py-4">
-          The past visits did not load. {problem.message}
+          The history did not load. {error.message}
         </p>
-      ) : !story.data || !evidence.data ? (
+      ) : !data ? (
         <p role="status" className="px-5 py-4 text-mist">
-          Loading past visits
+          Loading the history
         </p>
+      ) : !data.visits.length ? (
+        <p className="px-5 py-4 text-mist">This is the first visit. The history fills in from the next one on.</p>
       ) : (
         <>
-          <Section title="Visit by visit">
-            <VisitBars visits={visits.slice(-12)} />
-          </Section>
-          <ol>
-            {visits.toReversed().map((visit) => (
-              <li key={visit.session} className="border-b border-line px-5 py-3.5 last:border-b-0">
-                <p className="text-sm text-mist">{formatDate(visit.date)}</p>
-                <p className="leading-snug font-medium [overflow-wrap:anywhere]">{visit.title}</p>
-                <ul className="mt-2 flex flex-wrap gap-1.5 empty:hidden">
-                  {feelings(visit.session).map((point) => (
-                    <li key={point.value} className="flex min-w-0">
-                      <Chip point={point} />
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ol>
+          <div className="border-b border-line px-5 py-4">
+            <HistoryGraphs data={data} />
+          </div>
+          {hasAgreed(data) ? (
+            <Section title="Agreed last time">
+              <Agreed data={data} />
+            </Section>
+          ) : null}
+          {data.good_times.length ? (
+            <Section title="When it felt good">
+              <GoodTimes data={data} />
+            </Section>
+          ) : null}
         </>
       )}
     </Bar>

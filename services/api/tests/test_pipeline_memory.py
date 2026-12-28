@@ -177,6 +177,7 @@ async def test_the_client_gets_quotes_without_analysis(demo):
         "/sessions/{s}/summary",
         "/clients/{c}/threads",
         "/clients/{c}/story",
+        "/clients/{c}/insights",
     ],
 )
 async def test_analysis_is_for_the_therapist(demo, launch, path):

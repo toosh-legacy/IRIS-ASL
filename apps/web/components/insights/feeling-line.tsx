@@ -1,6 +1,4 @@
-import type { Visit } from "@/components/story/visits";
 import type { StoryPoint } from "@/lib/types";
-import { formatDate } from "@/components/evidence/format";
 
 export interface Felt {
   point: StoryPoint;
@@ -58,38 +56,3 @@ export function FeelingLine({ felt }: { felt: Felt[] }) {
 }
 const summary = (felt: Felt[]) =>
   felt.length ? `Feelings in order: ${felt.map(({ point }) => point.value).join(", ")}` : "No feelings yet";
-
-/** How many lines named a pleasant feeling, up, and an unpleasant one, down, in each visit. */
-export function VisitBars({ visits }: { visits: Visit[] }) {
-  const most = Math.max(1, ...visits.flatMap((visit) => [visit.pleasant, visit.unpleasant]));
-  const tall = (count: number) => `${(count / most) * 100}%`;
-  return (
-    <>
-      <ol aria-label="Pleasant and unpleasant feelings in each visit" className="flex h-32 gap-1">
-        {visits.map((visit) => (
-          <li key={visit.session} title={visit.title} className="flex min-w-0 flex-1 flex-col">
-            <span className="sr-only">
-              {formatDate(visit.date)}: {visit.pleasant} pleasant, {visit.unpleasant} unpleasant
-            </span>
-            <span aria-hidden className="flex flex-1 items-end justify-center">
-              <span className="w-full max-w-4 rounded-t-sm bg-mint forced-colors:bg-[CanvasText]" style={{ height: tall(visit.pleasant) }} />
-            </span>
-            <span aria-hidden className="flex flex-1 items-start justify-center border-t border-line-strong">
-              <span className="w-full max-w-4 rounded-b-sm bg-amber forced-colors:bg-[GrayText]" style={{ height: tall(visit.unpleasant) }} />
-            </span>
-          </li>
-        ))}
-      </ol>
-      <p aria-hidden className="mt-2 flex gap-4 text-sm">
-        <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-full bg-mint" />
-          Pleasant
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-full bg-amber" />
-          Unpleasant
-        </span>
-      </p>
-    </>
-  );
-}

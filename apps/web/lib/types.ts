@@ -157,8 +157,6 @@ export interface StoryPoint {
   label: string;
   /** -1 unpleasant, 1 pleasant, 0 neither. */
   direction: number;
-  /** -1 quiet, 1 stirred up, 0 neither. */
-  energy: number;
   value: string;
   origin: "said" | "suggested" | "accepted";
   why: string[];
@@ -185,7 +183,7 @@ export interface Lens {
   label: string;
   source: string;
   about: string;
-  /** Every part of the lens, in the order the radar shows them. */
+  /** Every part of the lens, in a fixed order. */
   parts: string[];
   steps: { utterance_id: string; part: string }[];
   links: LensLink[];
@@ -205,6 +203,65 @@ export interface Reading {
   links: { lens: string; meaning: string; utterance_id: string; session_label: string; occurred_at: string; text: string }[];
   so_far: StoryPoint[];
   wants: Want[];
+  /** What earlier visits hold on the matter being talked about now. */
+  recall: Theme | null;
+}
+
+/** A line with the feeling on it, so that every count can be checked. */
+export interface InsightLine {
+  utterance_id: string;
+  session_id: string;
+  occurred_at: string;
+  text: string;
+  /** The person's own line that says what this one is about. */
+  before: string | null;
+  feeling: string;
+  direction: number;
+}
+export interface VisitSeen {
+  session_id: string;
+  date: string;
+  title: string;
+  checkin: number | null;
+  pleasant: number;
+  unpleasant: number;
+}
+/** A kind of feeling, and the visits it came up in, oldest first. */
+export interface KindSeen {
+  label: string;
+  direction: number;
+  sessions: string[];
+  last: InsightLine;
+}
+/** A person, place or matter. The counts are visits in which it came up next to a feeling. */
+export interface Theme {
+  key: string;
+  label: string;
+  unpleasant: number;
+  pleasant: number;
+  visits: number;
+  lines: InsightLine[];
+}
+export interface Goal {
+  title: string;
+  said_at: string;
+  met_at: string | null;
+  /** The line it was met in, or else the line it was said in. */
+  text: string;
+}
+/** What the visits so far say. Counts and the lines behind them, never a rating or a cause. */
+export interface Insights {
+  visits: VisitSeen[];
+  kinds: KindSeen[];
+  themes: Theme[];
+  goals: Goal[];
+  good_times: InsightLine[];
+  plan: { title: string; body: string; shared_at: string } | null;
+  to_do: { title: string; due_at: string; done: boolean }[];
+  /** One sentence for each view. */
+  progress: string;
+  returning: string;
+  around: string;
 }
 
 export interface Annotation {

@@ -140,7 +140,6 @@ def _suggest(
             family=family,
             label=label,
             direction=direction,
-            energy=ENERGY[family],
             value=label,
             origin="suggested",
             why=[f"The words “{words.group().strip()}”.", *reasons],
@@ -148,30 +147,6 @@ def _suggest(
         )
         best = (score, point)
     return best[1] if best else None
-
-
-# --- Where a feeling sits on the mood map (Russell): pleasant or not, and stirred up or quiet ---
-
-ENERGY = {
-    "fear": 1,
-    "anger": 1,
-    "shame": 1,
-    "joy": 1,
-    "pride": 1,
-    "unsure": 0,
-    "belonging": -1,
-    "calm": -1,
-    "sad": -1,
-    "left_out": -1,
-    "tired": -1,
-}
-_STIRRED = set("overwhelmed stressed surprised shocked".split())
-_QUIET = set("disappointed content satisfied".split())
-
-
-def _energy(family: str, value: str) -> int:
-    word = value.lower()
-    return 1 if word in _STIRRED else -1 if word in _QUIET else ENERGY[family]
 
 
 # --- The four lenses. Each gives a line at most one part, then says what a pair of parts means. ---
@@ -337,7 +312,6 @@ FRAMEWORKS = [
         "Self-determination theory, Ryan and Deci",
         "Whether choice, capability and belonging were there or missing.",
         {
-            # Each need stands opposite its absence on the radar.
             "choice+": "Choice was there",
             "capability+": "Capability was there",
             "belonging+": "Belonging was there",
@@ -538,7 +512,6 @@ def tell(
                     family=family,
                     label=FAMILIES[family][0],
                     direction=FAMILIES[family][1],
-                    energy=_energy(family, value),
                     value=value,
                     origin="said",
                 )

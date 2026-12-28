@@ -7,28 +7,23 @@ import type { Evidence, Meeting, Story } from "@/lib/types";
 import { Canvas } from "./canvas";
 import { Detail } from "./detail";
 import { arrange, entriesOf, type Shape } from "./layout";
-import { Radar } from "./radar";
 import { Selector } from "./selector";
 import { Trend } from "./trend";
-import { compare, visitsOf, wantRows } from "./visits";
+import { visitsOf, wantRows } from "./visits";
 import { Wants } from "./wants";
 
-/** Three views draw the lines themselves. The other three count them. */
-type View = Shape | "trend" | "radar" | "wants";
+/** Two views draw the lines themselves. The other two count them. */
+type View = Shape | "trend" | "wants";
 const VIEWS = [
   { id: "trend", label: "Visit by visit" },
   { id: "sides", label: "Pleasant and unpleasant" },
-  { id: "map", label: "Mood map" },
   { id: "kinds", label: "Kinds of feeling" },
-  { id: "radar", label: "Radar" },
   { id: "wants", label: "Wants" },
 ] as const satisfies readonly { id: View; label: string }[];
 const READING: Record<View, string> = {
   trend: "One point for each visit, named after what happened.",
-  radar: "Further out means the part came up in more visits. Pick another lens to change what is around the circle.",
   wants: "Each row starts where the want was said. A filled dot is the line where it came true.",
   sides: "Time runs from left to right. Pleasant feelings are above, unpleasant ones below. Height inside a side means nothing.",
-  map: "Unpleasant on the left, pleasant on the right. Stirred up on top, quiet below. Inside a field, earlier comes first.",
   kinds: "Time runs from left to right, with one row for each kind of feeling.",
 };
 const KEY = [
@@ -75,11 +70,11 @@ export function StoryGraph({
     moments: story.moments.filter((moment) => inside(moment.utterance_id)),
   };
   const links = lens.links.filter((link) => inside(link.from_utterance_id) && inside(link.to_utterance_id));
-  const drawn = shape === "sides" || shape === "map" || shape === "kinds" ? shape : null;
+  const drawn = shape === "sides" || shape === "kinds" ? shape : null;
   const layout = arrange(drawn ?? "sides", entriesOf(shown, evidence, links));
   const visits = visitsOf(story, evidence, meetings).filter((visit) => !within || within.has(visit.session));
   const wants = wantRows(story.wants, evidence).filter((row) => inside(row.said.utterance_id) || (row.met && inside(row.met.utterance_id)));
-  const line = picked && inside(picked) && shape !== "trend" && shape !== "radar" ? lines.get(picked)! : null;
+  const line = picked && inside(picked) && shape !== "trend" ? lines.get(picked)! : null;
 
   if (!story.moments.length)
     return (
@@ -91,7 +86,7 @@ export function StoryGraph({
     <div>
       <div className="mb-4 flex flex-wrap items-end gap-x-6 gap-y-3">
         <Selector legend="View" options={VIEWS} value={shape} onChange={setShape} />
-        {drawn || shape === "radar" ? <Selector legend={drawn ? "Lens for the connections" : "Lens for the radar"} options={story.lenses} value={lens.id} onChange={setLensId} /> : null}
+        {drawn ? <Selector legend="Lens for the connections" options={story.lenses} value={lens.id} onChange={setLensId} /> : null}
         <label className="grid min-w-0 gap-1.5 text-[0.9375rem] font-medium max-sm:w-full">
           Period
           <select value={period} onChange={(event) => setPeriod(event.target.value)} className={`${inputClass} max-w-full font-normal sm:w-64`}>
@@ -120,7 +115,6 @@ export function StoryGraph({
               }}
             />
           ) : null}
-          {shape === "radar" ? <Radar lens={lens} {...compare(lens, evidence, visits.map((visit) => visit.session))} /> : null}
           {shape === "wants" ? <Wants rows={wants} visits={visits} picked={picked} onPick={setPicked} /> : null}
           {drawn ? (
             <>
@@ -175,10 +169,7 @@ export function StoryGraph({
                 <ul className="mt-2 divide-y divide-paper-line border-y border-paper-line">
                   {links.slice(-5).toReversed().map((link) => (
                     <li key={link.from_utterance_id + link.to_utterance_id}>
-                      <button type="button" onClick={() => {
-                        if (!drawn) setShape("sides");
-                        setPicked(link.to_utterance_id);
-                      }} className="w-full py-3 text-left hover:bg-paper-2">
+                      <button type="button" onClick={() => setPicked(link.to_utterance_id)} className="w-full py-3 text-left hover:bg-paper-2">
                         <span className="block font-medium">{link.meaning}</span>
                         <span className="mt-0.5 line-clamp-2 text-[0.9375rem] text-ink-2">{lines.get(link.to_utterance_id)!.text}</span>
                       </button>

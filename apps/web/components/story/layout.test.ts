@@ -4,8 +4,8 @@ import { arrange, CHIP, entriesOf } from "./layout";
 
 const line = (id: string, session: string, day: number) =>
   ({ utterance_id: id, session_id: session, occurred_at: `2026-10-${String(day).padStart(2, "0")}T10:00:00Z`, speaker: "client", text: id }) as Evidence;
-const point = (id: string, direction: number, energy: number) =>
-  ({ utterance_id: id, label: `${direction}/${energy}`, direction, energy, value: id, origin: "said" }) as StoryPoint;
+const point = (id: string, direction: number, kind: number) =>
+  ({ utterance_id: id, label: `${direction}/${kind}`, direction, value: id, origin: "said" }) as StoryPoint;
 
 const lines = Array.from({ length: 24 }, (_, i) => line(`l${i}`, i < 14 ? "a" : "b", i + 1));
 const story: Story = {
@@ -20,7 +20,7 @@ test("a story keeps lines with a feeling, a moment or a link, and leaves the res
   expect(entries).toHaveLength(22);
 });
 
-test.each(["sides", "kinds", "map"] as const)("no two chips touch in the %s view, and all fit", (shape) => {
+test.each(["sides", "kinds"] as const)("no two chips touch in the %s view, and all fit", (shape) => {
   const { spots, width, height } = arrange(shape, entries);
   const chips = spots.filter((spot) => spot.point);
   expect(chips).toHaveLength(20);

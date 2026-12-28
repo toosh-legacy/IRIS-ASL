@@ -6,7 +6,7 @@ So: the video owns the screen, and nothing moves unless its state changed.
 **Call:** laid out like Zoom. The other person fills the window and you are in the corner. Captions sit in a strip
 under the picture, never over hands. One bar at the bottom holds every control in one centered group, each
 a circle over its name, so nothing needs a tooltip. Mint is showing, red is off or leaving. Insights open beside the picture and narrow it instead of covering it: this call first,
-past visits as a second bar.
+the history as a second bar. Each history graph answers one question: a sentence, the graph, then the quotes.
 
 **Portal:** the month fills the left and stays put, always six rows, with its key under the title. Everything that
 changes sits on the right. Each kind of day has a color, an icon and a word. Rows are links; text is not.

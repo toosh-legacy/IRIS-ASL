@@ -6,11 +6,12 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { formatDate } from "@/components/evidence/format";
+import { Agreed, GoodTimes, hasAgreed, HistoryGraphs } from "@/components/insights/history";
 import { LoadError, PageShell, Skeleton } from "@/components/insights/page-shell";
 import { useApi } from "@/components/insights/use-api";
 import { Button, buttonClass } from "@/components/ui/button";
 import { StoryGraph } from "@/components/story/story-graph";
-import type { Evidence, Me, Meeting, Moment, PatientRecord, SessionSummary, Story, Threads } from "@/lib/types";
+import type { Evidence, Insights, Me, Meeting, Moment, PatientRecord, SessionSummary, Story, Threads } from "@/lib/types";
 import { Assistant } from "./assistant";
 import { FeelingLinks } from "./feeling-links";
 import { RecordCard } from "./record-card";
@@ -54,16 +55,18 @@ function Body({ clientId }: { clientId: string }) {
   const evidence = useApi<{ evidence: Evidence[] }>(`/clients/${clientId}/evidence`);
   const threads = useApi<Threads>(`/clients/${clientId}/threads`);
   const story = useApi<Story>(`/clients/${clientId}/story`);
+  const insights = useApi<Insights>(`/clients/${clientId}/insights`);
   const meetings = calendar.data?.meetings ?? [];
   const next = nextMeeting(meetings);
   const met = meetings.filter((meeting) => meeting.status === "ended");
   const mood = moodOf(meetings.findLast((meeting) => meeting.checkin)?.checkin ?? null);
   const all = records.data?.records ?? [];
   const lines = evidence.data?.evidence ?? [];
-  const problem = me.error ?? records.error ?? evidence.error ?? threads.error ?? story.error;
+  const problem = me.error ?? records.error ?? evidence.error ?? threads.error ?? story.error ?? insights.error;
   const changed = () => {
     records.reload();
     calendar.reload();
+    insights.reload();
   };
 
   if (!client)
@@ -129,19 +132,24 @@ function Body({ clientId }: { clientId: string }) {
                   evidence.reload();
                   threads.reload();
                   story.reload();
+                  insights.reload();
                 }}
               />
             </div>
           ) : null}
           <Tabs.Content value="overview" className="space-y-12 pt-8">
+            {insights.loading ? <Skeleton label="Loading the insights" /> : insights.data?.visits.length ? <StandsOut data={insights.data} /> : null}
             <section aria-labelledby="patterns-title">
               <h2 id="patterns-title" className="mb-4 text-xl font-semibold">
-                How it has been going
+                The whole story
               </h2>
               {evidence.loading || calendar.loading || story.loading ? (
                 <Skeleton label="Loading the story" />
               ) : story.data ? (
-                <StoryGraph clientId={clientId} name={name} story={story.data} evidence={lines} meetings={meetings} onChanged={story.reload} />
+                <StoryGraph clientId={clientId} name={name} story={story.data} evidence={lines} meetings={meetings} onChanged={() => {
+                  story.reload();
+                  insights.reload();
+                }} />
               ) : null}
             </section>
             {threads.data?.links.length ? (
@@ -164,6 +172,36 @@ function Body({ clientId }: { clientId: string }) {
           </Tabs.Content>
         </Tabs.Root>
     </div>
+  );
+}
+
+/** The answers first. The same graphs as in a call, with room for what to pick up beside them. */
+function StandsOut({ data }: { data: Insights }) {
+  return (
+    <section aria-labelledby="stands-title">
+      <h2 id="stands-title" className="mb-4 text-xl font-semibold">
+        What stands out
+      </h2>
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-10 gap-y-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0 rounded-panel border border-paper-line bg-white p-4 sm:p-6">
+          <HistoryGraphs data={data} linked />
+        </div>
+        <div className="space-y-8">
+          {hasAgreed(data) ? (
+            <div>
+              <h3 className="mb-2 text-lg font-semibold">Agreed last time</h3>
+              <Agreed data={data} />
+            </div>
+          ) : null}
+          {data.good_times.length ? (
+            <div>
+              <h3 className="mb-2 text-lg font-semibold">When it felt good</h3>
+              <GoodTimes data={data} linked />
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </section>
   );
 }
 

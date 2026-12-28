@@ -29,6 +29,17 @@
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+/* The same chart sits on the light portal and in the dark call. These follow the surface. */
+@theme inline {
+  --color-soft: var(--soft);
+  --color-rule: var(--rule);
+  --color-tray: var(--tray);
+  --color-raised: var(--raised);
+  --color-picked: var(--picked);
+  --color-pleasant: var(--pleasant);
+  --color-unpleasant: var(--unpleasant);
+}
+
 /* A phone on its side: video and captions sit next to each other instead of stacking. */
 @custom-variant short (@media (min-width: 34rem) and (max-height: 34rem) and (min-height: 16.01rem));
 /* Too little height for everything at once, usually strong zoom. The page scrolls instead. */
@@ -79,8 +90,24 @@
   .dark-surface :focus-visible {
     outline-color: var(--color-mint);
   }
+  :root {
+    --soft: var(--color-ink-2);
+    --rule: var(--color-paper-line);
+    --tray: var(--color-paper-2);
+    --raised: #fff;
+    --picked: var(--color-paper-2);
+    --pleasant: #0b8f7c;
+    --unpleasant: #c26a00;
+  }
   .dark-surface {
     color-scheme: dark;
+    --soft: var(--color-mist);
+    --rule: var(--color-line);
+    --tray: var(--color-slate);
+    --raised: var(--color-line);
+    --picked: var(--color-line);
+    --pleasant: var(--color-mint);
+    --unpleasant: var(--color-amber);
   }
   /* The call must not reload because someone pulled the captions down too far. */
   html:has(.meeting-shell) {

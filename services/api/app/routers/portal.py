@@ -110,7 +110,7 @@ def _meeting(row: Any, records: list[PatientRecord], now: datetime) -> Meeting:
     )
 
 
-async def _records(user: AuthUser, client_id: str | None = None) -> list[PatientRecord]:
+async def records_of(user: AuthUser, client_id: str | None = None) -> list[PatientRecord]:
     rows = await pool().fetch(
         f"{_RECORDS} AND ($4::text IS NULL OR r.client_id = $4)"
         f" ORDER BY coalesce(r.published_at, r.created_at) DESC, r.id LIMIT {MAX_RECORDS}",
@@ -122,7 +122,7 @@ async def _records(user: AuthUser, client_id: str | None = None) -> list[Patient
     return [_record(r, user) for r in rows]
 
 
-async def _meetings(
+async def meetings_of(
     user: AuthUser, client_id: str | None = None, meeting_id: str | None = None
 ) -> list[Meeting]:
     rows = await pool().fetch(
@@ -136,14 +136,14 @@ async def _meetings(
         meeting_id,
     )
     attached: dict[str | None, list[PatientRecord]] = {}
-    for record in await _records(user, client_id):
+    for record in await records_of(user, client_id):
         attached.setdefault(record.meeting_id, []).append(record)
     now = datetime.now(UTC)
     return [_meeting(r, attached.get(r["id"], []), now) for r in reversed(rows)]
 
 
 async def _one_meeting(user: AuthUser, meeting_id: str) -> Meeting:
-    found = await _meetings(user, meeting_id=meeting_id)
+    found = await meetings_of(user, meeting_id=meeting_id)
     if not found:
         raise not_found()
     return found[0]
@@ -157,7 +157,7 @@ async def list_meetings(user: CurrentUser, client_id: str | None = None) -> Meet
     """Everything on the caller's calendar, oldest first."""
     if client_id is not None:
         await client_for(user, client_id)
-    return MeetingList(meetings=await _meetings(user, client_id))
+    return MeetingList(meetings=await meetings_of(user, client_id))
 
 
 @router.post("/meetings", dependencies=[command])
@@ -257,7 +257,7 @@ async def check_in(meeting_id: str, body: CheckinBody, user: CurrentUser) -> Mee
 @router.get("/clients/{client_id}/records")
 async def list_records(client_id: str, user: CurrentUser) -> RecordList:
     client = await client_for(user, client_id)
-    return RecordList(records=await _records(user, client["id"]))
+    return RecordList(records=await records_of(user, client["id"]))
 
 
 async def _one_record(user: AuthUser, record_id: str) -> PatientRecord:
@@ -351,6 +351,6 @@ async def ask(client_id: str, body: AskBody, user: CurrentUser) -> AskAnswer:
             client=client,
             question=body.question,
             user=user,
-            records=await _records(user, client["id"]),
-            meetings=await _meetings(user, client["id"]),
+            records=await records_of(user, client["id"]),
+            meetings=await meetings_of(user, client["id"]),
         )

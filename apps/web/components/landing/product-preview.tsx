@@ -4,7 +4,7 @@ import { type Felt, FeelingLine } from "@/components/insights/feeling-line";
 const felt = (value: string, direction: number, at: number): Felt => ({
   at,
   text: "",
-  point: { utterance_id: String(at), family: value, label: value, direction, energy: 0, value, origin: "said", why: [], because: [] },
+  point: { utterance_id: String(at), family: value, label: value, direction, value, origin: "said", why: [], because: [] },
 });
 const FELT = [felt("Worried", -1, 1), felt("Excluded", -1, 2), felt("Proud", 1, 3), felt("Relieved", 1, 4)];
 const BAR = [

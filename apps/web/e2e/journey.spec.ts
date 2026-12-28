@@ -1,4 +1,4 @@
-import { call, expect, heard, join, launch, meeting, person, rest, test, transcripts } from "./helpers";
+import { axe, call, expect, heard, join, launch, meeting, person, rest, test, transcripts } from "./helpers";
 import type { Evidence } from "../lib/types";
 
 const RELIEF = "Today I felt relieved because a colleague shared the slides ahead of time.";
@@ -31,10 +31,23 @@ test("one person joins, and the whole call runs by itself through to the review"
   await expect(side).not.toContainText("%");
   // Pressing it opens the visits before.
   await feeling.click();
-  const past = meeting.past(page);
-  await expect(past.getByRole("list", { name: "Pleasant and unpleasant feelings in each visit" }).getByRole("listitem")).not.toHaveCount(0);
-  await expect(past).toContainText("Excluded");
-  await past.getByRole("button", { name: "Close past feelings" }).click();
+  const history = meeting.history(page);
+  await expect(history.getByRole("list", { name: /^The last \d+ visits$/ }).getByRole("listitem")).not.toHaveCount(0);
+  // Each graph answers one question and shows the line behind it. None of it leads away from the call.
+  await history.getByRole("radio", { name: "Feelings" }).check();
+  await history.getByRole("button", { name: /^Left out or unseen/ }).click();
+  await expect(history.getByRole("list", { name: "Last time: left out or unseen" })).toContainText("“");
+  await axe(page);
+  await history.getByRole("radio", { name: "Themes" }).check();
+  // This short history has no matter that came back. Saying so beats drawing a pattern from one visit.
+  const themes = history.getByRole("list", { name: "What feelings were around" });
+  await expect(themes.or(history.getByText("Nothing has come up with a feeling in more than one visit yet."))).toBeVisible();
+  await axe(page);
+  await history.getByRole("radio", { name: "Wants" }).check();
+  await axe(page);
+  await expect(history.getByRole("link")).toHaveCount(0);
+  await expect(history).not.toContainText("%");
+  await history.getByRole("button", { name: "Close history" }).click();
   await expect(feeling).toBeVisible();
   const button = page.getByRole("button", { name: "Insights", exact: true });
   await button.click();

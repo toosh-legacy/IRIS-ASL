@@ -42,8 +42,10 @@ test("the demo script works as it is written", async ({ page: patient, context }
   await expect(feeling).not.toContainText("Listening", { timeout: 30_000 });
   await shot(therapist, "05-call-therapist");
   await feeling.click();
-  await expect(meeting.past(therapist)).toContainText("Visit by visit");
-  await shot(therapist, "06-call-past-feelings");
+  const history = meeting.history(therapist);
+  await expect(history.getByRole("list", { name: /^The last \d+ visits$/ })).toBeVisible();
+  await history.getByRole("radio", { name: "Themes" }).check();
+  await shot(therapist, "06-call-history");
   await expect(patient.getByRole("button", { name: "Insights" })).toHaveCount(0);
   await expect(meeting.captions(patient)).toContainText(/\w/);
   await shot(patient, "07-call-patient");

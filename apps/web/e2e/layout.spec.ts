@@ -21,7 +21,7 @@ test("the picture fills the window, and insights open beside it, never over it",
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.getByRole("button", { name: "Insights", exact: true }).click();
   await side.getByRole("button", { name: /^Feeling now/ }).click();
-  await expect(meeting.past(page)).toBeVisible();
+  await expect(meeting.history(page)).toBeVisible();
   await expect(side).toBeVisible();
   await axe(page);
 });

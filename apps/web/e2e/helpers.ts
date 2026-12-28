@@ -91,7 +91,7 @@ export const meeting = {
   /** Only the newest two lines are ever on the screen. */
   line: (page: Page, text: string | RegExp) => page.locator("[data-utterance-id]").filter({ hasText: text }),
   insights: (page: Page) => page.getByRole("complementary", { name: "Insights" }),
-  past: (page: Page) => page.getByRole("complementary", { name: "Past feelings" }),
+  history: (page: Page) => page.getByRole("complementary", { name: "History" }),
 };
 
 /** Joining is one button. Everything else starts by itself. */

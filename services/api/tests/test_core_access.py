@@ -48,6 +48,7 @@ ROUTES = [
     ("POST", f"{MEETING}/checkin", {"rating": None}, False),
     ("GET", f"{C}/records", None, False),
     ("GET", f"{C}/story", None, True),
+    ("GET", f"{C}/insights", None, True),
     ("PUT", f"{C}/moments/{{utterance_id}}", {"title": "x"}, True),
     ("DELETE", f"{C}/moments/{{utterance_id}}", None, True),
     ("PUT", f"{C}/wants/{{utterance_id}}", {"title": "x"}, True),

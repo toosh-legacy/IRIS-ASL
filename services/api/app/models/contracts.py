@@ -191,7 +191,6 @@ class StoryPoint(Wire):
     family: str
     label: str
     direction: int  # -1 unpleasant, 1 pleasant, 0 neither
-    energy: int  # -1 quiet, 1 stirred up, 0 neither
     value: str
     origin: Literal["said", "suggested", "accepted"]
     why: list[str] = Field(default_factory=list)
@@ -244,6 +243,82 @@ class Story(Wire):
     lenses: list[Lens] = Field(default_factory=list)
 
 
+class InsightLine(Wire):
+    """A line someone said, with the feeling on it, so that every count can be checked."""
+
+    utterance_id: str
+    session_id: str
+    occurred_at: Timestamp
+    text: str
+    before: str | None = None  # the person's own line that says what this one is about
+    feeling: str
+    direction: int
+
+
+class VisitSeen(Wire):
+    session_id: str
+    date: Timestamp
+    title: str
+    checkin: int | None = None  # the person's own answer, 1 very hard to 5 very good
+    pleasant: int = 0
+    unpleasant: int = 0
+
+
+class KindSeen(Wire):
+    label: str
+    direction: int
+    sessions: list[str]  # the visits it came up in, oldest first
+    last: InsightLine
+
+
+class Theme(Wire):
+    """A person, place or matter, and in how many visits it came up next to a feeling."""
+
+    key: str
+    label: str
+    unpleasant: int
+    pleasant: int
+    visits: int
+    lines: list[InsightLine]
+
+
+class Goal(Wire):
+    title: str
+    said_at: Timestamp
+    met_at: Timestamp | None = None
+    text: str  # the line it was met in, or else the line it was said in
+
+
+class Agreed(Wire):
+    """The latest plan that was shared, and what the therapist asked for since."""
+
+    title: str
+    body: str
+    shared_at: Timestamp
+
+
+class ToDo(Wire):
+    title: str
+    due_at: Timestamp
+    done: bool
+
+
+class Insights(Wire):
+    """What the visits so far say about four questions, with the lines behind each answer."""
+
+    visits: list[VisitSeen] = Field(default_factory=list)
+    kinds: list[KindSeen] = Field(default_factory=list)
+    themes: list[Theme] = Field(default_factory=list)
+    goals: list[Goal] = Field(default_factory=list)
+    good_times: list[InsightLine] = Field(default_factory=list)
+    plan: Agreed | None = None
+    to_do: list[ToDo] = Field(default_factory=list)
+    # One sentence for each view.
+    progress: str = ""
+    returning: str = ""
+    around: str = ""
+
+
 class ReadingLink(Wire):
     """What the latest line has to do with an earlier one, in one lens."""
 
@@ -265,6 +340,8 @@ class Reading(Wire):
     links: list[ReadingLink] = Field(default_factory=list)
     so_far: list[StoryPoint] = Field(default_factory=list)
     wants: list[Want] = Field(default_factory=list)
+    # What earlier visits hold on the matter being talked about now.
+    recall: Theme | None = None
 
 
 class Annotation(Wire):

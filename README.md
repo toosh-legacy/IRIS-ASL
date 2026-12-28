@@ -58,8 +58,20 @@ stays put, with the next call beside it.
 ## The call
 
 One bar at the bottom: **Mute**, **Stop video**, **CC**, **Settings** (caption size, camera, microphone) and the way
-out. The therapist also has **Insights**: the feeling now, this call as a line, and what was said before. Pressing
-the feeling opens past visits in a second bar. The patient's side never shows or receives any of it.
+out. The therapist also has **Insights**: the feeling now, this call as a line, and what earlier visits hold on the
+matter being talked about. Pressing the feeling opens **History**, where each graph answers one question:
+
+| Graph | Question | Why it is there |
+|---|---|---|
+| **Progress** | Is it moving? | Giving therapists feedback on progress helps a little on average ([58 studies](https://pubmed.ncbi.nlm.nih.gov/33721605/)). Clinicians read plain line graphs best, with milestones marked ([RAND](https://www.rand.org/pubs/research_reports/RR3078.html)) |
+| **Feelings** | What keeps coming back? | Therapists ask for patterns and stuck points ([TheraTrack](https://arxiv.org/html/2601.18179v1)) |
+| **Themes** | What are the feelings around? | The same study: feelings with their context |
+| **Wants** | What is still open? | Agreeing on goals goes with better outcomes ([APA](https://www.apa.org/pubs/journals/special/5705507)) |
+
+Below them are the last plan and reminders, because work between visits goes with better outcomes
+([23 studies](https://pubmed.ncbi.nlm.nih.gov/20930925/)), and the times the person said it felt good. Every answer is a
+count of visits with the quotes behind it. The studies support showing this kind of information. They did not test
+SignMind. The patient's side never shows or receives any of it.
 
 In the demo one person is enough. The conversation starts as soon as you join, at the pace people talk, and the
 simulation speaks for whoever is missing. To see both sides, press **Demo: open the other side too** on the home page.

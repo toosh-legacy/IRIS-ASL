@@ -11,18 +11,26 @@ from app.db import pool
 from app.errors import ApiException, not_found
 from app.live import LiveSession, registry
 from app.models.contracts import (
+    Agreed,
     Evidence,
+    Goal,
+    Insights,
     MomentBody,
     Reading,
     ReadingLink,
     Story,
+    Theme,
+    ToDo,
     ToneBody,
     Want,
     WantBody,
 )
+from app.pipeline import insights as history
 from app.pipeline.families import FAMILIES
 from app.pipeline.retrieve import load_evidence
 from app.pipeline.story import tell
+from app.routers.portal import meetings_of, records_of
+from app.routers.reminders import list_reminders
 from app.security import AuthUser, CurrentUser, command_limit
 
 router = APIRouter()
@@ -47,9 +55,20 @@ async def _line(conn: Any, client: Any, utterance_id: str) -> Evidence:
 
 @router.get("/clients/{client_id}/story")
 async def story(client_id: str, user: CurrentUser) -> Story:
+    return (await _told(client_id, user))[1]
+
+
+async def _told(
+    client_id: str, user: AuthUser, without: str | None = None
+) -> tuple[list[Evidence], Story]:
+    """The approved lines and the story they make. `without` leaves one session out."""
     client = await client_for(user, client_id, "therapist")
     async with pool().acquire() as conn:
-        lines = await load_evidence(conn, org_id=client["org_id"], client_id=client["id"])
+        lines = [
+            line
+            for line in await load_evidence(conn, org_id=client["org_id"], client_id=client["id"])
+            if line.session_id != without
+        ]
         own = (user.id, client["id"])
         moments = await conn.fetch(
             "SELECT utterance_id, title FROM moments WHERE user_id = $1 AND client_id = $2", *own
@@ -69,7 +88,45 @@ async def story(client_id: str, user: CurrentUser) -> Story:
         {r["utterance_id"]: (r["source_revision"], r["family"], r["accepted"]) for r in tones},
     )
     told.wants = open_to(lines, [Want(**dict(r)) for r in wants])
-    return told
+    return lines, told
+
+
+@router.get("/clients/{client_id}/insights")
+async def insights(client_id: str, user: CurrentUser, without: str | None = None) -> Insights:
+    """What the visits so far say. During a call, `without` is that call."""
+    (lines, told), meetings, records, reminders = await asyncio.gather(
+        _told(client_id, user, without),
+        meetings_of(user, client_id),
+        records_of(user, client_id),
+        list_reminders(user, client_id),
+    )
+    checkins = {m.session_id: m.checkin for m in meetings if m.session_id}
+    visits = history.visits(lines, told, checkins)
+    kinds, themes = history.kinds(lines, told), history.themes(lines, told)[: history.THEMES]
+    said = {line.utterance_id: line for line in lines}
+    plan = next((r for r in records if r.kind == "plan" and r.published_at), None)
+    return Insights(
+        visits=visits,
+        kinds=kinds,
+        themes=themes,
+        goals=[
+            Goal(
+                title=want.title,
+                said_at=said[want.utterance_id].occurred_at,
+                met_at=said[want.met_by].occurred_at if want.met_by else None,
+                text=said[want.met_by or want.utterance_id].text,
+            )
+            for want in told.wants
+        ],
+        good_times=history.good_times(lines, told)[: history.GOOD],
+        plan=Agreed(title=plan.title, body=plan.body, shared_at=plan.published_at)
+        if plan and plan.published_at
+        else None,
+        to_do=[ToDo(title=r.title, due_at=r.due_at, done=r.done) for r in reminders.reminders[-3:]],
+        progress=history.moving(visits),
+        returning=history.returning(kinds, len(visits)),
+        around=history.around(themes),
+    )
 
 
 def _spoken(live: LiveSession) -> list[Evidence]:
@@ -145,7 +202,19 @@ async def reading(session_id: str, user: CurrentUser) -> Reading:
         ],
         so_far=[p for p in told.points if p.utterance_id in here],
         wants=wants,
+        recall=await asyncio.to_thread(_recall, before, said, told),
     )
+
+
+def _recall(before: list[Evidence], said: list[Evidence], told: Story) -> Theme | None:
+    """The matter of the newest line that has one, if earlier visits have it with a feeling."""
+    known = {theme.key: theme for theme in history.themes(before, told)}
+    names = history.names_in(before)
+    for line in said[: -history.REACH - 2 : -1]:
+        matches = [known[key] for key in history.about(line.text, names) if key in known]
+        if matches:
+            return max(matches, key=lambda theme: theme.visits)
+    return None
 
 
 def open_to(lines: list[Evidence], wants: list[Want]) -> list[Want]:

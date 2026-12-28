@@ -33,7 +33,7 @@ export function Canvas({
   // The latest meetings matter most, so the drawing opens at its end.
   const scroller = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (scroller.current) scroller.current.scrollLeft = shape === "map" ? 0 : scroller.current.scrollWidth;
+    if (scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth;
   }, [shape, width]);
 
   const at = new Map(spots.map((spot) => [spot.id, spot]));
@@ -59,43 +59,37 @@ export function Canvas({
     >
       {/* What each row is. It stays while the story scrolls past. */}
       <div aria-hidden className={`sticky left-0 z-20 shrink-0 border-r border-paper-line bg-white ${GUTTER}`}>
-        <div className={shape === "map" ? "h-10" : "h-26"} />
-        {shape === "map" ? null : <div className="relative border-b border-paper-line" style={{ height: rem(92) }}>{label("Own check-in", 0, 92)}</div>}
+        <div className="h-26" />
+        <div className="relative border-b border-paper-line" style={{ height: rem(92) }}>{label("Own check-in", 0, 92)}</div>
         <div className="relative" style={{ height: rem(height) }}>
           {bands.map((band) => label(band.label, band.top, band.height))}
         </div>
       </div>
 
       <div className="relative shrink-0" style={{ width: rem(width) }}>
-        <ol aria-label={shape === "map" ? "Fields" : "Moments"} className={`flex border-b border-paper-line ${shape === "map" ? "h-10" : "h-26"}`}>
+        <ol aria-label="Moments" className="flex h-26 border-b border-paper-line">
           {columns.map((column) => (
             <li key={column.session} className="shrink-0 overflow-hidden border-l border-paper-line px-2.5 py-2 first:border-l-0" style={{ width: rem(column.width) }}>
-              {shape === "map" ? (
-                <span className="text-[0.9375rem] font-medium">{column.session}</span>
-              ) : (
-                <>
-                  <span className="block text-[0.8125rem] text-ink-2">{formatDate(column.date)}</span>
-                  {spots
-                    .filter((spot) => spot.line.session_id === column.session && moments.has(spot.id))
-                    .slice(0, 2)
-                    .map((spot) => (
-                      <button
-                        key={spot.id}
-                        type="button"
-                        aria-pressed={picked === spot.id}
-                        onClick={() => onPick(picked === spot.id ? null : spot.id)}
-                        className="flex min-h-7 w-full items-center gap-1.5 text-left text-[0.8125rem] leading-tight font-medium underline-offset-4 hover:underline aria-pressed:underline"
-                      >
-                        <Flag aria-hidden size={14} weight={moments.get(spot.id)!.by === "therapist" ? "fill" : "regular"} className="shrink-0" />
-                        <span className="line-clamp-2">{moments.get(spot.id)!.title}</span>
-                      </button>
-                    ))}
-                </>
-              )}
+              <span className="block text-[0.8125rem] text-ink-2">{formatDate(column.date)}</span>
+              {spots
+                .filter((spot) => spot.line.session_id === column.session && moments.has(spot.id))
+                .slice(0, 2)
+                .map((spot) => (
+                  <button
+                    key={spot.id}
+                    type="button"
+                    aria-pressed={picked === spot.id}
+                    onClick={() => onPick(picked === spot.id ? null : spot.id)}
+                    className="flex min-h-7 w-full items-center gap-1.5 text-left text-[0.8125rem] leading-tight font-medium underline-offset-4 hover:underline aria-pressed:underline"
+                  >
+                    <Flag aria-hidden size={14} weight={moments.get(spot.id)!.by === "therapist" ? "fill" : "regular"} className="shrink-0" />
+                    <span className="line-clamp-2">{moments.get(spot.id)!.title}</span>
+                  </button>
+                ))}
             </li>
           ))}
         </ol>
-        {shape === "map" ? null : <CheckIns columns={columns} meetings={meetings} width={width} />}
+        <CheckIns columns={columns} meetings={meetings} width={width} />
 
         <div className="relative" style={{ height: rem(height) }}>
           <svg aria-hidden viewBox={`0 0 ${width} ${height}`} className="absolute inset-0 size-full">

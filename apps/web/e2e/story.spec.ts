@@ -1,4 +1,4 @@
-import { axe, expect, launch, person, rest, test } from "./helpers";
+import { axe, expect, launch, noOverflow, person, rest, test } from "./helpers";
 import type { Story } from "../lib/types";
 
 test("the story can be seen in every view and lens, and a line shows what it connects to", async ({ browser, request }) => {
@@ -7,13 +7,13 @@ test("the story can be seen in every view and lens, and a line shows what it con
   await page.goto(`/portal/patients/${demo.client_id}`);
   const graph = page.getByRole("region", { name: "Story graph" });
   const detail = page.getByRole("complementary", { name: "Selected line" });
-  for (const view of ["Mood map", "Kinds of feeling", "Pleasant and unpleasant"]) {
+  for (const view of ["Kinds of feeling", "Pleasant and unpleasant"]) {
     await page.getByRole("radio", { name: view }).check();
     await expect(graph.getByRole("button", { name: /^Excluded/ })).toBeVisible();
     await axe(page);
   }
-  for (const view of ["Visit by visit", "Radar", "Wants"]) {
-    await page.getByRole("radio", { name: view }).check();
+  for (const view of ["Visit by visit", "Wants"]) {
+    await page.getByRole("group", { name: "View" }).getByRole("radio", { name: view }).check();
     await expect(graph).toBeVisible();
     await axe(page);
   }
@@ -29,6 +29,24 @@ test("the story can be seen in every view and lens, and a line shows what it con
   await expect(detail).toContainText("What this line connects to");
   await expect(detail).toContainText(meaning);
   await axe(page);
+  expect(problems).toEqual([]);
+});
+
+test("what stands out answers a question with a graph, and a quote opens its visit", async ({ browser, request }) => {
+  const demo = await launch(request);
+  const { page, problems } = await person(browser, demo, "therapist");
+  await page.goto(`/portal/patients/${demo.client_id}`);
+  const top = page.getByRole("region", { name: "What stands out" });
+  await expect(top.getByRole("list", { name: /^The last \d+ visits$/ })).toBeVisible();
+  for (const view of ["Themes", "Wants", "Feelings"]) {
+    await top.getByRole("radio", { name: view }).check();
+    await axe(page);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await noOverflow(page);
+  await axe(page);
+  await top.getByRole("list", { name: /^Last time/ }).getByRole("link").click();
+  await expect(page).toHaveURL(/\/review\//);
   expect(problems).toEqual([]);
 });
 
@@ -58,7 +76,7 @@ test("a want can be marked and then met by a later line", async ({ browser, requ
   await page.getByRole("button", { name: "Mark as something they want" }).click();
   await page.getByLabel("What do they want?").fill("To be told the plan");
   await page.getByRole("button", { name: "Save name" }).click();
-  await page.getByRole("radio", { name: "Wants" }).check();
+  await page.getByRole("group", { name: "View" }).getByRole("radio", { name: "Wants" }).check();
   await expect(graph.getByRole("button", { name: "To be told the plan" })).toBeVisible();
   const story = await rest<Story>(request, demo, "therapist", `/clients/${demo.client_id}/story`);
   expect(story.wants).toContainEqual(expect.objectContaining({ title: "To be told the plan", met_by: null }));
