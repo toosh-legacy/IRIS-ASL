@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { formatDate } from "@/components/evidence/format";
 import { Agreed, GoodTimes, hasAgreed, HistoryGraphs } from "@/components/insights/history";
+import { Avatar } from "@/components/insights/glance";
 import { LoadError, PageShell, Skeleton } from "@/components/insights/page-shell";
 import { useApi } from "@/components/insights/use-api";
 import { Button, buttonClass } from "@/components/ui/button";
@@ -94,7 +95,9 @@ function Body({ clientId }: { clientId: string }) {
           People
         </Link>
         <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
+          <div className="flex min-w-0 items-center gap-4">
+            <Avatar name={client.display_name} large />
+            <div className="min-w-0">
             <h1 className="text-3xl font-semibold [overflow-wrap:anywhere]">{client.display_name}</h1>
             {calendar.data ? (
               <p className="mt-1 text-ink-2">
@@ -102,6 +105,7 @@ function Body({ clientId }: { clientId: string }) {
                 {mood ? `. Last check-in: ${mood.word.toLowerCase()}` : ""}
               </p>
             ) : null}
+            </div>
           </div>
           {next?.joinable ? <JoinButton meeting={next} /> : null}
         </div>
@@ -182,25 +186,26 @@ function StandsOut({ data }: { data: Insights }) {
       <h2 id="stands-title" className="mb-4 text-xl font-semibold">
         What stands out
       </h2>
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-10 gap-y-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="min-w-0 rounded-panel border border-paper-line bg-white p-4 sm:p-6">
-          <HistoryGraphs data={data} linked />
-        </div>
-        <div className="space-y-8">
-          {hasAgreed(data) ? (
-            <div>
-              <h3 className="mb-2 text-lg font-semibold">Agreed last time</h3>
-              <Agreed data={data} />
-            </div>
-          ) : null}
-          {data.good_times.length ? (
-            <div>
-              <h3 className="mb-2 text-lg font-semibold">When it felt good</h3>
-              <GoodTimes data={data} linked />
-            </div>
-          ) : null}
-        </div>
-      </div>
+      <HistoryGraphs
+        data={data}
+        linked
+        aside={
+          <div className="space-y-8">
+            {hasAgreed(data) ? (
+              <div>
+                <h3 className="mb-2 text-lg font-semibold">Agreed last time</h3>
+                <Agreed data={data} />
+              </div>
+            ) : null}
+            {data.good_times.length ? (
+              <div>
+                <h3 className="mb-2 text-lg font-semibold">When it felt good</h3>
+                <GoodTimes data={data} linked />
+              </div>
+            ) : null}
+          </div>
+        }
+      />
     </section>
   );
 }

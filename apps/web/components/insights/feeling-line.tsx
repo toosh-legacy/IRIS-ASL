@@ -10,7 +10,7 @@ export interface Felt {
 const HEIGHT = 112;
 const SHOWN = 10;
 const y = (direction: number) => HEIGHT / 2 - direction * 38;
-const FILL: Record<number, string> = { 1: "bg-mint", 0: "bg-mist", [-1]: "bg-amber" };
+const FILL: Record<number, string> = { 1: "bg-pleasant", 0: "bg-soft", [-1]: "bg-unpleasant" };
 
 /**
  * This call as a line: pleasant above, unpleasant below, one dot for each feeling, evenly spaced in
@@ -21,7 +21,7 @@ export function FeelingLine({ felt }: { felt: Felt[] }) {
   const x = (index: number) => ((index + 0.5) / Math.max(shown.length, 4)) * 100;
   return (
     <div className="grid grid-cols-[4.75rem_minmax(0,1fr)]">
-      <div aria-hidden className="relative text-xs text-mist">
+      <div aria-hidden className="relative text-xs text-soft">
         <span className="absolute -translate-y-1/2" style={{ top: y(1) }}>
           Pleasant
         </span>
@@ -38,7 +38,7 @@ export function FeelingLine({ felt }: { felt: Felt[] }) {
             strokeWidth="2"
             strokeLinejoin="round"
             vectorEffect="non-scaling-stroke"
-            className="stroke-paper"
+            className="stroke-soft"
           />
         </svg>
         {shown.map(({ point }, index) => (
@@ -46,7 +46,7 @@ export function FeelingLine({ felt }: { felt: Felt[] }) {
             key={point.utterance_id + point.value}
             aria-hidden
             title={point.value}
-            className={`absolute -translate-1/2 rounded-full ring-2 ring-panel-2 forced-colors:bg-[CanvasText] ${FILL[point.direction]} ${index === shown.length - 1 ? "size-4" : "size-2.5"}`}
+            className={`absolute -translate-1/2 rounded-full ring-2 ring-ground forced-colors:bg-[CanvasText] ${FILL[point.direction]} ${index === shown.length - 1 ? "size-4" : "size-2.5"}`}
             style={{ left: `${x(index)}%`, top: y(point.direction) }}
           />
         ))}

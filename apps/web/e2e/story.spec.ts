@@ -1,5 +1,5 @@
 import { axe, expect, launch, noOverflow, person, rest, test } from "./helpers";
-import type { Story } from "../lib/types";
+import type { Insights, Story } from "../lib/types";
 
 test("the story can be seen in every view and lens, and a line shows what it connects to", async ({ browser, request }) => {
   const demo = await launch(request);
@@ -48,6 +48,38 @@ test("what stands out answers a question with a graph, and a quote opens its vis
   await top.getByRole("list", { name: /^Last time/ }).getByRole("link").click();
   await expect(page).toHaveURL(/\/review\//);
   expect(problems).toEqual([]);
+});
+
+test("home prepares the next call, and people show what stands out", async ({ browser, request }) => {
+  const demo = await launch(request);
+  const { page, problems } = await person(browser, demo, "therapist");
+  await page.goto("/portal/patients");
+  const row = page.getByRole("link", { name: /^Jordan Vale/ });
+  await expect(row).toContainText(/\d+ visits?/);
+  await expect(row).toContainText(/feelings/);
+  await page.goto("/portal");
+  const brief = page.getByRole("region", { name: "Before you see Jordan" });
+  await expect(brief).toContainText("Last check-in");
+  await brief.getByRole("link", { name: "Jordan's story" }).click();
+  await expect(page.getByRole("region", { name: "What stands out" })).toBeVisible();
+  // The review draws the visit it is about.
+  const { visits } = await rest<Insights>(request, demo, "therapist", `/clients/${demo.client_id}/insights`);
+  await page.goto(`/review/${visits[0].session_id}`);
+  await expect(page.getByRole("region", { name: "What Jordan said they felt" }).getByRole("img", { name: /^Feelings in order/ })).toBeVisible();
+  await axe(page);
+  expect(problems).toEqual([]);
+});
+
+test("the patient never gets a brief about themselves", async ({ browser, request }) => {
+  const demo = await launch(request);
+  const { page } = await person(browser, demo, "client");
+  const asked: string[] = [];
+  page.on("request", (one) => asked.push(one.url()));
+  await page.goto("/portal");
+  await expect(page.getByRole("region", { name: "Next call" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(asked.filter((url) => url.includes("/insights"))).toEqual([]);
+  await expect(page.getByText(/^Before you see/)).toHaveCount(0);
 });
 
 test("the therapist names a moment, and the time line carries the name", async ({ browser, request }) => {

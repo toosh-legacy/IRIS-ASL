@@ -17,7 +17,7 @@ four minutes at the pace people talk, and plays once per demo.
 | 1:35 | Show the patient's window. Press **CC** off and on | The patient sees the call and the captions. None of the insights ever reach this side. |
 | 1:50 | **End**, **End for both**. Write a note, save, **Share with patient** | The summary is already drafted. The therapist decides what to share. |
 | 2:15 | The patient's **Shared with you** page | It is on the meeting it belongs to. |
-| 2:25 | **People**, **Jordan Vale**: **What stands out**, then the whole story below | 22 visits. The answer first, and every quote opens its visit. |
+| 2:25 | **People**, **Jordan Vale**: **What stands out**: press the four tiles | 22 visits. The answer first, and every quote opens its visit. |
 | 2:45 | Limits | State what was measured, and what has not been verified. |
 
 ## Live recognition

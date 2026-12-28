@@ -6,7 +6,9 @@ import { LoadError, PageShell, Skeleton } from "@/components/insights/page-shell
 import { SessionNotes } from "@/components/insights/session-notes";
 import { useApi } from "@/components/insights/use-api";
 import { buttonClass } from "@/components/ui/button";
-import type { SessionState, Transcript } from "@/lib/types";
+import { type Felt, FeelingLine } from "@/components/insights/feeling-line";
+import { ChipLabel, chipClass } from "@/components/story/chip";
+import type { SessionState, Story, Transcript } from "@/lib/types";
 import { TherapistOnly } from "@/components/portal/therapist-only";
 import { formatClock, formatDate } from "./format";
 import { SummaryEditor } from "./summary-editor";
@@ -68,6 +70,8 @@ function ReviewBody({ sessionId }: { sessionId: string }) {
         )}
       </div>
 
+      <Visit clientId={state.client.id} name={state.client.display_name.split(" ")[0]} lines={lines} />
+
       {/* The conclusions first. What they rest on is beside them, not behind a link. */}
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div className="space-y-6">
@@ -100,6 +104,35 @@ function ReviewBody({ sessionId }: { sessionId: string }) {
         </section>
       </div>
     </div>
+  );
+}
+
+/** The visit in one picture: the feelings said, in the order they came. */
+function Visit({ clientId, name, lines }: { clientId: string; name: string; lines: Transcript[] }) {
+  const story = useApi<Story>(`/clients/${clientId}/story`);
+  const said = new Map(lines.map((line) => [line.utterance_id, line]));
+  const felt: Felt[] = (story.data?.points ?? []).flatMap((point) => {
+    const line = said.get(point.utterance_id);
+    return line && point.origin !== "suggested" ? [{ point, at: line.t_start_ms, text: line.text }] : [];
+  });
+  if (!felt.length) return null;
+  const kinds = [...new Map(felt.map(({ point }) => [point.value, point])).values()];
+  return (
+    <section aria-labelledby="visit-title" className={`mt-8 grid grid-cols-[minmax(0,1fr)] items-center gap-x-10 gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] ${card}`}>
+      <div>
+        <h2 id="visit-title" className="text-xl font-semibold">
+          What {name} said they felt
+        </h2>
+        <ul className="mt-3 flex flex-wrap gap-2">
+          {kinds.map((point) => (
+            <li key={point.value} className={`flex min-w-0 items-center gap-1 rounded-control border px-2 py-0.5 text-[0.9375rem] font-medium ${chipClass(point)}`}>
+              <ChipLabel point={point} />
+            </li>
+          ))}
+        </ul>
+      </div>
+      <FeelingLine felt={felt} />
+    </section>
   );
 }
 

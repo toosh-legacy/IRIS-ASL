@@ -5,6 +5,7 @@ import Link from "next/link";
 import { type ReactNode, useId, useState } from "react";
 import { formatDate } from "@/components/evidence/format";
 import { moodOf } from "@/components/portal/moods";
+import { FILL, firstKind, firstTheme, Mark, TileFor } from "./glance";
 import type { Goal, InsightLine, Insights, KindSeen, Theme, VisitSeen } from "@/lib/types";
 
 /** Each view answers one question, so the graph is chosen by what the therapist wants to know. */
@@ -18,12 +19,12 @@ type View = (typeof VIEWS)[number]["id"];
 
 interface Props {
   data: Insights;
-  /** On the patient's page a quote opens its visit. In a call nothing leads away from the call. */
+  /** On the patient's page there is room, and a quote opens its visit. In a call nothing leads away from the call. */
   linked?: boolean;
 }
 
 /** What the visits so far say: an answer, the graph it comes from, and the lines behind it. */
-export function HistoryGraphs({ data, linked = false }: Props) {
+export function HistoryGraphs({ data, linked = false, aside }: Props & { aside?: ReactNode }) {
   const [view, setView] = useState<View>("progress");
   const name = useId();
   const open = data.goals.filter((goal) => !goal.met_at).length;
@@ -37,23 +38,32 @@ export function HistoryGraphs({ data, linked = false }: Props) {
     <div>
       <fieldset>
         <legend className="sr-only">Graph</legend>
-        <div className="flex flex-wrap gap-1 rounded-control bg-tray p-1">
+        <div className={linked ? "grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-3" : "flex flex-wrap gap-1 rounded-control bg-tray p-1"}>
           {VIEWS.map((option) => (
             <label
               key={option.id}
-              className={`relative flex min-h-9 flex-1 items-center justify-center rounded-md px-1 text-[0.9375rem] transition-colors duration-150 has-focus-visible:outline-2 has-focus-visible:outline-pleasant ${option.id === view ? "bg-raised font-medium" : "text-soft"}`}
+              className={`relative transition-[background-color,border-color] duration-150 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-pleasant ${
+                linked
+                  ? `rounded-panel border-2 bg-white p-3.5 sm:p-4 ${option.id === view ? "border-mint-deep" : "border-paper-line hover:border-line-strong"}`
+                  : `flex min-h-9 flex-1 items-center justify-center rounded-md px-1 text-[0.9375rem] ${option.id === view ? "bg-raised font-medium" : "text-soft"}`
+              }`}
             >
-              <input type="radio" name={name} checked={option.id === view} onChange={() => setView(option.id)} className="absolute inset-0 size-full cursor-pointer opacity-0" />
-              <span className="pointer-events-none">{option.label}</span>
+              <input type="radio" name={name} aria-label={option.label} aria-describedby={linked ? name + option.id : undefined} checked={option.id === view} onChange={() => setView(option.id)} className="absolute inset-0 size-full cursor-pointer opacity-0" />
+              <span id={name + option.id} className="pointer-events-none">{linked ? <TileFor view={option.id} data={data} /> : option.label}</span>
             </label>
           ))}
         </div>
       </fieldset>
-      {answer ? <p className="mt-4 mb-4 leading-snug font-medium">{answer}</p> : null}
-      {view === "progress" ? <Progress visits={data.visits} goals={data.goals} linked={linked} /> : null}
-      {view === "feelings" ? <Kinds kinds={data.kinds} visits={data.visits} linked={linked} /> : null}
-      {view === "themes" ? <Themes themes={data.themes} linked={linked} /> : null}
-      {view === "wants" ? <Goals goals={data.goals} visits={data.visits} /> : null}
+      <div className={linked ? "mt-4 grid grid-cols-[minmax(0,1fr)] items-start gap-x-10 gap-y-8 xl:grid-cols-[minmax(0,1fr)_22rem]" : ""}>
+        <div className={linked ? "min-w-0 rounded-panel border border-paper-line bg-white p-4 sm:p-6" : ""}>
+          {answer ? <p className={`mb-4 leading-snug font-medium ${linked ? "text-lg" : "mt-4"}`}>{answer}</p> : null}
+          {view === "progress" ? <Progress visits={data.visits} goals={data.goals} linked={linked} /> : null}
+          {view === "feelings" ? <Kinds kinds={data.kinds} visits={data.visits} linked={linked} /> : null}
+          {view === "themes" ? <Themes themes={data.themes} linked={linked} /> : null}
+          {view === "wants" ? <Goals goals={data.goals} visits={data.visits} /> : null}
+        </div>
+        {aside}
+      </div>
     </div>
   );
 }
@@ -64,13 +74,13 @@ export const Words = ({ line }: { line: InsightLine }) => (
     {line.before ? `“${line.before}” ` : null}“{line.text}”
   </p>
 );
+const EDGE: Record<number, string> = { 1: "border-pleasant", 0: "border-soft", [-1]: "border-unpleasant" };
 function Quote({ line, linked }: { line: InsightLine; linked: boolean }) {
   const date = formatDate(line.occurred_at);
   return (
-    <li>
+    <li className={`border-l-2 pl-3 ${EDGE[line.direction]}`}>
       <Words line={line} />
-      <p className="mt-0.5 flex items-center gap-1.5 text-sm text-soft">
-        <Mark direction={line.direction} />
+      <p className="mt-0.5 text-sm text-soft">
         {line.feeling},{" "}
         {linked ? (
           <Link href={`/review/${line.session_id}`} className="underline underline-offset-4">
@@ -83,9 +93,6 @@ function Quote({ line, linked }: { line: InsightLine; linked: boolean }) {
     </li>
   );
 }
-const FILL: Record<number, string> = { 1: "bg-pleasant forced-colors:bg-[CanvasText]", 0: "bg-soft", [-1]: "bg-unpleasant forced-colors:bg-[GrayText]" };
-const Mark = ({ direction }: { direction: number }) => <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${FILL[direction]}`} />;
-
 const Key = ({ note }: { note: string }) => (
   <p aria-hidden className="mb-2 flex flex-wrap gap-x-4 text-sm">
     <span className="flex items-center gap-1.5">
@@ -98,19 +105,19 @@ const Key = ({ note }: { note: string }) => (
   </p>
 );
 
-const MOOD = 76;
-const BARS = 52;
 /** Narrow enough for the panel beside a call, and each visit still wide enough to press. */
 const SHOWN = 9;
 
 /** The person's own check-in as a line, the feelings they said as bars, and a mark where a want came true. */
 function Progress({ visits, goals, linked }: { visits: VisitSeen[]; goals: Goal[]; linked: boolean }) {
+  const [MOOD, BARS, STEP] = linked ? [116, 84, 24] : [76, 52, 14];
+  const thick = linked ? "w-5" : "w-3";
   const shown = visits.slice(-SHOWN);
   const [picked, setPicked] = useState(shown.at(-1)?.session_id);
   if (!shown.length) return null;
   const now = shown.find((visit) => visit.session_id === picked) ?? shown[shown.length - 1];
   const most = Math.max(1, ...shown.flatMap((visit) => [visit.pleasant, visit.unpleasant]));
-  const y = (rating: number) => MOOD - 10 - (rating - 1) * 14;
+  const y = (rating: number) => MOOD - 10 - (rating - 1) * STEP;
   const x = (index: number) => ((index + 0.5) / shown.length) * 100;
   const met = (visit: VisitSeen) => goals.filter((goal) => goal.met_at && day(goal.met_at) === day(visit.date));
   const mood = moodOf(now.checkin);
@@ -145,10 +152,10 @@ function Progress({ visits, goals, linked }: { visits: VisitSeen[]; goals: Goal[
                       {formatDate(visit.date)}: {visit.checkin ? `check-in ${moodOf(visit.checkin)!.word.toLowerCase()}, ` : ""}
                       {visit.pleasant} pleasant, {visit.unpleasant} unpleasant{own.length ? ", a want came true" : ""}
                     </span>
-                    {visit.checkin ? <span aria-hidden className="absolute left-1/2 size-2.5 -translate-1/2 rounded-full bg-soft ring-2 ring-tray" style={{ top: y(visit.checkin) }} /> : null}
-                    <span aria-hidden className="absolute left-1/2 w-3 -translate-x-1/2 rounded-t-sm bg-pleasant forced-colors:bg-[CanvasText]" style={{ bottom: BARS + 23, height: (visit.pleasant / most) * (BARS - 8) }} />
+                    {visit.checkin ? <span aria-hidden className="absolute left-1/2 size-2.5 -translate-1/2 rounded-full bg-soft ring-2 ring-ground" style={{ top: y(visit.checkin) }} /> : null}
+                    <span aria-hidden className={`absolute left-1/2 -translate-x-1/2 rounded-t-sm bg-pleasant transition-[height] duration-200 ease-out starting:h-0! forced-colors:bg-[CanvasText] ${thick}`} style={{ bottom: BARS + 23, height: (visit.pleasant / most) * (BARS - 8) }} />
                     <span aria-hidden className="absolute inset-x-0 border-t border-line-strong" style={{ top: MOOD + BARS }} />
-                    <span aria-hidden className="absolute left-1/2 w-3 -translate-x-1/2 rounded-b-sm bg-unpleasant forced-colors:bg-[GrayText]" style={{ top: MOOD + BARS + 1, height: (visit.unpleasant / most) * (BARS - 8) }} />
+                    <span aria-hidden className={`absolute left-1/2 -translate-x-1/2 rounded-b-sm bg-unpleasant transition-[height] duration-200 ease-out starting:h-0! forced-colors:bg-[GrayText] ${thick}`} style={{ top: MOOD + BARS + 1, height: (visit.unpleasant / most) * (BARS - 8) }} />
                     {own.length ? <CheckCircle aria-hidden size={16} weight="fill" className="absolute bottom-1 left-1/2 -translate-x-1/2 text-pleasant" /> : null}
                   </button>
                 </li>
@@ -193,7 +200,7 @@ const day = (iso: string) => new Date(iso).toDateString();
 
 /** One row for each kind of feeling, one place for each visit. A full row is a feeling that keeps returning. */
 function Kinds({ kinds, visits, linked }: { kinds: KindSeen[]; visits: VisitSeen[]; linked: boolean }) {
-  const [picked, setPicked] = useState(kinds[0]?.label);
+  const [picked, setPicked] = useState(firstKind(kinds)?.label);
   if (!kinds.length) return null;
   const now = kinds.find((kind) => kind.label === picked) ?? kinds[0];
   return (
@@ -228,7 +235,7 @@ function Kinds({ kinds, visits, linked }: { kinds: KindSeen[]; visits: VisitSeen
 
 /** Who and what came up next to a feeling. Left unpleasant, right pleasant, counted in visits. */
 function Themes({ themes, linked }: { themes: Theme[]; linked: boolean }) {
-  const [picked, setPicked] = useState(themes[0]?.key);
+  const [picked, setPicked] = useState(firstTheme(themes)?.key);
   if (!themes.length) return null;
   const now = themes.find((theme) => theme.key === picked) ?? themes[0];
   const most = Math.max(...themes.flatMap((theme) => [theme.unpleasant, theme.pleasant]));
@@ -269,7 +276,7 @@ function Themes({ themes, linked }: { themes: Theme[]; linked: boolean }) {
 }
 const Bar = ({ count, most, direction }: { count: number; most: number; direction: 1 | -1 }) => (
   <span className={`flex items-center gap-1.5 text-sm tabular-nums ${direction < 0 ? "flex-row-reverse" : ""}`}>
-    <span className={`h-3.5 ${direction < 0 ? "rounded-l-sm" : "rounded-r-sm"} ${FILL[direction]}`} style={{ width: `${(count / most) * 75}%` }} />
+    <span className={`h-3.5 transition-[width] duration-200 ease-out starting:w-0! ${direction < 0 ? "rounded-l-sm" : "rounded-r-sm"} ${FILL[direction]}`} style={{ width: `${(count / most) * 75}%` }} />
     {count}
   </span>
 );
@@ -286,7 +293,7 @@ function Goals({ goals, visits }: { goals: Goal[]; visits: VisitSeen[] }) {
         <span>{formatDate(new Date(from).toISOString())}</span>
         <span>{formatDate(new Date(to).toISOString())}</span>
       </p>
-    <ul aria-label="Wants" className="space-y-4">
+    <ul aria-label="Wants" className="space-y-5">
       {goals
         .toSorted((a, b) => Number(Boolean(a.met_at)) - Number(Boolean(b.met_at)) || (b.met_at ?? b.said_at).localeCompare(a.met_at ?? a.said_at))
         .map((goal) => {

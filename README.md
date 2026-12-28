@@ -51,8 +51,8 @@ stays put, with the next call beside it.
 
 - **Patient:** the next call, an optional "How are you today?", and reminders: their own, or set by the
   therapist. **Shared with you** has the notes, plans and prescriptions their therapist chose to share.
-- **Therapist:** the next call, and **Add to calendar** for a meeting or a reminder for a patient. **People** is one
-  list. A person's page has three tabs: the story as graphs, every visit with a search assistant, and notes.
+- **Therapist:** the next call with a short brief on the person, and **Add to calendar** for a meeting or a reminder for a patient. **People** is one
+  list that shows what stands out for each. A person's page has three tabs: the story as graphs, every visit with a search assistant, and notes.
   **Add a patient** makes a one-time link.
 
 ## The call

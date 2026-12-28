@@ -36,6 +36,7 @@
   --color-tray: var(--tray);
   --color-raised: var(--raised);
   --color-picked: var(--picked);
+  --color-ground: var(--ground);
   --color-pleasant: var(--pleasant);
   --color-unpleasant: var(--unpleasant);
 }
@@ -96,6 +97,7 @@
     --tray: var(--color-paper-2);
     --raised: #fff;
     --picked: var(--color-paper-2);
+    --ground: #fff;
     --pleasant: #0b8f7c;
     --unpleasant: #c26a00;
   }
@@ -106,6 +108,7 @@
     --tray: var(--color-slate);
     --raised: var(--color-line);
     --picked: var(--color-line);
+    --ground: var(--color-panel-2);
     --pleasant: var(--color-mint);
     --unpleasant: var(--color-amber);
   }

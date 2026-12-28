@@ -11,6 +11,10 @@ the history as a second bar. Each history graph answers one question: a sentence
 **Portal:** the month fills the left and stays put, always six rows, with its key under the title. Everything that
 changes sits on the right. Each kind of day has a color, an icon and a word. Rows are links; text is not.
 
+**Therapist's side:** the same counts everywhere, larger the closer you look: a brief beside the calendar, a row in
+**People**, four tiles that choose the graph on a person's page, one line for the visit on its review. Teal is always
+pleasant, orange always unpleasant, and a word or a side says it too.
+
 **Front page:** the only page with a large type scale and a character. Moss, the mascot, is drawn for this
 project, waves on arrival and then keeps still. Its hands make no sign. Every statistic links to its source.
 

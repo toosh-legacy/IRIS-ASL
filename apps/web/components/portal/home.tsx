@@ -2,6 +2,7 @@
 
 import { ArrowRight } from "@phosphor-icons/react";
 import Link from "next/link";
+import { Brief } from "@/components/insights/glance";
 import { LoadError, PageShell, Skeleton } from "@/components/insights/page-shell";
 import { useApi } from "@/components/insights/use-api";
 import type { ClientRef, Me, PatientRecord, User } from "@/lib/types";
@@ -79,6 +80,7 @@ function LatestShared() {
 function TherapistHome({ user }: { user: User }) {
   const calendar = useMeetings();
   const me = useApi<Me>("/me");
+  const next = nextMeeting(calendar.data?.meetings ?? []);
   return (
     <Calendar
       role="therapist"
@@ -89,6 +91,7 @@ function TherapistHome({ user }: { user: User }) {
           <h1 className="text-2xl font-semibold">Hello, {user.display_name}</h1>
           {calendar.loading ? <NextCallLoading /> : null}
           {calendar.data ? <NextCall meetings={calendar.data.meetings} role="therapist" /> : null}
+          {next ? <Brief key={next.id} client={next.client} without={next.session_id} /> : null}
           {me.error && !me.data ? <LoadError error={me.error} what="Your patients" onRetry={me.reload} /> : null}
         </div>
       }
