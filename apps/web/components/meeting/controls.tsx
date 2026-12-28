@@ -13,22 +13,32 @@ import {
 } from "@phosphor-icons/react";
 import type { ComponentProps, ReactNode } from "react";
 
-/** An icon over its name. The name is what the button does, so nobody has to guess or hover. */
+const TONES = {
+  plain: "bg-line text-paper group-hover:bg-[#3d525d]",
+  /** Your microphone or camera is off. */
+  off: "bg-stop/20 text-stop group-hover:bg-stop/30",
+  /** Captions or insights are showing. */
+  on: "bg-mint/20 text-mint group-hover:bg-mint/30",
+  leave: "bg-stop text-slate group-hover:bg-[#ee8f85]",
+  join: "bg-mint text-slate group-hover:bg-[#93dbd2]",
+};
+
+/** A circle over its name. Every control of the call has this one shape, so only the icon and word differ. */
 export function BarButton({
   icon: Glyph,
   label,
   tone = "plain",
-  className = "",
   ...rest
-}: { icon: Icon; label: string; tone?: "plain" | "off" | "leave" } & ComponentProps<"button">) {
-  const color = { plain: "text-paper hover:bg-panel", off: "text-stop hover:bg-panel", leave: "bg-stop text-slate hover:bg-[#ee8f85]" }[tone];
+}: { icon: Icon; label: string; tone?: keyof typeof TONES } & Omit<ComponentProps<"button">, "className">) {
   return (
     <button
       type="button"
-      className={`flex min-h-12 min-w-12 flex-col items-center justify-center gap-0.5 rounded-control px-1.5 py-1 text-xs font-medium whitespace-nowrap transition-colors duration-150 select-none disabled:opacity-50 aria-expanded:bg-panel sm:min-w-18 sm:px-2.5 ${color} ${className}`}
+      className="group flex w-12 flex-col items-center gap-1 rounded-control text-xs font-medium whitespace-nowrap select-none disabled:opacity-50 sm:w-16"
       {...rest}
     >
-      <Glyph aria-hidden size={24} />
+      <span className={`grid size-11 place-content-center rounded-full transition-colors duration-150 sm:size-12 ${TONES[tone]}`}>
+        <Glyph aria-hidden size={24} />
+      </span>
       {label}
     </button>
   );
@@ -62,7 +72,7 @@ export function MediaButtons({ mic, camera }: { mic: Toggle; camera: Toggle }) {
   );
 }
 
-/** You on the left, the call in the middle, the way out on the right. One bar, and nothing else floats. */
+/** Every control in one group in the middle, the way out last. Nothing else floats. */
 export function CallBar({
   mic,
   camera,
@@ -85,32 +95,28 @@ export function CallBar({
     <footer
       role="group"
       aria-label="Call controls"
-      className="flex shrink-0 items-center justify-between gap-1 border-t border-line bg-panel-2 px-1.5 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] sm:grid sm:grid-cols-[1fr_auto_1fr] sm:px-3"
+      className="flex shrink-0 items-start justify-center gap-0.5 border-t border-line bg-panel-2 px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] min-[23rem]:gap-2 sm:gap-3"
     >
-      <div className="contents sm:flex sm:gap-1">
-        <MediaButtons mic={mic} camera={camera} />
-      </div>
-      <div className="contents sm:flex sm:gap-1">
+      <MediaButtons mic={mic} camera={camera} />
+      <BarButton
+        icon={captions.on ? SubtitlesIcon : SubtitlesSlashIcon}
+        label="CC"
+        aria-label="CC, captions"
+        aria-pressed={captions.on}
+        tone={captions.on ? "on" : "plain"}
+        onClick={captions.toggle}
+      />
+      {insights ? (
         <BarButton
-          icon={captions.on ? SubtitlesIcon : SubtitlesSlashIcon}
-          label="CC"
-          aria-label="CC, captions"
-          aria-pressed={captions.on}
-          onClick={captions.toggle}
-          className="aria-pressed:text-mint"
+          icon={ChartLineUpIcon}
+          label="Insights"
+          aria-expanded={insights.on}
+          tone={insights.on ? "on" : "plain"}
+          onClick={insights.toggle}
         />
-        {insights ? (
-          <BarButton
-            icon={ChartLineUpIcon}
-            label="Insights"
-            aria-expanded={insights.on}
-            onClick={insights.toggle}
-            className="aria-expanded:text-mint"
-          />
-        ) : null}
-        {settings}
-      </div>
-      <BarButton icon={PhoneDisconnectIcon} label={leaveLabel} tone="leave" onClick={onLeave} className="justify-self-end" />
+      ) : null}
+      {settings}
+      <BarButton icon={PhoneDisconnectIcon} label={leaveLabel} tone="leave" onClick={onLeave} />
     </footer>
   );
 }

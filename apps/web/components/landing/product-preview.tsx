@@ -8,10 +8,11 @@ const felt = (value: string, direction: number, at: number): Felt => ({
 });
 const FELT = [felt("Worried", -1, 1), felt("Excluded", -1, 2), felt("Proud", 1, 3), felt("Relieved", 1, 4)];
 const BAR = [
-  [Microphone, "Mute"],
-  [VideoCamera, "Stop video"],
-  [Subtitles, "CC"],
-  [ChartLineUp, "Insights"],
+  [Microphone, "Mute", "bg-line"],
+  [VideoCamera, "Stop video", "bg-line"],
+  [Subtitles, "CC", "bg-mint/20 text-mint"],
+  [ChartLineUp, "Insights", "bg-mint/20 text-mint"],
+  [PhoneDisconnect, "End", "bg-stop text-slate"],
 ] as const;
 
 /** The therapist's side of a call in miniature. A picture, not a control. */
@@ -44,17 +45,15 @@ export function ProductPreview() {
           <p className="mt-1 leading-6">“I felt excluded when I could not see the materials and the interpreter at the same time.”</p>
         </div>
       </div>
-      <ul aria-hidden className="flex items-center justify-center gap-6 border-t border-line bg-panel-2 px-4 py-3 text-xs font-medium sm:gap-10">
-        {BAR.map(([Icon, label]) => (
-          <li key={label} className="flex flex-col items-center gap-1">
-            <Icon size={22} />
+      <ul aria-hidden className="flex items-start justify-center gap-3 border-t border-line bg-panel-2 px-2 py-3 text-xs font-medium sm:gap-5">
+        {BAR.map(([Icon, label, tone]) => (
+          <li key={label} className="flex w-14 flex-col items-center gap-1 whitespace-nowrap">
+            <span className={`grid size-11 place-content-center rounded-full ${tone}`}>
+              <Icon size={22} />
+            </span>
             {label}
           </li>
         ))}
-        <li className="flex flex-col items-center gap-1 rounded-control bg-stop px-4 py-1 text-slate">
-          <PhoneDisconnect size={22} />
-          End
-        </li>
       </ul>
     </div>
   );

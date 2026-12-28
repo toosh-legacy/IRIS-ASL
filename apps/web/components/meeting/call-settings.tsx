@@ -40,13 +40,13 @@ export function CallSettings({
         box.current?.querySelector("button")?.focus();
       }}
     >
-      <BarButton icon={GearSixIcon} label="Settings" aria-expanded={open} aria-controls="call-settings" onClick={() => setOpen(!open)} />
+      <BarButton icon={GearSixIcon} label="Settings" tone={open ? "on" : "plain"} aria-expanded={open} aria-controls="call-settings" onClick={() => setOpen(!open)} />
       <div
         id="call-settings"
         role="group"
         aria-label="Settings"
         hidden={!open}
-        className="fixed bottom-20 left-1/2 z-40 max-h-[calc(100dvh-6rem)] w-[min(22rem,calc(100vw-1.5rem))] -translate-x-1/2 space-y-3 overflow-y-auto rounded-panel border border-line-strong bg-panel-2 p-4 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.6)]"
+        className="fixed bottom-24 left-1/2 z-40 max-h-[calc(100dvh-7rem)] w-[min(22rem,calc(100vw-1.5rem))] -translate-x-1/2 space-y-3 overflow-y-auto rounded-panel border border-line-strong bg-panel-2 p-4 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.6)]"
       >
         <div className="flex items-center justify-between gap-4">
           <p className="font-medium">Caption size</p>

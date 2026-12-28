@@ -1,5 +1,6 @@
 "use client";
 
+import { PhoneCallIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
@@ -10,7 +11,7 @@ import { api, RequestError } from "@/lib/api";
 import { useIdentity, useStore } from "@/lib/session-store";
 import type { ConsentState, Role, SessionState } from "@/lib/types";
 import { CameraPreview } from "./camera-preview";
-import { MediaButtons } from "./controls";
+import { BarButton, MediaButtons } from "./controls";
 import { DevicePicker } from "./device-picker";
 import { LocalMedia, type DeviceKind } from "./local-media";
 import { defaultPrefs, savePrefs, type Prefs } from "./prefs";
@@ -134,16 +135,19 @@ function SetupForm({ role, name, session }: { role: Role; name: string; session:
         </h1>
         <div className="mt-4 overflow-hidden rounded-panel border border-line bg-panel-2">
           <CameraPreview media={media} signer={signer} name={name} />
-          <div className="flex flex-wrap items-center justify-between gap-3 p-2 sm:pr-3">
-            <div role="group" aria-label="Before you join" className="flex gap-1">
-              <MediaButtons
-                mic={{ on: prefs.mic, toggle: () => setPrefs({ ...prefs, mic: !prefs.mic }) }}
-                camera={{ on: camera.track !== null, starting: camera.starting, toggle: toggleCamera }}
-              />
-            </div>
-            <Button variant="primary" onClick={join} disabled={joining} aria-describedby={`${id}-agree`} className="min-h-12! min-w-32 text-lg!">
-              {joining ? "Joining" : "Join"}
-            </Button>
+          <div role="group" aria-label="Before you join" className="flex items-start justify-center gap-3 py-3">
+            <MediaButtons
+              mic={{ on: prefs.mic, toggle: () => setPrefs({ ...prefs, mic: !prefs.mic }) }}
+              camera={{ on: camera.track !== null, starting: camera.starting, toggle: toggleCamera }}
+            />
+            <BarButton
+              icon={PhoneCallIcon}
+              label={joining ? "Joining" : "Join"}
+              tone="join"
+              onClick={join}
+              disabled={joining}
+              aria-describedby={`${id}-agree`}
+            />
           </div>
         </div>
         {error && (
