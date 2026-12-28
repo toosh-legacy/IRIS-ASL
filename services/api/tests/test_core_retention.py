@@ -174,7 +174,6 @@ async def test_purge_leaves_no_trace(demo, provider, how) -> None:
         assert changed["transcript"]["persisted"] is False
     if how != "revoke":
         await therapist.until("context.updated", status="removed", utterance_id=uid)
-    await therapist.until("graph.updated")
 
     assert await rows("utterances", "id", uid) == 0
     assert await rows("context_items", "utterance_id", uid) == 0
@@ -264,8 +263,10 @@ async def test_revoking_memory_retrieval_hides_that_session(demo, provider) -> N
     assert response.json()["scopes"]["memory_retrieval"] is False
     shown = (await therapist.until("retrieval.updated"))["retrieval"]["results"]
     assert old.session_id not in {r["session_id"] for r in shown}
-    query = {"query": "excluded materials interpreter", "source": "typed"}
-    found = await demo.therapist.post(f"/clients/{demo.client_id}/memory/search", query)
+    found = await demo.therapist.post(
+        f"/clients/{demo.client_id}/ask", {"question": "excluded materials interpreter"}
+    )
+    assert found.status_code == 200
     assert old.utterance_id not in found.text
     assert await rows("utterances", "id", old.utterance_id) == 1
 

@@ -310,7 +310,6 @@ export type ServerEvent = {
   | { type: "provider.status"; status: ProviderStatus }
   | { type: "context.updated"; status: "loading" | "ready" | "error" | "removed"; utterance_id: string; context: UtteranceContext | null }
   | { type: "retrieval.updated"; retrieval: Retrieval }
-  | { type: "graph.updated" }
   | { type: "signal"; from: Role; payload: SignalPayload }
   | { type: "error"; code: string; message: string }
   | { type: "pong" }

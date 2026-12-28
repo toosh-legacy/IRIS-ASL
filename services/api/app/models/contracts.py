@@ -39,28 +39,6 @@ TimeContext = Literal["current", "today", "past", "future", "hypothetical", "unk
 Subject = Literal["client", "other", "unknown"]
 Origin = Literal["fixture", "rules", "model"]
 RankingMode = Literal["lexical", "hybrid_vector"]
-NodeKind = Literal[
-    "session",
-    "utterance",
-    "topic",
-    "experience",
-    "reported_feeling",
-    "reported_action",
-    "reported_thought",
-    "reported_sensation",
-    "patient_goal",
-    "clinician_observation",
-]
-EdgeKind = Literal[
-    "mentioned_in",
-    "has_topic",
-    "reports_feeling",
-    "reports_action",
-    "describes_experience",
-    "related_topic",
-    "chronologically_precedes",
-    "references_goal",
-]
 
 Timestamp = Annotated[datetime, PlainSerializer(lambda d: d.isoformat(), return_type=str)]
 Id = Annotated[str, StringConstraints(min_length=1, max_length=200)]
@@ -156,27 +134,6 @@ class Retrieval(Wire):
     results: list[RelatedRecord] = Field(default_factory=list)
 
 
-class GraphNode(Wire):
-    id: str
-    kind: NodeKind
-    label: str
-    session_id: str | None = None
-    occurred_at: Timestamp | None = None
-    source_utterance_ids: list[str] = Field(default_factory=list)
-    status: Literal["candidate", "confirmed"]
-
-
-class GraphEdge(Wire):
-    id: str
-    source: str
-    target: str
-    kind: EdgeKind
-    source_utterance_ids: list[str] = Field(default_factory=list)
-    origin: Literal["evidence", "candidate", "clinician"]
-    status: Literal["candidate", "confirmed"]
-    revision: int = 1
-
-
 class Evidence(Wire):
     utterance_id: str
     session_id: str
@@ -191,12 +148,6 @@ class Evidence(Wire):
     corrected: bool = False
     source_clip_available: bool = False
     items: list[ContextItem] = Field(default_factory=list)
-
-
-class Graph(Wire):
-    nodes: list[GraphNode] = Field(default_factory=list)
-    edges: list[GraphEdge] = Field(default_factory=list)
-    evidence: dict[str, Evidence] = Field(default_factory=dict)
 
 
 class FeelingMention(Wire):
@@ -511,10 +462,6 @@ class RetrievalEvent(Wire):
     retrieval: Retrieval
 
 
-class GraphEvent(Wire):
-    type: Literal["graph.updated"] = "graph.updated"
-
-
 class SignalEvent(Wire):
     type: Literal["signal"] = "signal"
     sender: Role = Field(alias="from")
@@ -540,7 +487,6 @@ ServerEvent = (
     | ProviderStatusEvent
     | ContextEvent
     | RetrievalEvent
-    | GraphEvent
     | SignalEvent
     | ErrorEvent
     | PongEvent
@@ -824,16 +770,6 @@ class SessionPage(Wire):
 
 class EvidenceList(Wire):
     evidence: list[Evidence]
-
-
-class Compare(Wire):
-    topic: str | None
-    entries: list[Evidence]
-
-
-class MemorySearchBody(Body):
-    query: Annotated[str, StringConstraints(min_length=1, max_length=500)]
-    source: Literal["typed", "asl"]
 
 
 class AnnotationBody(Body):

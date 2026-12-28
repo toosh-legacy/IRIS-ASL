@@ -39,7 +39,6 @@ CLOSE_ON_TOPIC = 0.36  # the topic already says they belong together
 MAX_COMPARED = 400  # newest lines the model reads; older ones still match by their words
 MAX_DIMS = 16_000  # the most a pgvector column value can hold
 MAX_ROWS = 5000
-MAX_RELATED_LINES = 100  # the pairwise pass is quadratic
 
 # A line is usable only while its speaker allows saving and, for history, while the client of
 # that session allows memory. The newest version of a scope is its current state.
@@ -195,35 +194,6 @@ async def with_closeness(text: str, records: Sequence[Record]) -> list[Record]:
     # Beyond the limit a line is judged by its words alone, on the same scale.
     known = [*close, *[0.0] * (len(newest) - len(close))]
     return [replace(r, closeness=c) for r, c in zip(newest, known, strict=True)]
-
-
-def relate(evidence: Sequence[Evidence], dismissed: set[tuple[str, str]]) -> list[tuple[str, str]]:
-    """(later line, earlier line) pairs across sessions, ranked the way retrieval ranks them.
-
-    Runs the model, so call it from a thread.
-    """
-    recent = list(evidence)[-MAX_RELATED_LINES:]
-    found = meaning.vectors([e.text for e in recent])
-    near = None if found is None else (found @ found.T).tolist()
-    pairs = []
-    for i, line in enumerate(recent):
-        earlier = [
-            Record(
-                e.utterance_id,
-                e.text,
-                e.topic,
-                e.occurred_at,
-                closeness=near[i][j] if near else None,
-            )
-            for j, e in enumerate(recent)
-            if e.occurred_at < line.occurred_at
-            and e.session_id != line.session_id
-            and (line.utterance_id, e.utterance_id) not in dismissed
-        ]
-        pairs += [
-            (line.utterance_id, m.record.id) for m in rank(line.text, line.topic, earlier)[:3]
-        ]
-    return pairs
 
 
 def _directions(labels: Sequence[str]) -> set[int]:

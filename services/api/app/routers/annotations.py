@@ -11,7 +11,6 @@ from app.models.contracts import (
     AnnotationBody,
     AnnotationList,
     AnnotationPatch,
-    GraphEvent,
 )
 from app.security import AuthUser, CurrentUser, command_limit, new_id
 from app.services.retention import audit
@@ -29,12 +28,6 @@ EDIT = (
 
 router = APIRouter()
 command = Depends(command_limit)
-
-
-def _notify(session_id: str) -> None:
-    live = registry.get(session_id)
-    if live:
-        live.broadcast(GraphEvent())
 
 
 async def _own(user: AuthUser, annotation_id: str) -> Any:
@@ -82,7 +75,6 @@ async def add_annotation(session_id: str, body: AnnotationBody, user: CurrentUse
             )
             await audit(conn, user.org_id, user.id, "annotation.created", annotation_id)
             row = await conn.fetchrow(f"{SELECT} WHERE a.id = $1", annotation_id)
-    _notify(session_id)
     return Annotation(**dict(row))
 
 
@@ -90,7 +82,7 @@ async def add_annotation(session_id: str, body: AnnotationBody, user: CurrentUse
 async def edit_annotation(
     annotation_id: str, body: AnnotationPatch, user: CurrentUser
 ) -> Annotation:
-    owned = await _own(user, annotation_id)
+    await _own(user, annotation_id)
     # One statement: the note may be deleted by another request at any moment.
     row = await pool().fetchrow(
         EDIT,
@@ -100,13 +92,11 @@ async def edit_annotation(
     if row is None:
         await _own(user, annotation_id)  # 404 if it is gone rather than withdrawn
         raise ApiException(409, "source_withdrawn", "The line this note was about was withdrawn.")
-    _notify(owned["session_id"])
     return Annotation(**dict(row))
 
 
 @router.delete("/annotations/{annotation_id}", status_code=204, dependencies=[command])
 async def delete_annotation(annotation_id: str, user: CurrentUser) -> None:
-    owned = await _own(user, annotation_id)
+    await _own(user, annotation_id)
     await pool().execute("DELETE FROM annotations WHERE id = $1", annotation_id)
     await audit(pool(), user.org_id, user.id, "annotation.deleted", annotation_id)
-    _notify(owned["session_id"])

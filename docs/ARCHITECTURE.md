@@ -18,12 +18,10 @@ flowchart LR
     RED[Phrase reducer] --> CAP[Captions, both roles]
     RED -->|settled client line| EX[Extract + validate]
     EX --> RET[Scoped retrieval]
-    RET --> GR[Graph projection]
   end
   CAP --> TV
   EX --> SB
   RET --> SB
-  GR --> SB
   API <--> PG[(PostgreSQL + pgvector)]
 ```
 
@@ -49,9 +47,6 @@ around. A line such as "I felt lost for most of it" is read with the line before
 Links cite their lines, can be dismissed, and never claim a cause. The model's cache holds hashes and
 numbers in memory only.
 
-**The graph is a view, not a store.** It is computed from evidence on read, so a correction or
-deletion cannot leave a stale node behind. Only a person's dismissals are stored.
-
 **Foreign keys carry the privacy rules.** Vectors and context items reference `(utterance, revision)`
 and cascade on delete. A vector for an old revision cannot exist.
 
@@ -71,7 +66,7 @@ and cascade on delete. A vector for an old revision cannot exist.
 |---|---|---|
 | Docker Compose | Embedded PostgreSQL from a pip wheel | Requested: no Docker |
 | `slr_model`, `slr_continuous` | `/v1` nested session fields | The flat names are the legacy API |
-| `graph_nodes`, `graph_edges` tables | Projection on read | Allowed by the handoff; no stale graph |
+| `graph_nodes`, `graph_edges`, evidence map | Story, threads and call graphs computed on read | Easier to read; nothing stored can go stale |
 | Fixed vector dimension | Untyped vector, checked per row, exact scan | Follows whichever model is configured |
 
 ## Limits

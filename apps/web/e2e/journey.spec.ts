@@ -71,7 +71,7 @@ test("both people see the same captions, and only the therapist gets insights", 
   await expect(client.page.getByRole("button", { name: "Insights" })).toHaveCount(0);
   await expect(client.page.getByRole("complementary")).toHaveCount(0);
   const types = new Set<string>(client.frames.map((frame) => frame.type));
-  for (const secret of ["context.updated", "retrieval.updated", "graph.updated"]) expect([...types]).not.toContain(secret);
+  for (const secret of ["context.updated", "retrieval.updated"]) expect([...types]).not.toContain(secret);
   for (const frame of client.frames) if (frame.type === "snapshot") expect(frame.therapist).toBeNull();
   expect([...client.problems, ...therapist.problems]).toEqual([]);
 });

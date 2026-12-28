@@ -28,7 +28,6 @@ interfaces in `apps/web/lib/types.ts`; the API mirrors them in `app/models/contr
   If both people stop, each lifts their own hold; the API reports one at a time.
 - **Corrections** drop summary items citing the old text and return the summary to draft. Linked notes
   are kept but marked `source_withdrawn`. Delete, retract and consent withdrawal also blank the notes.
-- **Graph is a projection**, computed on read from evidence. Only dismissals are stored.
 
 ## REST
 
@@ -59,10 +58,7 @@ All under `/api`, JSON, `Authorization: Bearer`. Errors are `ApiError` with a st
 | WS `/sessions/{id}/events` | member | see below |
 | PATCH `/utterances/{id}` | see Decisions | `{action:"correct"\|"retract", expected_revision, text?}` -> `Transcript`; 409 `stale_revision` |
 | DELETE `/utterances/{id}` | speaker | 204, purges everything derived |
-| GET `/sessions/{id}/related` `?utterance_id=` | therapist | `Retrieval` |
 | POST `/sessions/{id}/related/dismiss` | therapist | `{from_utterance_id,to_utterance_id}` -> 204 |
-| GET `/sessions/{id}/graph` | therapist | `Graph`, current session candidates + related approved history |
-| GET `/clients/{id}/graph` `?topic=&session_id=&from=&to=` | therapist | `Graph`, approved only |
 | GET `/clients/{id}/threads` | therapist | `Threads`: stated feelings by kind, and links between lines of different meetings. Suggestions, never causes |
 | GET `/clients/{id}/story` | therapist | `Story`: a feeling per line (said, or suggested with reasons), named moments, four framework lenses, and wants. The therapist's own reading, not shown to the client |
 | PUT/DELETE `/clients/{id}/moments/{utterance_id}` | therapist | name a line as a key moment, `{title}` -> 204 |
@@ -71,14 +67,12 @@ All under `/api`, JSON, `Authorization: Bearer`. Errors are `ApiError` with a st
 | GET `/sessions/{id}/reading` | therapist | `Reading`: the same engine over the call so far, live. Never sent to the client |
 | GET `/clients/{id}/sessions` | therapist or that client | `{sessions: SessionSummary[], next_cursor}` `?cursor=&limit=` |
 | GET `/clients/{id}/evidence` | therapist or that client | `{evidence: Evidence[]}`; for the client `items` is always `[]` |
-| GET `/clients/{id}/compare` `?topic=` | therapist | `{topic, entries: Evidence[]}` chronological, feelings only |
-| POST `/clients/{id}/memory/search` | therapist or that client | `{query, source:"typed"\|"asl", confirmed:bool}` -> `Retrieval`; 422 `query_not_confirmed` |
 | GET/POST `/sessions/{id}/annotations` | therapist | `{annotations}` / `{body, kind, utterance_id?}` -> `Annotation` |
 | PATCH/DELETE `/annotations/{id}` | author | `{body}` -> `Annotation` / 204 |
 | GET `/sessions/{id}/summary` | therapist | `Summary`, drafted from approved evidence if absent |
 | PATCH `/sessions/{id}/summary` | therapist | `{items, status, expected_revision}` -> `Summary`; evidence items must cite approved ids |
 
-Further codes: 409 `mode_mismatch`, `stopped`, `session_ended`, `not_settled`, `retracted`,
+Further codes: 409 `mode_mismatch`, `speech_off`, `stopped`, `session_ended`, `not_settled`, `retracted`,
 `stream_inactive`, `source_withdrawn`; 422 `invalid_call_url`, `text_required`, `unknown_utterance`,
 `invalid_cursor`. `correct` increments the revision. `/recognition/call` returns 204.
 
@@ -109,7 +103,7 @@ First frame `{type:"auth",token}` within 5 s, else close 4401; non-member 4404; 
 The server replies with `snapshot`, then `ServerEvent`s with an increasing `sequence`, counted
 per role so that a patient cannot infer private therapist activity from it. Gaps are normal (replies
 to another tab of the same person use numbers too), so the browser drops `sequence <= last` and never infers a loss; on reconnect it gets a new snapshot.
-`context.updated`, `retrieval.updated`, `graph.updated` and `snapshot.therapist` go to the
+`context.updated`, `retrieval.updated` and `snapshot.therapist` go to the
 therapist only. Frames over 64 KB or 40/s close the socket. `signal` is relayed to the other role.
 The therapist is the *polite* WebRTC peer; the client makes the first offer after both send `ready`.
 
@@ -132,9 +126,8 @@ app/pipeline/reducer.py  phrase snapshots -> Transcript upserts                 
 app/pipeline/extract.py  extraction + validation                                          [pipeline]
 app/pipeline/retrieve.py scoped retrieval                                                 [pipeline]
 app/pipeline/threads.py  feelings by kind, links between meetings; families.py: the kinds  [pipeline]
-app/pipeline/graph.py    projection                                                       [pipeline]
 app/pipeline/summary.py  draft builder                                                    [pipeline]
-app/routers/memory.py    related, graph, search, compare, evidence, summary [pipeline]
+app/routers/memory.py    threads, evidence, dismissals, summary [pipeline]
 ```
 
 Signatures the two sides rely on (pipeline implements, core calls):

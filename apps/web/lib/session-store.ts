@@ -49,7 +49,6 @@ export interface SessionView {
   /** Therapist only. Always empty for a client, because the server never sends it. */
   contexts: Record<string, { status: ContextStatus; context: UtteranceContext | null }>;
   retrieval: Retrieval | null;
-  graphVersion: number;
   lastSequence: number;
   /** Lines removed since the last snapshot, so a late update cannot bring one back. */
   removed: ReadonlySet<string>;
@@ -59,7 +58,6 @@ export const emptyView: SessionView = {
   transcripts: [],
   contexts: {},
   retrieval: null,
-  graphVersion: 0,
   lastSequence: -1,
   removed: new Set(),
 };
@@ -124,8 +122,7 @@ export function reduceEvent(view: SessionView, event: ServerEvent): SessionView 
       transcripts: [...event.transcripts].sort((a, b) => a.t_start_ms - b.t_start_ms),
       contexts,
       retrieval: event.therapist?.retrieval ?? null,
-      graphVersion: view.graphVersion + 1,
-      lastSequence: event.sequence,
+          lastSequence: event.sequence,
       removed: new Set(),
     };
   }
@@ -169,8 +166,6 @@ export function reduceEvent(view: SessionView, event: ServerEvent): SessionView 
       return isStale(current, event.retrieval.for_utterance_id, event.retrieval.source_revision)
         ? current
         : { ...current, retrieval: event.retrieval };
-    case "graph.updated":
-      return { ...current, graphVersion: current.graphVersion + 1 };
     default:
       return current;
   }

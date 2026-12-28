@@ -15,7 +15,6 @@ S, C, U, A = "/sessions/{session_id}", "/clients/{client_id}", "/utterances/{u}"
 MEETING, RECORD = "/meetings/{m}", "/records/{r}"
 WHEN = "2099-01-01T10:00:00Z"
 DISMISS = {"from_utterance_id": "{u}", "to_utterance_id": "{u}"}
-SEARCH = {"query": "meeting", "source": "typed"}
 
 # (method, path, body, therapist only)
 ROUTES = [
@@ -30,17 +29,12 @@ ROUTES = [
     ("GET", f"{S}/transcript", None, False),
     ("PATCH", U, {"action": "correct", "expected_revision": 1, "text": "x"}, False),
     ("DELETE", U, None, False),
-    ("GET", f"{S}/related?utterance_id={{u}}", None, True),
     ("POST", f"{S}/related/dismiss", DISMISS, True),
-    ("GET", f"{S}/graph", None, True),
     ("GET", f"{S}/reading", None, True),
-    ("GET", f"{C}/graph", None, True),
     ("GET", f"{C}/threads", None, True),
     ("POST", f"{C}/invite", {}, True),
     ("GET", f"{C}/sessions", None, False),
     ("GET", f"{C}/evidence", None, False),
-    ("GET", f"{C}/compare?topic=x", None, True),
-    ("POST", f"{C}/memory/search", SEARCH, False),
     ("GET", f"{S}/annotations", None, True),
     ("POST", f"{S}/annotations", {"body": "x", "kind": "note"}, True),
     ("PATCH", A, {"body": "x"}, True),

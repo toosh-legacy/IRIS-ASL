@@ -6,7 +6,6 @@ from collections.abc import Iterable, Sequence
 
 from app.errors import ApiException
 from app.models.contracts import ContextItem, Evidence, SummaryItem, TimeContext
-from app.pipeline.graph import shown
 
 # An untouched draft is rebuilt when evidence changes; saving renames its items to "item_...".
 DRAFT = "draft_"
@@ -19,6 +18,13 @@ _WHEN: dict[TimeContext, str] = {
     "past": ", about the past",
     "future": ", about the future",
 }
+
+
+def shown(item: ContextItem) -> bool:
+    """Someone else's feeling or an imagined one must not look like the client's report."""
+    return item.time_context != "hypothetical" and (
+        item.kind != "reported_feeling" or item.subject == "client"
+    )
 
 
 def _item(text: str, cites: list[str]) -> SummaryItem:

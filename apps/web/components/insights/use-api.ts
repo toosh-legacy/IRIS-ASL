@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { RequestError, api } from "@/lib/api";
 
 interface Settled<T> {
@@ -55,19 +55,4 @@ export function useApi<T>(path: string | null, version: number | string = 0, kee
     refreshing: path !== null && !current && Boolean(usable?.data),
     reload: useCallback(() => setTick((n) => n + 1), []),
   };
-}
-
-export function useMediaQuery(query: string): boolean {
-  return useSyncExternalStore(
-    useCallback(
-      (notify) => {
-        const list = window.matchMedia(query);
-        list.addEventListener("change", notify);
-        return () => list.removeEventListener("change", notify);
-      },
-      [query],
-    ),
-    () => window.matchMedia(query).matches,
-    () => false,
-  );
 }

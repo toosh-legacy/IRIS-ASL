@@ -151,7 +151,7 @@ async def test_errors_never_echo_input_or_internals(http, demo) -> None:
         await http.put("/health"),
         await demo.therapist.post("/sessions", {"client_id": f"{marker}\0"}),
         await demo.therapist.get(f"/sessions/{marker}%00"),
-        await demo.therapist.get(f"/clients/{demo.client_id}/graph?topic=%00"),
+        await demo.therapist.get(f"/clients/{demo.client_id}/sessions?cursor=%00"),
         await http.get("/me", headers={"Authorization": f"Bearer {marker}"}),
         await http.post("/auth/login", content=b"x" * 600_000),
     ]

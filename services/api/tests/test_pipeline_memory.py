@@ -1,4 +1,4 @@
-"""Retrieval, graph and summary through the real API and database."""
+"""Retrieval, threads and summary through the real API and database."""
 
 import asyncio
 import hashlib
@@ -9,10 +9,12 @@ from typing import Any
 import pytest
 
 from app import db
+from app.models.contracts import Retrieval
 from app.pipeline.lexicon import concepts
+from app.pipeline.retrieve import retrieve
 from app.providers import embedding
 from app.services.retention import index_quietly
-from tests.conftest import Demo, FakeProvider, settled
+from tests.conftest import Actor, Demo, FakeProvider, settled
 
 C1 = "Today I felt relieved because a colleague shared the slides ahead of time."
 EXCLUDED = (
@@ -40,15 +42,27 @@ async def ok(response: Any) -> Any:
     return response.json()
 
 
-async def search(actor: Any, client_id: str, query: str) -> list[dict[str, Any]]:
-    body = {"query": query, "source": "typed"}
-    found = await ok(await actor.post(f"/clients/{client_id}/memory/search", body))
-    return found["results"]
+async def search(actor: Actor, client_id: str, query: str) -> Retrieval:
+    """Retrieval by words alone, as the assistant uses it."""
+    async with db.pool().acquire() as conn:
+        return await retrieve(
+            conn,
+            org_id=await conn.fetchval("SELECT org_id FROM clients WHERE id = $1", client_id),
+            client_id=client_id,
+            exclude_session_id=None,
+            exclude_utterance_id=None,
+            text=query,
+            topic=None,
+            user_id=actor.user["id"],
+            limit=5,
+        )
 
 
 async def related(demo: Demo, line: dict[str, Any]) -> dict[str, Any]:
-    path = f"/sessions/{demo.session_id}/related?utterance_id={line['utterance_id']}"
-    return await ok(await demo.therapist.get(path))
+    """What the call would show now for this line."""
+    uid = line["utterance_id"]
+    context = demo.live.contexts[uid]
+    return (await demo.live._retrieve(demo.live.transcripts[uid], context.topic)).model_dump()
 
 
 async def test_related_records_explain_themselves(demo, provider):
@@ -76,18 +90,17 @@ async def test_earlier_sessions_need_this_sessions_permission(demo, provider):
             while not demo.live.contexts or demo.live.jobs:
                 await asyncio.sleep(0.01)
 
-    async def shown() -> tuple[int, int, int]:
+    async def shown() -> tuple[int, int]:
         await settle()
         line = demo.live.ordered_transcripts()[0].model_dump()
-        graph = await ok(await demo.therapist.get(f"/sessions/{demo.session_id}/graph"))
         live = demo.live.retrieval.results if demo.live.retrieval else []
-        return len(live), len((await related(demo, line))["results"]), len(graph["evidence"])
+        return len(live), len((await related(demo, line))["results"])
 
-    assert await shown() == (0, 0, 1)
+    assert await shown() == (0, 0)
     await demo.client.consent(memory_retrieval=True)
-    assert await shown() == (3, 3, 4)
+    assert await shown() == (3, 3)
     await demo.client.consent(memory_retrieval=False)
-    assert await shown() == (0, 0, 1)
+    assert await shown() == (0, 0)
 
 
 async def test_unrelated_lines_show_nothing(demo, provider):
@@ -103,12 +116,6 @@ async def test_dismissing_hides_one_pair_and_keeps_the_evidence(demo, provider):
     for _ in range(2):
         assert (await demo.therapist.post(path, body)).status_code == 204
     assert gone not in [r["utterance_id"] for r in (await related(demo, line))["results"]]
-    graph = await ok(await demo.therapist.get(f"/sessions/{demo.session_id}/graph"))
-    assert not [
-        e
-        for e in graph["edges"]
-        if e["kind"] == "related_topic" and gone in e["source_utterance_ids"]
-    ]
     evidence = await ok(await demo.therapist.get(f"/clients/{demo.client_id}/evidence"))
     assert gone in [e["utterance_id"] for e in evidence["evidence"]]
     unknown = {**body, "to_utterance_id": "utt_missing"}
@@ -130,56 +137,46 @@ async def test_feelings_are_threaded_across_meetings_for_the_therapist(demo):
         assert then["occurred_at"] < now["occurred_at"]
 
 
-async def test_a_pair_in_the_history_graph_can_be_dismissed(demo):
-    path = f"/clients/{demo.client_id}/graph"
+async def test_a_link_between_meetings_can_be_dismissed(demo):
+    async def links() -> list[dict[str, Any]]:
+        found = await ok(await demo.therapist.get(f"/clients/{demo.client_id}/threads"))
+        return found["links"]
 
-    async def pairs() -> list[dict[str, Any]]:
-        graph = await ok(await demo.therapist.get(path))
-        return [e for e in graph["edges"] if e["kind"] == "related_topic"]
-
-    before = await pairs()
-    graph = await ok(await demo.therapist.get(path))
-    later, earlier = before[0]["source_utterance_ids"]
-    session = graph["evidence"][later]["session_id"]
-    assert graph["evidence"][earlier]["occurred_at"] < graph["evidence"][later]["occurred_at"]
-    body = {"from_utterance_id": later, "to_utterance_id": earlier}
-    answer = await demo.therapist.post(f"/sessions/{session}/related/dismiss", body)
+    before = await links()
+    ends = {k: before[0][k] for k in ("from_utterance_id", "to_utterance_id")}
+    evidence = await ok(await demo.therapist.get(f"/clients/{demo.client_id}/evidence"))
+    sessions = {e["utterance_id"]: e["session_id"] for e in evidence["evidence"]}
+    # A dismissal is filed under the later line.
+    body = {
+        "from_utterance_id": ends["to_utterance_id"],
+        "to_utterance_id": ends["from_utterance_id"],
+    }
+    path = f"/sessions/{sessions[ends['to_utterance_id']]}/related/dismiss"
+    answer = await demo.therapist.post(path, body)
     assert answer.status_code == 204, answer.text
-    assert [e["id"] for e in await pairs()] == [e["id"] for e in before[1:]]
+    assert ends not in [{k: link[k] for k in ends} for link in await links()]
 
 
 async def test_search_is_scoped(demo):
     query = "When did I feel left out of meetings?"
-    results = await search(demo.therapist, demo.client_id, query)
-    assert results[0]["quote"] == EXCLUDED
-    assert await search(demo.therapist, demo.client_id, "vacation planning") == []
-    assert await search(demo.therapist, demo.client_id, "my cat is sick") == []
+    assert (await search(demo.therapist, demo.client_id, query)).results[0].quote == EXCLUDED
+    assert (await search(demo.therapist, demo.client_id, "vacation planning")).results == []
+    assert (await search(demo.therapist, demo.client_id, "my cat is sick")).results == []
 
 
 async def test_the_client_gets_quotes_without_analysis(demo):
-    results = await search(demo.client, demo.client_id, "When did I feel left out of meetings?")
-    assert results[0]["quote"] == EXCLUDED
-    for r in results:
-        assert (r["topic"], r["feelings"], r["matched_terms"], r["contrast"]) == (
-            None,
-            [],
-            [],
-            False,
-        )
-        assert "topic" not in r["reason"].lower() and "feeling" not in r["reason"].lower()
     evidence = await ok(await demo.client.get(f"/clients/{demo.client_id}/evidence"))
-    assert evidence["evidence"]
+    assert EXCLUDED in [e["text"] for e in evidence["evidence"]]
     assert all(e["items"] == [] and e["topic"] is None for e in evidence["evidence"])
 
 
 @pytest.mark.parametrize(
     "path",
     [
-        "/sessions/{s}/related",
-        "/sessions/{s}/graph",
+        "/sessions/{s}/reading",
         "/sessions/{s}/summary",
-        "/clients/{c}/graph",
-        "/clients/{c}/compare",
+        "/clients/{c}/threads",
+        "/clients/{c}/story",
     ],
 )
 async def test_analysis_is_for_the_therapist(demo, launch, path):
@@ -199,74 +196,11 @@ async def test_withdrawn_consent_removes_a_session_from_history(demo, provider, 
     assert answer.status_code == 200, answer.text
     demo.live.retrieval = None
     assert EXCLUDED not in [r["quote"] for r in (await related(demo, line))["results"]]
-    assert EXCLUDED not in [
-        r["quote"] for r in await search(demo.therapist, demo.client_id, "excluded")
-    ]
-    for path in ("graph", "compare", "evidence"):
+    found = await search(demo.therapist, demo.client_id, "excluded")
+    assert EXCLUDED not in [r.quote for r in found.results]
+    for path in ("story", "threads", "evidence"):
         answer = await demo.therapist.get(f"/clients/{demo.client_id}/{path}")
         assert EXCLUDED not in answer.text
-
-
-def assert_sound(graph: dict[str, Any]) -> None:
-    nodes = {n["id"] for n in graph["nodes"]}
-    assert len(nodes) == len(graph["nodes"])
-    for e in graph["edges"]:
-        assert e["source"] in nodes and e["target"] in nodes
-        assert e["source_utterance_ids"]
-        assert set(e["source_utterance_ids"]) <= graph["evidence"].keys()
-        assert "caus" not in e["kind"]
-    for n in graph["nodes"]:
-        assert set(n["source_utterance_ids"]) <= graph["evidence"].keys()
-
-
-async def test_session_graph_connects_now_to_then(demo, provider):
-    text = "My colleague was nervous. I want to keep attending the team meetings."
-    first, second = await ready(demo, provider, C1, text)
-    note = {"body": "Asked about slides", "kind": "observation"}
-    body = {**note, "utterance_id": first["utterance_id"]}
-    path = f"/sessions/{demo.session_id}"
-    assert (await demo.therapist.post(f"{path}/annotations", body)).status_code in (200, 201)
-    graph = await ok(await demo.therapist.get(f"{path}/graph"))
-    assert_sound(graph)
-    assert graph == await ok(await demo.therapist.get(f"{path}/graph"))
-    by_kind: dict[str, list[dict[str, Any]]] = {}
-    for n in graph["nodes"]:
-        by_kind.setdefault(n["kind"], []).append(n)
-    feelings = {(n["label"], n["status"]) for n in by_kind["reported_feeling"]}
-    assert {("Relieved", "confirmed"), ("Excluded", "confirmed")} <= feelings
-    assert "Nervous" not in {label for label, _ in feelings}
-    assert [n["label"] for n in by_kind["clinician_observation"]] == ["Asked about slides"]
-    assert by_kind["patient_goal"][0]["source_utterance_ids"] == [second["utterance_id"]]
-    linked = [e for e in graph["edges"] if e["kind"] == "related_topic"]
-    assert {first["utterance_id"]} <= {e["source_utterance_ids"][0] for e in linked}
-    assert VACATION not in str(graph)
-
-
-async def test_client_graph_is_approved_only_and_filters(demo, provider):
-    await ready(demo, provider, C1)
-    path = f"/clients/{demo.client_id}/graph"
-    graph = await ok(await demo.therapist.get(path))
-    assert_sound(graph)
-    assert len(graph["evidence"]) == 8
-    assert {n["status"] for n in graph["nodes"]} == {"confirmed"}
-    assert [e for e in graph["edges"] if e["kind"] == "chronologically_precedes"]
-    assert (await ok(await demo.therapist.get(f"{path}?topic=Travel")))["nodes"] == []
-    last = max(graph["evidence"].values(), key=lambda e: e["occurred_at"])
-    day = last["occurred_at"][:10]
-    only = await ok(await demo.therapist.get(f"{path}?from={day}&to={day}"))
-    assert {e["session_id"] for e in only["evidence"].values()} == {last["session_id"]}
-    one = await ok(await demo.therapist.get(f"{path}?session_id={last['session_id']}"))
-    assert one["evidence"].keys() == only["evidence"].keys() and len(one["evidence"]) == 1
-    assert (await demo.therapist.get(f"{path}?from=soon")).status_code == 422
-
-
-async def test_compare_is_chronological_and_holds_feelings_only(demo):
-    found = await ok(await demo.therapist.get(f"/clients/{demo.client_id}/compare"))
-    assert [i["value"] for e in found["entries"] for i in e["items"]] == [
-        *("Worried", "Lonely", "Excluded", "Happy", "Worried", "Lonely")
-    ]
-    times = [e["occurred_at"] for e in found["entries"]]
-    assert times == sorted(times)
 
 
 # --- Summary ---
@@ -360,13 +294,11 @@ async def test_vectors_help_ranking_and_models_never_mix(launch, monkeypatch):
     monkeypatch.setattr(embedding, "get_embedder", lambda: first)
     demo = await launch()
 
-    async def ask(query: str) -> dict[str, Any]:
-        body = {"query": query, "source": "typed"}
-        path = f"/clients/{demo.client_id}/memory/search"
-        return await ok(await demo.therapist.post(path, body))
+    async def ask(query: str) -> Retrieval:
+        return await search(demo.therapist, demo.client_id, query)
 
     found = await ask("excluded, materials, interpreter")
-    assert found["ranking_mode"] == "hybrid_vector" and found["results"][0]["quote"] == EXCLUDED
+    assert found.ranking_mode == "hybrid_vector" and found.results[0].quote == EXCLUDED
 
     # Same size, other model: the stored vectors must be ignored, not compared.
     second = FakeEmbedder("model-b")
@@ -374,7 +306,7 @@ async def test_vectors_help_ranking_and_models_never_mix(launch, monkeypatch):
     row = await db.pool().fetchrow("SELECT * FROM utterances WHERE approved_text = $1"
                                    " AND client_id = $2", EXCLUDED, demo.client_id)  # fmt: skip
     found = await ask("excluded, materials, interpreter")
-    assert found["results"][0]["quote"] == EXCLUDED
+    assert found.results[0].quote == EXCLUDED
     async with db.pool().acquire() as conn:
         await index_quietly(conn, row["id"], row["revision"], row["approved_text"], row["topic"])
     models = await db.pool().fetch(
@@ -384,8 +316,8 @@ async def test_vectors_help_ranking_and_models_never_mix(launch, monkeypatch):
 
     # Same name, other size: ranking continues without the unusable vectors.
     monkeypatch.setattr(embedding, "get_embedder", lambda: FakeEmbedder("model-a", 8))
-    assert (await ask("excluded"))["results"][0]["quote"] == EXCLUDED
+    assert (await ask("excluded")).results[0].quote == EXCLUDED
 
     second.down = True
     monkeypatch.setattr(embedding, "get_embedder", lambda: second)
-    assert (await ask("excluded"))["ranking_mode"] == "lexical"
+    assert (await ask("excluded")).ranking_mode == "lexical"
