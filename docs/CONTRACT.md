@@ -60,7 +60,7 @@ All under `/api`, JSON, `Authorization: Bearer`. Errors are `ApiError` with a st
 | DELETE `/utterances/{id}` | speaker | 204, purges everything derived |
 | POST `/sessions/{id}/related/dismiss` | therapist | `{from_utterance_id,to_utterance_id}` -> 204 |
 | GET `/clients/{id}/threads` | therapist | `Threads`: stated feelings by kind, and links between lines of different meetings. Suggestions, never causes |
-| GET `/clients/{id}/story` | therapist | `Story`: a feeling per line (said, or suggested with reasons), named moments, four framework lenses, and wants. The therapist's own reading, not shown to the client |
+| GET `/clients/{id}/story` | therapist | `Story`: a feeling per line (said, or suggested with reasons), named moments, four framework lenses, wants, and `events`: what each feeling was about, by name. The therapist's own reading, not shown to the client |
 | GET `/clients/{id}/insights` `?without=` | therapist | `Insights`: progress, returning feelings, themes, wants, good times and the last plan, each with a sentence and the lines behind it. Counts of visits, never a score or a cause. `without` leaves one session out |
 | PUT/DELETE `/clients/{id}/moments/{utterance_id}` | therapist | name a line as a key moment, `{title}` -> 204 |
 | PUT/DELETE `/clients/{id}/wants/{utterance_id}` | therapist | mark a line as something they want, `{title, met_by?}` -> 204; 422 if `met_by` was said earlier |
@@ -127,6 +127,7 @@ app/pipeline/reducer.py  phrase snapshots -> Transcript upserts                 
 app/pipeline/extract.py  extraction + validation                                          [pipeline]
 app/pipeline/retrieve.py scoped retrieval                                                 [pipeline]
 app/pipeline/threads.py  feelings by kind, links between meetings; families.py: the kinds  [pipeline]
+app/pipeline/events.py   what each feeling was about, named by keywords and word order   [pipeline]
 app/pipeline/insights.py what the visits so far say: counts, and the lines behind them     [pipeline]
 app/pipeline/summary.py  draft builder                                                    [pipeline]
 app/routers/memory.py    threads, evidence, dismissals, summary [pipeline]

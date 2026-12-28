@@ -13,6 +13,7 @@ const story: Story = {
   moments: [{ utterance_id: "l20", title: "A named moment", by: "therapist" }],
   wants: [],
   lenses: [],
+  events: [],
 };
 const entries = entriesOf(story, lines, [{ from_utterance_id: "l21", to_utterance_id: "l0", meaning: "x" }]);
 

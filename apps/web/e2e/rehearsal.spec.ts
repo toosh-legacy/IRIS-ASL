@@ -60,6 +60,8 @@ test("the demo script works as it is written", async ({ page: patient, context }
   await notes.getByRole("button", { name: "Save note" }).click();
   await notes.getByRole("button", { name: "Share with patient" }).click();
   await expect(notes.getByText("Shared with patient")).toBeVisible();
+  await expect(therapist.getByRole("region", { name: "What Jordan felt, and about what" })).toBeVisible();
+  await therapist.evaluate(() => window.scrollTo(0, 0));
   await shot(therapist, "08-review");
   await patient.getByRole("link", { name: "Back to your home page" }).click();
   await patient.getByRole("link", { name: "Shared with you" }).click();

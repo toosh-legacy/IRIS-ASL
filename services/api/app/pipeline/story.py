@@ -16,6 +16,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
 from app.models.contracts import Evidence, Lens, LensLink, LensStep, Moment, Story, StoryPoint
+from app.pipeline.events import name_events
 from app.pipeline.extract import client_feelings
 from app.pipeline.families import FAMILIES, family_of
 from app.pipeline.lexicon import concepts
@@ -545,4 +546,9 @@ def tell(
                 links=_links(framework.id, steps, name),
             )
         )
-    return Story(points=points, moments=_moments(entries, named or {}), lenses=lenses)
+    return Story(
+        points=points,
+        moments=_moments(entries, named or {}),
+        lenses=lenses,
+        events=name_events(evidence, passages, points, named or {}),
+    )

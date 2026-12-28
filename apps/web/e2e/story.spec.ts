@@ -65,7 +65,7 @@ test("home prepares the next call, and people show what stands out", async ({ br
   // The review draws the visit it is about.
   const { visits } = await rest<Insights>(request, demo, "therapist", `/clients/${demo.client_id}/insights`);
   await page.goto(`/review/${visits[0].session_id}`);
-  await expect(page.getByRole("region", { name: "What Jordan said they felt" }).getByRole("img", { name: /^Feelings in order/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "What Jordan felt, and about what" }).getByRole("group", { name: /^Clock of/ })).toBeVisible();
   await axe(page);
   expect(problems).toEqual([]);
 });

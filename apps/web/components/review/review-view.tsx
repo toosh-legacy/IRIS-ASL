@@ -6,8 +6,8 @@ import { LoadError, PageShell, Skeleton } from "@/components/ui/page-shell";
 import { SessionNotes } from "./session-notes";
 import { useApi } from "@/lib/use-api";
 import { buttonClass } from "@/components/ui/button";
-import { type Felt, FeelingLine } from "@/components/insights/feeling-line";
-import { ChipLabel, chipClass } from "@/components/story/chip";
+import { happenings } from "@/components/insights/event-model";
+import { SessionClock } from "@/components/insights/session-clock";
 import type { SessionState, Story, Transcript } from "@/lib/types";
 import { TherapistOnly } from "@/components/patients/therapist-only";
 import { formatClock, formatDate } from "@/lib/format";
@@ -107,31 +107,18 @@ function ReviewBody({ sessionId }: { sessionId: string }) {
   );
 }
 
-/** The visit in one picture: the feelings said, in the order they came. */
+/** The visit in one picture: a clock of what was talked about, with the feeling said about each. */
 function Visit({ clientId, name, lines }: { clientId: string; name: string; lines: Transcript[] }) {
   const story = useApi<Story>(`/clients/${clientId}/story`);
-  const said = new Map(lines.map((line) => [line.utterance_id, line]));
-  const felt: Felt[] = (story.data?.points ?? []).flatMap((point) => {
-    const line = said.get(point.utterance_id);
-    return line && point.origin !== "suggested" ? [{ point, at: line.t_start_ms, text: line.text }] : [];
-  });
-  if (!felt.length) return null;
-  const kinds = [...new Map(felt.map(({ point }) => [point.value, point])).values()];
+  const events = happenings(story.data?.events ?? [], lines);
+  if (!events.length) return null;
+  const span = { from: lines[0].t_start_ms, to: Math.max(...lines.map((line) => line.t_end_ms)) };
   return (
-    <section aria-labelledby="visit-title" className={`mt-8 grid grid-cols-[minmax(0,1fr)] items-center gap-x-10 gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] ${card}`}>
-      <div>
-        <h2 id="visit-title" className="text-xl font-semibold">
-          What {name} said they felt
-        </h2>
-        <ul className="mt-3 flex flex-wrap gap-2">
-          {kinds.map((point) => (
-            <li key={point.value} className={`flex min-w-0 items-center gap-1 rounded-control border px-2 py-0.5 text-[0.9375rem] font-medium ${chipClass(point)}`}>
-              <ChipLabel point={point} />
-            </li>
-          ))}
-        </ul>
-      </div>
-      <FeelingLine felt={felt} />
+    <section aria-labelledby="visit-title" className={`mt-8 ${card}`}>
+      <h2 id="visit-title" className="mb-4 text-xl font-semibold">
+        What {name} felt, and about what
+      </h2>
+      <SessionClock events={events} span={span} wide />
     </section>
   );
 }

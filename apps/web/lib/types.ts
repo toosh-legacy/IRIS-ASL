@@ -188,11 +188,23 @@ export interface Lens {
   steps: { utterance_id: string; part: string }[];
   links: LensLink[];
 }
+/** What a feeling was about, in the person's words or the therapist's title. */
+export interface StoryEvent {
+  /** The line with the feeling, and the line that names the event. They can be the same one. */
+  utterance_id: string;
+  from_utterance_id: string;
+  /** Empty when nothing close by names one. */
+  title: string;
+  /** Who or what it was with, when the title does not say. */
+  tag: string;
+  feelings: StoryPoint[];
+}
 export interface Story {
   points: StoryPoint[];
   moments: Moment[];
   wants: Want[];
   lenses: Lens[];
+  events: StoryEvent[];
 }
 /** The story engine on a call that is still going. Only the therapist can ask for it. */
 export interface Reading {
@@ -205,6 +217,7 @@ export interface Reading {
   wants: Want[];
   /** What earlier visits hold on the matter being talked about now. */
   recall: Theme | null;
+  events: StoryEvent[];
   call: CallSoFar;
   /** Open wants whose matter was named in this call: the want's line, and the matter. */
   raised: Record<string, string>;

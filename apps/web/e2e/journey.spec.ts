@@ -27,6 +27,12 @@ test("one person joins, and the whole call runs by itself through to the review"
   const side = meeting.insights(page);
   const feeling = side.getByRole("button", { name: /^Feeling now/ });
   await expect(feeling).toContainText("Relieved");
+  // The call as events with a name, as a clock, and as a line.
+  await expect(side.getByRole("list", { name: /^Events/ })).toContainText(/A colleague shared the slides ahead of time\s*Relieved/);
+  await side.getByRole("radio", { name: "Clock" }).check();
+  await expect(side.getByRole("img", { name: /^Clock of \d+ minutes.*A colleague shared the slides ahead of time: Relieved/ })).toBeVisible();
+  await axe(page);
+  await side.getByRole("radio", { name: "Line" }).check();
   await expect(side.getByRole("img", { name: /^Feelings in order: Relieved/ })).toBeVisible();
   // How the call is going, as it goes: a count, what it is around, and the last visit beside it.
   await expect(side.getByRole("region", { name: "What the feelings are around" })).toContainText("Slides: 0 unpleasant, 1 pleasant");

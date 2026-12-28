@@ -5,9 +5,12 @@ import { type ReactNode, useId, useState } from "react";
 import { formatClock, formatDate } from "@/lib/format";
 import { ChipLabel, chipClass } from "@/components/story/chip";
 import type { CallSoFar, Insights as History, Reading, Retrieval, SessionState, StoryPoint, Theme, Transcript, UtteranceContext, VisitSeen } from "@/lib/types";
+import { type Happened, happenings } from "./event-model";
+import { EventList } from "./events";
 import { type Felt, FeelingLine } from "./feeling-line";
 import { Agreed, GoodTimes, hasAgreed, HistoryGraphs, Words } from "./history";
 import { isComplete, topics } from "./insight-model";
+import { SessionClock } from "./session-clock";
 import { Sides, SidesKey } from "./two-sides";
 import { useApi } from "@/lib/use-api";
 
@@ -76,14 +79,7 @@ export function Insights({ session, transcripts, contexts, retrieval }: Props) {
         </button>
         <Section title="This call">
           {call?.moving ? <p className="mb-2 leading-snug font-medium">{call.moving}</p> : null}
-          <FeelingLine felt={felt.filter(({ point }) => point.origin !== "suggested")} span={span} />
-          <ul aria-label="Feelings so far, the latest first" className="mt-2 flex flex-wrap gap-1.5 empty:hidden">
-            {[...new Map(felt.toReversed().map(({ point }) => [point.value, point])).values()].slice(0, 4).map((point) => (
-              <li key={point.value} className="flex min-w-0">
-                <Chip point={point} />
-              </li>
-            ))}
-          </ul>
+          <Pictures events={happenings(reading?.events ?? [], transcripts)} felt={felt} span={span} />
         </Section>
         <Section title="Talking about">
           <p className="text-lg leading-snug font-medium">
@@ -119,6 +115,52 @@ export function Insights({ session, transcripts, contexts, retrieval }: Props) {
         ) : null}
       </Bar>
       {past ? <HistoryBar session={session} onClose={() => setPast(false)} /> : null}
+    </>
+  );
+}
+
+const PICTURES = ["Events", "Clock", "Line"] as const;
+/** Named events are quickest to read. The clock shows where in the call they were, the line which way it goes. */
+const LATEST = 4;
+
+function Pictures({ events, felt, span }: { events: Happened[]; felt: Felt[]; span: { from: number; to: number } }) {
+  const [view, setView] = useState<(typeof PICTURES)[number]>("Events");
+  const name = useId();
+  const older = events.length - LATEST;
+  return (
+    <>
+      <fieldset className="mb-3">
+        <legend className="sr-only">Picture of this call</legend>
+        <div className="flex flex-wrap gap-1 rounded-control bg-tray p-1">
+          {PICTURES.map((option) => (
+            <label key={option} className={`relative flex min-h-9 flex-1 items-center justify-center rounded-md px-1 text-[0.9375rem] transition-colors duration-150 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-pleasant ${option === view ? "bg-raised font-medium" : "text-soft"}`}>
+              <input type="radio" name={name} checked={option === view} onChange={() => setView(option)} className="absolute inset-0 size-full cursor-pointer opacity-0" />
+              <span className="pointer-events-none">{option}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {view === "Line" ? (
+        <>
+          <FeelingLine felt={felt.filter(({ point }) => point.origin !== "suggested")} span={span} />
+          <ul aria-label="Feelings so far, the latest first" className="mt-2 flex flex-wrap gap-1.5 empty:hidden">
+            {[...new Map(felt.toReversed().map(({ point }) => [point.value, point])).values()].slice(0, 4).map((point) => (
+              <li key={point.value} className="flex min-w-0">
+                <Chip point={point} />
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : view === "Clock" ? (
+        <SessionClock events={events} span={span} live />
+      ) : events.length ? (
+        <>
+          <EventList events={events.slice(-LATEST)} />
+          {older > 0 ? <p className="mt-2 text-sm text-soft">{older} earlier, on the clock</p> : null}
+        </>
+      ) : (
+        <p className="text-mist">Events appear here with the feeling that was said about them.</p>
+      )}
     </>
   );
 }

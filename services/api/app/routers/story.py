@@ -203,6 +203,7 @@ async def reading(session_id: str, user: CurrentUser) -> Reading:
         so_far=[p for p in told.points if p.utterance_id in here],
         wants=wants,
         recall=await asyncio.to_thread(_recall, before, said, told),
+        events=[e for e in told.events if e.utterance_id in here],
         call=history.call_so_far(now, before, told),
         raised=history.raised(now, before, wants),
     )

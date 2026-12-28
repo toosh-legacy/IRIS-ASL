@@ -11,8 +11,14 @@ the history as a second bar. Each history graph answers one question: a sentence
 **Portal:** the month fills the left and stays put, always six rows, with its key under the title. Everything that
 changes sits on the right. Each kind of day has a color, an icon and a word. Rows are links; text is not.
 
+**A call as a picture:** events have names, not times. The list is the first view because straight time lines are read
+[faster than round ones](https://www.cg.tuwien.ac.at/research/publications/2019/waldner-2019-rld/waldner-2019-rld-paper.pdf), with
+[about as many mistakes either way](https://vis.khoury.northeastern.edu/pubs/DiBartolomeo2020EvaluatingEffectTimeline). The clock
+answers where in the session something was, so the review opens with it, names written around it. No pie: it would
+only repeat one share that the sentence above already gives.
+
 **Therapist's side:** the same counts everywhere, larger the closer you look: a brief beside the calendar, a row in
-**People**, four tiles that choose the graph on a person's page, one line for the visit on its review. Teal is always
+**People**, four tiles that choose the graph on a person's page, a clock of the visit on its review. Teal is always
 pleasant, orange always unpleasant, and a word or a side says it too.
 
 **Front page:** the only page with a large type scale and a character. Moss, the mascot, is drawn for this

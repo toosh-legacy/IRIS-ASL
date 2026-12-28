@@ -205,6 +205,16 @@ class Moment(Wire):
     by: Literal["therapist", "words"]
 
 
+class Event(Wire):
+    """What a feeling was about, in the person's words or the therapist's title."""
+
+    utterance_id: str  # the line with the feeling
+    from_utterance_id: str  # the line that names the event, which can be the same one
+    title: str  # empty when nothing close by names one
+    tag: str = ""  # who or what it was with, when the title does not say
+    feelings: list[StoryPoint]
+
+
 class Want(Wire):
     """Something the person said they want, and the later line where it came true, if it has."""
 
@@ -241,6 +251,7 @@ class Story(Wire):
     moments: list[Moment] = Field(default_factory=list)
     wants: list[Want] = Field(default_factory=list)
     lenses: list[Lens] = Field(default_factory=list)
+    events: list[Event] = Field(default_factory=list)
 
 
 class InsightLine(Wire):
@@ -370,6 +381,7 @@ class Reading(Wire):
     wants: list[Want] = Field(default_factory=list)
     # What earlier visits hold on the matter being talked about now.
     recall: Theme | None = None
+    events: list[Event] = Field(default_factory=list)
     call: CallSoFar = Field(default_factory=CallSoFar)
     # Open wants whose matter was named in this call: the want's line -> the matter.
     raised: dict[str, str] = Field(default_factory=dict)
