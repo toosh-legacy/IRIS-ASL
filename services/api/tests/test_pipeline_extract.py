@@ -1,3 +1,5 @@
+import json
+from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 from typing import Any
 
@@ -8,7 +10,7 @@ import pytest
 from app.config import Settings
 from app.pipeline import extract as module
 from app.pipeline.extract import Candidate, extract, extract_with_rules, validate
-from app.providers import llm
+from app.providers import budget, llm
 from tests.eval.run import CASES, score_retrieval
 
 C1 = "Today I felt relieved because a colleague shared the slides ahead of time."
@@ -210,9 +212,11 @@ class FakeClaude:
 
 def use_model(monkeypatch, answer: Any) -> FakeClaude:
     fake = FakeClaude(answer)
-    settings = SimpleNamespace(llm_provider="anthropic", llm_model="claude-opus-5-6")
+    settings = SimpleNamespace(
+        llm_provider="anthropic", llm_model="claude-opus-5-6", llm_budget_usd=10
+    )
     monkeypatch.setattr(module, "get_settings", lambda: settings)
-    monkeypatch.setattr(module, "client_for", lambda _: fake)
+    monkeypatch.setattr(llm, "client_for", lambda _: fake)
     return fake
 
 
@@ -231,7 +235,8 @@ def reply(stop: str = "end_turn", utterance_id: str = "u") -> SimpleNamespace:
         needs_clarification=False,
         clarification_reason=None,
     )
-    return SimpleNamespace(stop_reason=stop, parsed_output=output)
+    usage = SimpleNamespace(input_tokens=1000, output_tokens=200)
+    return SimpleNamespace(stop_reason=stop, parsed_output=output, usage=usage)
 
 
 async def test_model_output_goes_through_the_validator(monkeypatch):
@@ -290,8 +295,8 @@ async def test_the_real_sdk_sends_a_request_the_api_can_parse(monkeypatch):
         max_retries=0,
         http_client=transport.AsyncClient(transport=transport.MockTransport(answer)),
     )
-    output = await llm.extract_with_model(client, "claude-opus-5-6", C1, "u", [])
-    assert output.items[0].source_span == "I felt relieved"
+    answer = await llm.ask_claude(client, "claude-opus-5-6", C1)
+    assert answer.output.items[0].source_span == "I felt relieved"
     assert b'"output_config"' in seen[0].content and b'"json_schema"' in seen[0].content
 
 
@@ -393,10 +398,121 @@ def test_a_real_cause_with_a_negative_word_is_still_heard():
 @pytest.mark.parametrize(
     ("given", "provider"),
     [
-        ({"llm_api_key": "k"}, "anthropic"),
+        ({"llm_api_key": "sk-ant-k"}, "anthropic"),
+        ({"llm_api_key": "sk-proj-k"}, "openai"),
         ({"llm_api_key": "k", "llm_provider": "off"}, "off"),
         ({"llm_api_key": ""}, ""),
     ],
 )
-def test_a_key_is_all_it_takes_to_use_the_model(given, provider):
+def test_a_key_is_all_it_takes_to_use_the_model(monkeypatch, given, provider):
+    monkeypatch.delenv("LLM_PROVIDER")
     assert Settings(_env_file=None, **given).llm_provider == provider
+
+
+@pytest.mark.parametrize(
+    ("key", "model", "used"),
+    [
+        ("sk-proj-k", "", "gpt-6-luna"),
+        ("sk-proj-k", "claude-opus-5-6", "gpt-6-luna"),
+        ("sk-proj-k", "gpt-6.1-terra", "gpt-6.1-terra"),
+        ("sk-ant-k", "", "claude-opus-5-6"),
+        ("sk-ant-k", "gpt-6-luna", "claude-opus-5-6"),
+    ],
+)
+def test_the_model_belongs_to_the_provider(monkeypatch, key, model, used):
+    monkeypatch.delenv("LLM_PROVIDER")
+    assert Settings(_env_file=None, llm_api_key=key, llm_model=model).llm_model == used
+
+
+# --- OpenAI and the spending limit ---
+
+
+def use_openai(monkeypatch, answer: Any, limit: float = 10) -> list[httpx.Request]:
+    seen: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    settings = SimpleNamespace(
+        llm_provider="openai", llm_model="gpt-6-luna", llm_budget_usd=limit, llm_api_key="sk-x"
+    )
+    monkeypatch.setattr(module, "get_settings", lambda: settings)
+    transport = httpx.MockTransport(respond)
+    monkeypatch.setattr(llm, "openai_client", lambda _: httpx.AsyncClient(transport=transport))
+    return seen
+
+
+def openai_reply(status: str = "completed", **part: str) -> httpx.Response:
+    text = {"type": "output_text", "text": reply().parsed_output.model_dump_json()}
+    output = [
+        {"type": "reasoning", "summary": []},
+        {"type": "message", "content": [part or text]},
+    ]
+    usage = {"input_tokens": 1000, "output_tokens": 200}
+    return httpx.Response(200, json={"status": status, "output": output, "usage": usage})
+
+
+async def test_openai_answers_and_only_the_real_cost_is_kept(monkeypatch):
+    seen = use_openai(monkeypatch, openai_reply())
+    context = await extract(C1, "u", 1, "client", [])
+    assert [(i.value, i.origin) for i in context.items] == [("Relieved", "model")]
+    body = json.loads(seen[0].content)
+    assert body["store"] is False and body["text"]["format"]["strict"] is True
+    schema = body["text"]["format"]["schema"]
+    for part in (schema, schema["$defs"]["ModelItem"]):
+        assert part["additionalProperties"] is False
+        assert set(part["required"]) == set(part["properties"])
+    assert budget.spent() == pytest.approx(0.0002)  # 1000 in at $0.10, 200 out at $0.50
+
+
+@pytest.mark.parametrize(
+    ("answer", "charged"),
+    [
+        (httpx.Response(401, json={}), False),
+        (httpx.Response(429, json={}), False),
+        (openai_reply("incomplete"), True),
+        (openai_reply(type="refusal", refusal="no"), True),
+        (httpx.Response(200, text="<html>"), True),
+        (httpx.Response(200, json=[]), True),
+        (httpx.ReadTimeout("slow"), True),
+    ],
+)
+async def test_openai_trouble_falls_back_and_counts_what_may_be_billed(
+    monkeypatch, answer, charged
+):
+    use_openai(monkeypatch, answer)
+    context = await extract(C1, "u", 1, "client", [])
+    assert {i.origin for i in context.items} == {"rules"}
+    assert (budget.spent() > 1e-9) is charged
+
+
+async def test_nothing_is_sent_once_the_money_is_used_up(monkeypatch):
+    seen = use_openai(monkeypatch, openai_reply(), limit=1)
+    budget.reserve(0.9999, 1)
+    context = await extract(C1, "u", 1, "client", [])
+    assert seen == [] and {i.origin for i in context.items} == {"rules"}
+    assert budget.spent() == pytest.approx(0.9999)
+
+
+def test_requests_at_the_same_time_cannot_pass_the_limit():
+    budget.reserve(0, 1)
+
+    def take(_: int) -> bool:
+        try:
+            budget.reserve(0.1, 1.05)
+        except budget.OverBudget:
+            return False
+        return True
+
+    with ThreadPoolExecutor(8) as threads:
+        assert sum(threads.map(take, range(40))) == 10
+    assert budget.spent() == pytest.approx(1)
+
+
+def test_an_unknown_model_counts_as_the_dearest():
+    assert budget.cost("new-model", 10, 10) >= max(
+        budget.cost(model, 10, 10) for model in budget.PRICES
+    )

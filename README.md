@@ -115,9 +115,9 @@ words leave the server. The first start downloads it once (130 MB). Without it, 
 `EMBEDDING_PROVIDER=words`, lines are matched by shared words. Kinds of feeling follow the
 [GoEmotions](https://arxiv.org/abs/2005.00547) categories, applied only to words the signer said.
 
-Optional: put a Claude key in `LLM_API_KEY` in `.env` and restart. Claude then names what each feeling was about
+Optional: put an OpenAI or Claude key in `LLM_API_KEY` in `.env` and restart. The model then names what each feeling was about
 and reads the context, instead of the built-in keywords. `python scripts/ai_check.py` tests the key with one made-up
-sentence. Separately, an
+sentence and shows the spending. The app stops asking the model at `LLM_BUDGET_USD` ($10 in total by default). Separately, an
 OpenAI-compatible embedding endpoint adds vector ranking (with the built-in database on Linux, only on
 processors with AVX-512). Both send approved or live caption text to
 that provider, so cover it in the consent you ask for.

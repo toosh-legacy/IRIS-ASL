@@ -6,6 +6,7 @@ import json
 import os
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 os.environ.update(
@@ -20,7 +21,7 @@ os.environ.update(
     COMMANDS_PER_MINUTE="100000",
     SIGN_SPEAK_API_KEY="",
     STT_PROVIDER="",
-    LLM_PROVIDER="",
+    LLM_PROVIDER="off",  # a key in .env must never be spent by a test
     EMBEDDING_PROVIDER="words",
 )
 
@@ -31,7 +32,7 @@ import pytest
 from app import db, providers
 from app.live import LiveSession, registry
 from app.main import app
-from app.providers import Phrase, ProviderUpdate
+from app.providers import Phrase, ProviderUpdate, budget
 from app.ratelimit import limiter
 
 ORIGIN = "http://localhost:3000"
@@ -63,6 +64,11 @@ def nobody_stands_in(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyP
 
     if not request.node.get_closest_marker("simulation"):
         monkeypatch.setattr(LiveSession, "_stand_in", absent)
+
+
+@pytest.fixture(autouse=True)
+def own_ledger(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(budget, "LEDGER", tmp_path / "spend.sqlite")
 
 
 @pytest.fixture(autouse=True)

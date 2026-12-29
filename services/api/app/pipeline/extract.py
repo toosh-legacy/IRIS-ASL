@@ -6,7 +6,7 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from app.config import get_settings
+from app.config import LLM_MODELS, get_settings
 from app.models.contracts import (
     ContextItem,
     ContextKind,
@@ -18,7 +18,7 @@ from app.models.contracts import (
 )
 from app.pipeline.feelings import QUOTED, Feeling, find_feelings, sentences, tokenize
 from app.pipeline.lexicon import TOPICS, stem, topic_of, words
-from app.providers.llm import LlmUnavailable, client_for, extract_with_model
+from app.providers.llm import LlmUnavailable, read_line
 
 log = logging.getLogger(__name__)
 
@@ -64,12 +64,9 @@ async def extract(
     if speaker != "client":
         return UtteranceContext(utterance_id=utterance_id, source_revision=revision)
     settings = get_settings()
-    if settings.llm_provider == "anthropic" and not local_only:
+    if settings.llm_provider in LLM_MODELS and not local_only:
         try:
-            async with client_for(settings) as client:
-                output = await extract_with_model(
-                    client, settings.llm_model, text, utterance_id, recent
-                )
+            output = await read_line(settings, text, utterance_id, recent)
         except LlmUnavailable:
             pass  # The rules engine answers instead, and its items say so (origin "rules").
         except Exception as exc:

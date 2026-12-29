@@ -25,7 +25,7 @@ os.environ |= {
     "AUTH_MODE": "demo",
     "COMMANDS_PER_MINUTE": "1000000",
     # Rules and word matching only, so the result is the same on every machine and costs nothing.
-    "LLM_PROVIDER": "",
+    "LLM_PROVIDER": "off",
     "EMBEDDING_PROVIDER": "",
 }
 

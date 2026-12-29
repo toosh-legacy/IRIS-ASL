@@ -150,8 +150,17 @@ The code relies on each of these, and the pages do not settle them:
 
 ## Context model (optional, separate provider)
 
-`LLM_API_KEY` in `.env` switches this on (`LLM_PROVIDER=off` keeps it off). It names events and sends settled client lines, plus up to four earlier lines, to the Claude API
-(`claude-opus-5-6` by default). Without a key nothing is sent. It has not been run against the live API. That
-model requires 30-day data retention, so participants' consent must cover it. The request enables
+`LLM_API_KEY` in `.env` switches this on (`LLM_PROVIDER=off` keeps it off). It names events and sends settled client lines, plus up to four earlier lines, to OpenAI's Responses API
+(`gpt-6-luna`, with `store: false`) or the Claude API (`claude-opus-5-6`); the key decides which. Without a key
+nothing is sent. Neither has been run against the live API. The Claude
+model requires 30-day data retention, so participants' consent must cover it. The Claude request enables
 server-side fallback, so another Claude model may answer if the first declines. If the call fails, the
 built-in rules answer and their items are marked `rules`.
+
+`LLM_BUDGET_USD` (10 by default) is a total for this machine, not a monthly amount. Each request sets aside
+its highest possible cost before it is sent, and is not sent if that would pass the limit; keywords then name
+the events. The count is in `.local/ai_spend.sqlite`, at the list prices in `app/providers/budget.py`. Deleting
+that file or using the key elsewhere is not seen by the app, so set a hard limit at the provider too.
+
+This limit does not cover Sign-Speak. It bills recognized signing by the second, and sign activity detection
+(which the app uses) for each connected minute, at rates it does not publish. Limit that key in its dashboard.

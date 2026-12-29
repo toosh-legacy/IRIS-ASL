@@ -1,9 +1,10 @@
-"""Checks the key that lets Claude name events, with one made-up sentence.
+"""Checks the key that lets a model name events, with one made-up sentence.
 
   python scripts/ai_check.py
 
-Put LLM_API_KEY in .env first. Without a key the built-in keywords do the naming. This sends one
-fictional line to the Claude API, which costs well under a cent. The key is never printed.
+Put LLM_API_KEY in .env first: an OpenAI key (sk-...) or a Claude key (sk-ant-...). Without a key
+the built-in keywords do the naming. This sends one fictional line, which costs well under a cent,
+and shows what has been spent of LLM_BUDGET_USD. The key is never printed.
 """
 
 from __future__ import annotations
@@ -21,20 +22,20 @@ LINE = "I felt unhappy after my office presentation for the symposium."
 
 
 async def main() -> int:
-    from app.config import Settings
+    from app.config import LLM_MODELS, Settings
     from app.pipeline.extract import Candidate, validate
-    from app.providers.llm import LlmUnavailable, client_for, extract_with_model
+    from app.providers import budget
+    from app.providers.llm import LlmUnavailable, read_line
 
     settings = Settings(app_mode="fixture", auth_mode="demo")
-    if settings.llm_provider != "anthropic" or not settings.llm_api_key:
+    if settings.llm_provider not in LLM_MODELS or not settings.llm_api_key:
         print("FAIL  LLM_API_KEY is empty (or LLM_PROVIDER=off). Keywords name the events.")
         return 1
     try:
-        async with client_for(settings) as client:
-            found = await extract_with_model(client, settings.llm_model, LINE, "check", [])
+        found = await read_line(settings, LINE, "check", [])
     except LlmUnavailable:
-        print("FAIL  Claude did not answer. The line above says why: 401 is a wrong key,")
-        print("      400 often an account without credits, 429 too many requests.")
+        print(f"FAIL  {settings.llm_model} did not answer. The line above says why: 401 is a wrong")
+        print("      key, 404 a model this key cannot use, 429 or 400 often no credit left.")
         return 1
     context = validate(
         [Candidate(i.kind, i.value, i.subject, i.time_context, i.source_span) for i in found.items],
@@ -48,6 +49,7 @@ async def main() -> int:
     print(f"OK    {settings.llm_model} answered.\n      Line:  {LINE}")
     for item in context.items:
         print(f"      {item.kind}: {item.value}")
+    print(f"Spent ${budget.spent():.4f} of ${settings.llm_budget_usd:.2f} (LLM_BUDGET_USD).")
     return 0
 
 

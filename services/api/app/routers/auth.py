@@ -2,7 +2,7 @@ import asyncio
 
 from fastapi import APIRouter, Request
 
-from app.config import get_settings
+from app.config import LLM_MODELS, get_settings
 from app.db import pool
 from app.errors import ApiException
 from app.models.contracts import AuthResult, ClientRef, LoginBody, Me
@@ -80,7 +80,7 @@ async def config() -> dict[str, object]:
         return "live" if ready else "unavailable"
 
     key = bool(settings.sign_speak_api_key)
-    model = settings.llm_provider == "anthropic" and bool(settings.llm_api_key)
+    model = settings.llm_provider in LLM_MODELS and bool(settings.llm_api_key)
     vectors = get_embedder() is not None
     return {
         "mode": settings.app_mode,

@@ -2,10 +2,11 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal, Self
 
-from pydantic import field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[3]
+LLM_MODELS = {"openai": "gpt-6-luna", "anthropic": "claude-opus-5-6"}
 
 
 class Settings(BaseSettings):
@@ -34,9 +35,10 @@ class Settings(BaseSettings):
     sign_speak_base_url: str = "https://api.sign-speak.com/v1"
     stt_provider: Literal["sign-speak", "off"] = "sign-speak"  # one key does signing and speech
 
-    llm_provider: Literal["", "anthropic", "off"] = ""
+    llm_provider: Literal["", "openai", "anthropic", "off"] = ""
     llm_api_key: str = ""
-    llm_model: str = "claude-opus-5-6"
+    llm_model: str = ""  # empty = the provider's entry in LLM_MODELS
+    llm_budget_usd: float = Field(default=10.0, ge=0, allow_inf_nan=False)  # total, not monthly
     embedding_provider: str = "local"
     embedding_base_url: str = ""
     embedding_api_key: str = ""
@@ -67,7 +69,14 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def check(self) -> Self:
         if self.llm_api_key and not self.llm_provider:
-            self.llm_provider = "anthropic"  # a key is all it takes
+            # A key is all it takes: Claude keys start with sk-ant-, OpenAI keys with sk-.
+            claude = self.llm_api_key.startswith("sk-ant-")
+            self.llm_provider = "anthropic" if claude else "openai"
+        default = LLM_MODELS.get(self.llm_provider, "")
+        # A Claude model left in .env next to an OpenAI key, or the reverse, cannot work.
+        mixed = self.llm_model.startswith("claude") != (self.llm_provider == "anthropic")
+        if default and (not self.llm_model or mixed):
+            self.llm_model = default
         real = self.app_mode == "live" or self.auth_mode == "password"
         if real and len(self.secret_key) < 32:
             raise ValueError("SECRET_KEY of at least 32 characters is required outside the demo")

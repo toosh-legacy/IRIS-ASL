@@ -569,6 +569,7 @@ def test(names: list[str], extra: list[str]) -> int:
         db_task(server_db, "ensure", name)
         try:
             fast = {**mode_env(False), "FIXTURE_SPEED": "5", "DEMO_LAUNCH_PER_MINUTE": "1000"}
+            fast["LLM_PROVIDER"] = "off"  # a key in .env must never be spent by a test
             fast["DEMO_DATA"] = "small"
             started.append(
                 start_api(api_env(db, web_port, api_port, **fast), api_port, logs / "e2e-api.log")

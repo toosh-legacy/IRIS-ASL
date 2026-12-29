@@ -1,16 +1,21 @@
-"""Optional Claude extraction. Returns untrusted candidates; app/pipeline/extract.py validates."""
+"""Optional model extraction, by OpenAI or Claude.
+
+Returns untrusted candidates; app/pipeline/extract.py validates.
+"""
 
 from __future__ import annotations
 
 import json
 import logging
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple
 
-from pydantic import BaseModel, ValidationError
+import httpx
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 from app.config import Settings, get_settings
 from app.models.contracts import ContextKind, Subject, TimeContext
 from app.pipeline.lexicon import TOPICS
+from app.providers import budget
 
 if TYPE_CHECKING or get_settings().llm_provider == "anthropic":
     # The SDK is most of the API's start-up time, so load it only when it is configured, and then
@@ -22,6 +27,9 @@ log = logging.getLogger(__name__)
 TIMEOUT_S = 8.0  # Core gives the whole step 12 s; the rules must still get their turn.
 MAX_CONTEXT_LINES = 4
 MAX_CONTEXT_CHARS = 400
+MAX_OUTPUT_TOKENS = 4000
+FORMAT_TOKENS = 2000  # more than the answer format adds to a request
+OPENAI_URL = "https://api.openai.com/v1/responses"
 
 SYSTEM = """\
 You organize statements for a communication companion. Extract only information explicitly \
@@ -50,6 +58,8 @@ judgement out of it. Add none if the utterance names no event."""
 
 
 class ModelItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # OpenAI requires closed objects
+
     kind: ContextKind
     value: str
     subject: Subject
@@ -58,6 +68,8 @@ class ModelItem(BaseModel):
 
 
 class ModelOutput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     utterance_id: str
     topic: str | None
     items: list[ModelItem]
@@ -66,7 +78,110 @@ class ModelOutput(BaseModel):
 
 
 class LlmUnavailable(Exception):
-    pass
+    """`free`: the provider turned the request away, so it cost nothing."""
+
+    def __init__(self, free: bool = False) -> None:
+        super().__init__()
+        self.free = free
+
+
+class Answer(NamedTuple):
+    output: ModelOutput
+    input_tokens: int
+    output_tokens: int
+
+
+async def read_line(
+    settings: Settings, text: str, utterance_id: str, recent: list[str]
+) -> ModelOutput:
+    """The only way to the paid model: nothing is sent once the spending limit is reached."""
+    model = settings.llm_model
+    content = _payload(text, utterance_id, recent)
+    # A token is at least one byte, so this is never less than the real number.
+    most_in = len((SYSTEM + content).encode()) + FORMAT_TOKENS
+    held = budget.cost(model, most_in, MAX_OUTPUT_TOKENS)
+    try:
+        budget.reserve(held, settings.llm_budget_usd)
+    except budget.OverBudget:
+        log.warning("context model not asked: LLM_BUDGET_USD is used up")
+        raise LlmUnavailable(free=True) from None
+    try:
+        if settings.llm_provider == "openai":
+            async with openai_client(settings) as http:
+                answer = await ask_openai(http, model, content)
+        else:
+            async with client_for(settings) as client:
+                answer = await ask_claude(client, model, content)
+    except LlmUnavailable as exc:
+        if exc.free:
+            budget.give_back(held)
+        raise
+    budget.give_back(held - budget.cost(model, answer.input_tokens, answer.output_tokens))
+    if answer.output.utterance_id != utterance_id:
+        log.warning("context model answered for another utterance")
+        raise LlmUnavailable
+    return answer.output
+
+
+def _payload(text: str, utterance_id: str, recent: list[str]) -> str:
+    payload = {
+        "topics": list(TOPICS),
+        "earlier_lines": [line[-MAX_CONTEXT_CHARS:] for line in recent[-MAX_CONTEXT_LINES:]],
+        "utterance": {"id": utterance_id, "text": text},
+    }
+    return json.dumps(payload, ensure_ascii=False)
+
+
+def openai_client(settings: Settings) -> httpx.AsyncClient:
+    headers = {"Authorization": f"Bearer {settings.llm_api_key}"}
+    return httpx.AsyncClient(headers=headers, timeout=TIMEOUT_S)
+
+
+async def ask_openai(http: httpx.AsyncClient, model: str, content: str) -> Answer:
+    body = {
+        "model": model,
+        "instructions": SYSTEM,
+        "input": content,
+        "reasoning": {"effort": "low"},
+        "max_output_tokens": MAX_OUTPUT_TOKENS,
+        "store": False,
+        "text": {
+            "format": {
+                "type": "json_schema",
+                "name": "statements",
+                "schema": ModelOutput.model_json_schema(),
+                "strict": True,
+            }
+        },
+    }
+    try:
+        res = await http.post(OPENAI_URL, json=body)
+    except httpx.HTTPError as exc:
+        log.warning("context model unreachable: %s", type(exc).__name__)
+        raise LlmUnavailable from None
+    if res.status_code != 200:
+        log.warning("context model error: status=%s", res.status_code)
+        raise LlmUnavailable(free=True)
+    try:
+        found: dict[str, Any] = res.json()
+        if found["status"] != "completed":
+            log.warning("context model stopped early")
+            raise LlmUnavailable
+        # A refusal has a part of another type, so it leaves no text and fails to parse.
+        text = "".join(
+            part["text"]
+            for item in found["output"]
+            if item["type"] == "message"
+            for part in item["content"]
+            if part["type"] == "output_text"
+        )
+        usage = found["usage"]
+        output = ModelOutput.model_validate_json(text)
+        return Answer(output, int(usage["input_tokens"]), int(usage["output_tokens"]))
+    except (ValueError, KeyError, TypeError, AttributeError):
+        # Never log this exception: it quotes the output, which quotes the transcript.
+        log.warning("context model returned invalid output")
+        raise LlmUnavailable from None
 
 
 def client_for(settings: Settings) -> anthropic.AsyncAnthropic:
@@ -77,22 +192,15 @@ def client_for(settings: Settings) -> anthropic.AsyncAnthropic:
     )
 
 
-async def extract_with_model(
-    client: anthropic.AsyncAnthropic, model: str, text: str, utterance_id: str, recent: list[str]
-) -> ModelOutput:
+async def ask_claude(client: anthropic.AsyncAnthropic, model: str, content: str) -> Answer:
     import anthropic
 
-    payload = {
-        "topics": list(TOPICS),
-        "earlier_lines": [line[-MAX_CONTEXT_CHARS:] for line in recent[-MAX_CONTEXT_LINES:]],
-        "utterance": {"id": utterance_id, "text": text},
-    }
     try:
         response = await client.beta.messages.parse(
             model=model,
-            max_tokens=4000,
+            max_tokens=MAX_OUTPUT_TOKENS,
             system=SYSTEM,
-            messages=[{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
+            messages=[{"role": "user", "content": content}],
             output_config={"effort": "low"},
             output_format=ModelOutput,
             betas=["server-side-fallback-2026-07-01"],
@@ -100,7 +208,7 @@ async def extract_with_model(
         )
     except anthropic.APIStatusError as exc:
         log.warning("context model error: status=%s", exc.status_code)
-        raise LlmUnavailable from None
+        raise LlmUnavailable(free=True) from None
     except anthropic.AnthropicError as exc:
         log.warning("context model unreachable: %s", type(exc).__name__)
         raise LlmUnavailable from None
@@ -111,7 +219,5 @@ async def extract_with_model(
     if response.stop_reason != "end_turn" or response.parsed_output is None:
         log.warning("context model stopped early: %s", response.stop_reason)
         raise LlmUnavailable
-    if response.parsed_output.utterance_id != utterance_id:
-        log.warning("context model answered for another utterance")
-        raise LlmUnavailable
-    return response.parsed_output
+    usage = response.usage
+    return Answer(response.parsed_output, usage.input_tokens, usage.output_tokens)

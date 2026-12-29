@@ -371,7 +371,7 @@ def test_the_simulation_keeps_the_pace_of_a_conversation():
 def test_the_optional_model_sdk_is_not_loaded_unless_configured():
     """It is most of the start-up time, and a restart drops every unsaved caption."""
     code = "import sys, app.main; sys.exit('anthropic' in sys.modules)"
-    env = {**os.environ, "APP_MODE": "fixture", "AUTH_MODE": "demo", "LLM_PROVIDER": ""}
+    env = {**os.environ, "APP_MODE": "fixture", "AUTH_MODE": "demo", "LLM_PROVIDER": "off"}
     cmd = [sys.executable, "-c", code]
     done = subprocess.run(cmd, env=env, cwd=ROOT / "services" / "api")  # noqa: S603
     assert done.returncode == 0

@@ -181,9 +181,9 @@ async def test_broken_model_answers_fall_back_to_the_rules(monkeypatch, answer):
     client = anthropic.AsyncAnthropic(
         api_key="test", max_retries=0, http_client=httpx2.AsyncClient(transport=transport)
     )
-    settings = SimpleNamespace(llm_provider="anthropic", llm_model="m")
+    settings = SimpleNamespace(llm_provider="anthropic", llm_model="m", llm_budget_usd=10)
     monkeypatch.setattr(extract_module, "get_settings", lambda: settings)
-    monkeypatch.setattr(extract_module, "client_for", lambda _: client)
+    monkeypatch.setattr(llm, "client_for", lambda _: client)
     context = await extract(SAD, "u", 1, "client", [])
     assert [(i.value, i.origin) for i in context.items][:1] == [("Sad", "rules")]
 
@@ -209,7 +209,7 @@ async def test_a_hostile_but_valid_answer_adds_nothing(monkeypatch):
     client = anthropic.AsyncAnthropic(
         api_key="test", max_retries=0, http_client=httpx2.AsyncClient(transport=transport)
     )
-    found = await llm.extract_with_model(client, "m", SAD, "u", [])
+    found = (await llm.ask_claude(client, "m", SAD)).output
     context = validate(
         [Candidate(i.kind, i.value, i.subject, i.time_context, i.source_span) for i in found.items],
         text=SAD,
