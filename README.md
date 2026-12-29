@@ -16,6 +16,9 @@ not replace one. Never enter real patient information.
 
 The green picture is the test browser's stand-in for a camera. Everyone shown is fictional.
 
+> **This is the demo branch.** A recorded AI signer plays the patient, so one person can show the live app.
+> Start it with `python scripts/sm.py demo --recorded` and follow [docs/DEMO.md](docs/DEMO.md). For the app itself, use `main`.
+
 ## Start it
 
 You need [Python 3.12+](https://www.python.org/downloads/), [Node.js 22+](https://nodejs.org) and

@@ -1,26 +1,58 @@
-# Demo script
+# Demo script: you and a recorded patient
 
-Under three minutes, the official limit. Everything shown is fictional.
+This branch, `demo-recorded-patient`, is for showing SignMind when nobody can sign. You are the therapist and speak
+into your microphone. The patient is a recording. `main` does not have this.
 
-**Before recording:** run `python scripts/sm.py demo` and open the address. At the bottom, choose
-**Start over with a fresh demo**, which enters as Jordan Vale, then **Demo: open Dr. Mara Ellison's side too**.
-Put the windows side by side. Do not join yet: the conversation starts when the first person joins, runs for about
-four minutes at the pace people talk, and plays once per demo.
+**What is real:** your words and the signing in the video both go to Sign-Speak during the call, and the captions and
+insights come from what it answers. Nothing on screen is typed beforehand. **What is not:** the patient is an AI signer
+made with Sign-Speak from six written sentences, and the earlier visits are fictional. The call says "recorded AI
+signer" on the picture. Say it in the video too.
 
-| Time | Do | Say |
+## Start
+
+Needs `SIGN_SPEAK_API_KEY` in `.env`. An OpenAI key there names what each feeling was about.
+
+```
+git checkout demo-recorded-patient
+python scripts/sm.py demo --recorded
+```
+
+Open the address it prints. Press **Start over with a fresh demo** before each take, go back to the front page, and press
+**Enter as a therapist**. Allow the microphone. A take uses about 1 credit.
+
+## The call
+
+**Join call**, **Join**. Wait for "Captions on" at the top, then ask, one at a time:
+
+| You say | The patient signs |
+|---|---|
+| Hi Jordan, how was your week? | I went back to the team meeting. I felt nervous. |
+| What helped you in that meeting? | My coworker sent me the slides early. I felt relieved. |
+| What was hard at work? | I was angry when my manager forgot the interpreter. |
+| What happened because of that? | I missed the decision. I felt frustrated. |
+| And how are things at home? | My sister is learning to sign. I feel proud of her. |
+| What would you like to do next? | I want to ask for an interpreter every week. |
+
+- The answers come in this order whatever you ask, so keep to the order.
+- **End each one as a question, then stop talking.** The answer starts about a second later. After a remark, like "That
+  sounds hard", the patient waits longer and then goes on with the next answer.
+- **Wait for the caption before you speak again.** It settles 4 to 10 seconds after the signing stops. You can cut that
+  wait from the video, but say that you did.
+- Captions are read anew each time, so words change ("nervous" may become "anxious"). If a line comes out wrong, show
+  it: that is what "May be misread" and asking the person are for.
+
+## Three minutes
+
+| Time | Show | Say |
 |---|---|---|
-| 0:00 | Both home pages | Signing needs your eyes. So does taking notes. SignMind keeps the therapist's eyes on the signer. It is a fictional demo and does not diagnose. |
-| 0:15 | The therapist: **Join call**, **Join**. Then the patient | Nothing to switch on. *Fixture:* these captions are simulated, and labelled so. |
-| 0:30 | Watch the captions, then "Relieved" under **Feeling now** | It shows what was said, as it is said. No reading of faces, no scores. |
-| 1:00 | Under **This call**, press a colored part of the clock | Not "unhappy at minute 20" but what it was about, in the person's words, and when it came up in earlier visits. |
-| 1:15 | Press the feeling: **History** opens on **Links** | Each small clock is a visit. The thread joins the parts about the same matter. |
-| 1:35 | Show the patient's window. Press **CC** off and on | The patient sees the call and the captions. None of the insights ever reach this side. |
-| 1:50 | **End**, **End for both**. Write a note, save, **Share with patient** | The summary is already drafted. The therapist decides what to share. |
-| 2:15 | The patient's **Shared with you** page | It is on the meeting it belongs to. |
-| 2:25 | **People**, **Jordan Vale**: **What stands out**: press the four tiles, then a clock | 22 visits. The answer first, and every quote opens its visit. |
-| 2:45 | Limits | State what was measured, and what has not been verified. |
+| 0:00 | The therapist's home page | Signing needs your eyes. So does taking notes. SignMind keeps the therapist's eyes on the signer. It is a fictional demo and does not diagnose. |
+| 0:15 | **Join call**, **Join** | I don't sign, so the patient is a recorded AI signer. The captions are read from the video live, by IRIS 5. |
+| 0:25 | The six questions | Let the captions and **Insights** speak. Point at the feeling when it changes. |
+| 1:35 | A part of the clock, then **Came up before** | Not "unhappy at minute one", but about what, in the person's words, and when it came up in earlier visits. |
+| 1:50 | Press the feeling: **History** | Each small clock is a visit. The thread joins the same matter across visits. |
+| 2:10 | **End**, **End for both**. The review | The summary is drafted. The therapist decides what to keep and share. |
+| 2:35 | **People**, **Jordan Vale** | 22 visits, and every quote opens its visit. |
+| 2:50 | Close | Captions can be wrong, and they support an interpreter, they don't replace one. |
 
-## Live recognition
-
-Record this part separately, with an adult signer who agreed to their video going to Sign-Speak, and a
-role-played script. Follow "Live mode" in the README. Do not present fixture playback as live.
+If the captions stop, press **Try again**. For a demo without any key or internet service, use `python scripts/sm.py demo`:
+there both people are simulated and there is no picture.
