@@ -34,6 +34,7 @@ MODEL_REASONS = {
 _GLUE = set("a an the to of in on at for with and i me my is am are was were be been".split())
 _PLAIN = re.compile(r"[A-Za-z0-9 .,;:'’()/&-]*[A-Za-z][A-Za-z0-9 .,;:'’()/&-]*")
 _NARRATOR = re.compile(r"\b(?:i|me|my|myself)\b", re.I)
+_SAYING_SO = re.compile(r"^I(?:['’]m|\s+(?:am|was|feel|felt|also|just|really))*\s+", re.I)
 _NEGATION = re.compile(r"\b(?:not|never|no longer|without)\b|n['’]t\b", re.I)
 # The tool never scores or labels a person clinically, even in their own words.
 _CLINICAL = re.compile(
@@ -143,6 +144,7 @@ def validate(
             reason = reason or UNSUPPORTED
             continue
         if candidate.kind == "reported_feeling":
+            value = _feeling_word(value, candidate.span, verdicts)
             problem, time = _check_feeling(candidate, value, text, verdicts)
             if problem is not None:
                 reason = reason or problem or None
@@ -193,6 +195,16 @@ def validate(
 
 def span_stems(span: str) -> set[str]:
     return {stem(w) for w in words(span)}
+
+
+def _feeling_word(value: str, span: str, verdicts: list[Feeling]) -> str:
+    """ "I felt smart for the first time" is the feeling "smart". A model may quote it all."""
+    within = f" {' '.join(words(value))} "
+    for f in verdicts:
+        label = " ".join(words(f.label))
+        if f" {label} " in within and f.label.lower() in span.lower().replace("’", "'"):
+            return f.label
+    return _SAYING_SO.sub("", value) or value
 
 
 def _check_feeling(

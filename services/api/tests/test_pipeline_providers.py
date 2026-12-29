@@ -375,3 +375,21 @@ def test_the_optional_model_sdk_is_not_loaded_unless_configured():
     cmd = [sys.executable, "-c", code]
     done = subprocess.run(cmd, env=env, cwd=ROOT / "services" / "api")  # noqa: S603
     assert done.returncode == 0
+
+
+async def test_speech_after_a_silence_is_placed_when_it_was_said(monkeypatch):
+    """In a real call the provider's audio clock stood still while nobody spoke."""
+    Api(monkeypatch, httpx.Response(201, json=MINTED))
+    await iris.start(live(stt_provider="sign-speak"), "asr", "s-gap")
+    clock = iris._clocks["s-gap"]
+    starts = []
+    for item, now, start in (("q1", 5_000, 4.0), ("q2", 17_000, 5.0)):
+        monkeypatch.setattr(clock, "now_ms", lambda now=now: now)
+        event = {
+            "type": "asr.transcript.done",
+            "item_id": item,
+            "segments": [{"id": item, "start": start, "end": start + 1, "text": "How was it?"}],
+        }
+        update = providers.parse_browser_event("therapist", "s-gap", event)
+        starts.append(update.phrases[0].start_ms)
+    assert starts == [4_000, 16_000]

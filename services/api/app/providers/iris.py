@@ -265,35 +265,31 @@ class _ErrorEvent(BaseModel):
 class _Clock:
     """Places provider times on the stream's clock.
 
-    SLR segment times count from the start of their utterance, which the provider does not
-    place on any shared clock, so an item is anchored to when its first text arrived.
-    ASR times count from the start of the call's audio.
+    An item is anchored to when its first text arrived. SLR segment times count from the start of
+    their utterance, which the provider places on no shared clock. ASR times are documented to count
+    from the start of the call's audio, but in a real call that clock did not move through silence,
+    which put a therapist's later questions before the answers.
     """
 
     def __init__(self) -> None:
         self.started = time.monotonic()
-        self.audio_start_ms = 0
         self.items: dict[str, int] = {}
 
     def now_ms(self) -> int:
         return int((time.monotonic() - self.started) * 1000)
 
-    def offset(self, modality: Modality, item_id: str, spoken_ms: int) -> int:
-        if modality == "asr":
-            return self.audio_start_ms
+    def offset(self, item_id: str, spoken_ms: int) -> int:
         return self.items.setdefault(item_id, max(0, self.now_ms() - spoken_ms))
 
 
 _clocks: OrderedDict[str, _Clock] = OrderedDict()
 
 
-def _phrases(
-    modality: Modality, clock: _Clock, event: _TranscriptEvent, done: bool
-) -> list[Phrase]:
+def _phrases(clock: _Clock, event: _TranscriptEvent, done: bool) -> list[Phrase]:
     segments = [s for s in event.segments if s.text.strip()]
     if not segments:
         return []
-    offset = clock.offset(modality, event.item_id, int(segments[-1].end * 1000))
+    offset = clock.offset(event.item_id, int(segments[-1].end * 1000))
     # A segment id changes whenever its text or times do, so position in the item is the identity.
     return [
         Phrase(
@@ -324,7 +320,7 @@ def _parse(modality: Modality, clock: _Clock, event: dict[str, Any]) -> Provider
     kind = event.get("type")
     if kind in (f"{modality}.transcript.delta", f"{modality}.transcript.done"):
         phrases = _phrases(
-            modality, clock, _TranscriptEvent.model_validate(event), str(kind).endswith("done")
+            clock, _TranscriptEvent.model_validate(event), str(kind).endswith("done")
         )
         return ProviderUpdate(phrases=phrases) if phrases else None
     if kind == "sign_activity_detection.activity" and modality == "slr":
@@ -334,7 +330,6 @@ def _parse(modality: Modality, clock: _Clock, event: dict[str, Any]) -> Provider
             state="starting", code="provider_waiting", message="Waiting for a recognition slot."
         )
     if kind == "session.admitted":
-        clock.audio_start_ms = clock.now_ms()
         return ProviderUpdate(state="active")
     if kind == "session.ended":
         reason = _Ended.model_validate(event).reason

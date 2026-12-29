@@ -402,6 +402,8 @@ def test_a_real_cause_with_a_negative_word_is_still_heard():
         ({"llm_api_key": "sk-proj-k"}, "openai"),
         ({"llm_api_key": "k", "llm_provider": "off"}, "off"),
         ({"llm_api_key": ""}, ""),
+        ({"openai_api_key": "sk-proj-k"}, "openai"),
+        ({"openai_api_key": "sk-proj-k", "llm_api_key": "sk-ant-k"}, "anthropic"),
     ],
 )
 def test_a_key_is_all_it_takes_to_use_the_model(monkeypatch, given, provider):
@@ -516,3 +518,28 @@ def test_an_unknown_model_counts_as_the_dearest():
     assert budget.cost("new-model", 10, 10) >= max(
         budget.cost(model, 10, 10) for model in budget.PRICES
     )
+
+
+@pytest.mark.parametrize(
+    ("text", "value", "kept"),
+    [
+        ("I felt smart for the first time this year.", None, ["Smart"]),
+        ("I felt left out when they laughed.", "I felt left out", ["Left out"]),
+        ("I was sad, but it was a good sad.", None, ["Sad"]),
+        ("I feel included, and a little annoyed about it.", "a little annoyed", ["Annoyed"]),
+        ("I was not annoyed.", None, []),
+        ("I love baking bread.", None, ["Love baking bread"]),
+    ],
+)
+def test_a_feeling_quoted_as_a_sentence_becomes_the_feeling(text, value, kept):
+    candidate = Candidate("reported_feeling", value or text, "client", "past", text)
+    found = validate(
+        [candidate],
+        text=text,
+        utterance_id="u",
+        revision=1,
+        origin="model",
+        topic=None,
+        reason=None,
+    )
+    assert [i.value for i in found.items] == kept

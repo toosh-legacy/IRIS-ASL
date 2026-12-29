@@ -37,6 +37,7 @@ class Settings(BaseSettings):
 
     llm_provider: Literal["", "openai", "anthropic", "off"] = ""
     llm_api_key: str = ""
+    openai_api_key: str = ""  # the usual name for it; LLM_API_KEY wins if both are set
     llm_model: str = ""  # empty = the provider's entry in LLM_MODELS
     llm_budget_usd: float = Field(default=10.0, ge=0, allow_inf_nan=False)  # total, not monthly
     embedding_provider: str = "local"
@@ -68,6 +69,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def check(self) -> Self:
+        self.llm_api_key = self.llm_api_key or self.openai_api_key
         if self.llm_api_key and not self.llm_provider:
             # A key is all it takes: Claude keys start with sk-ant-, OpenAI keys with sk-.
             claude = self.llm_api_key.startswith("sk-ant-")

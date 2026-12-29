@@ -379,8 +379,8 @@ def build_web(api_url: str, target: Path) -> Path:
 
 def scan_bundle(static: Path) -> None:
     """The browser bundle must not name or contain any server secret."""
-    keys = "SIGN_SPEAK_API_KEY LLM_API_KEY EMBEDDING_API_KEY TURN_PASSWORD SECRET_KEY"
-    names = keys.split()
+    keys = "SIGN_SPEAK_API_KEY LLM_API_KEY OPENAI_API_KEY EMBEDDING_API_KEY"
+    names = [*keys.split(), "TURN_PASSWORD", "SECRET_KEY"]
     values = [v for v in map(setting, (*names, "DATABASE_URL")) if len(v) >= 8]
     for path in static.rglob("*"):
         if path.suffix in (".js", ".css", ".map", ".json"):

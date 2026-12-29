@@ -219,6 +219,19 @@ def check_calls(report: Report, http: Any, settings: Any, secret: str) -> None:
         report.line("WARN", f"Could not confirm expiry: [{expired.status_code} {code}].")
 
 
+def show_usage(report: Report, http: Any, settings: Any) -> None:
+    """Reading it is free. Credits run out long before minutes do, and a call shows up late."""
+    params = {"start_time": int(time.time()) - 30 * 86_400}
+    try:
+        rows = http.get("/usage", headers=with_key(settings), params=params).json()["data"]
+        used = sum(row.get("credits") or 0 for row in rows)
+        media = (r["input_seconds"] for r in rows if r.get("line") != "sign_activity_detection")
+        minutes = sum(media) / 60
+    except (ValueError, KeyError, TypeError):
+        return  # nice to know, never a reason to stop
+    report.line("OK", f"Used in 30 days: {used:.2f} credits, for {minutes:.1f} minutes of media.")
+
+
 def main() -> int:
     import httpx
 
@@ -228,6 +241,7 @@ def main() -> int:
         base = settings.sign_speak_base_url.rstrip("/")
         with httpx.Client(base_url=base, timeout=15) as http:
             check_models(report, http, settings)
+            show_usage(report, http, settings)
             secret = mint(report, http, settings, "slr", 120)
             if settings.stt_provider == "sign-speak":
                 mint(report, http, settings, "asr", 120)

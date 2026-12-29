@@ -48,8 +48,10 @@ The input is one JSON object. Extract from `utterance.text` only; `earlier_lines
 resolve references and must not be quoted. `source_span` is copied character for character from \
 `utterance.text`. A reported feeling needs the speaker's own statement ("I felt excluded"), and \
 its span includes the words that show who is speaking. A denied feeling is not a feeling. \
-`value` reuses the speaker's words. "Today I felt ..." is `today`, not `current`. `topic` is one \
-of the given topics or null. The output `utterance_id` repeats the given id.
+`value` reuses the speaker's words. For a feeling it is only the feeling itself: "smart", "left \
+out", not "I felt smart". For a goal it leaves out "I want". A sensation is felt in the body. \
+"Today I felt ..." is `today`, not `current`. `topic` is one of the given topics or null. The \
+output `utterance_id` repeats the given id.
 
 If the utterance says what happened, add one `situation` item that names the event in at most \
 seven of the speaker's own words, the way a person would label it on a time line: "office \

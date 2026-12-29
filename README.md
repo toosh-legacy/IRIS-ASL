@@ -104,9 +104,9 @@ For real accounts, or a server others can reach, use `AUTH_MODE=password` instea
 signer, follow [docs/LIVE_RUN.md](docs/LIVE_RUN.md). If live recognition fails, the app says so. It never switches to
 simulated captions.
 
-> The live path is written against Sign-Speak's published `/v1` documentation and tested against a
-> local stand-in. **It has not been run against the real service**: that needs a key and a consenting
-> signer. See [docs/PROVIDER_CONTRACT.md](docs/PROVIDER_CONTRACT.md).
+> The live path has run against the real Sign-Speak service (December 29, 2026) with published videos of
+> signers and a generated avatar. The gist came through, but the same clip once turned "hopeful" into
+> "hopeless", so **captions can be wrong in ways that matter**. Nobody has signed to it live yet. See [docs/PROVIDER_CONTRACT.md](docs/PROVIDER_CONTRACT.md).
 
 Earlier lines are matched by meaning with a small open model,
 [all-MiniLM-L12-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L12-v2) (Apache-2.0), run

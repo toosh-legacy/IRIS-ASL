@@ -1,7 +1,7 @@
 # Provider contract: Sign-Speak real time
 
 Retrieved 2026-12-22 from public pages, without an account. Implementation:
-`services/api/app/providers/iris.py`. Nothing here has been exercised against the live service.
+`services/api/app/providers/iris.py`. See [the first real call](#first-real-call).
 `scripts/fake_sign_speak.py` is a stand-in built from these pages, with a real WebRTC peer; it can only
 prove that we follow the pages. `scripts/live_check.py` tests a real key without opening a call, and
 [LIVE_RUN.md](LIVE_RUN.md) is the checklist for the first real run.
@@ -20,9 +20,33 @@ prove that we follow the pages. `scripts/live_check.py` tests a real key without
 | Webhooks (not used: real time has none) | https://docs.sign-speak.com/guides/webhooks.md |
 | Hackathon rules | https://www.sign-speak.com/hackathon/rules |
 
+## First real calls
+
+December 29, 2026, live mode, `iris.5.view` and `asr.1`. Published videos and generated avatars only: nobody
+signed for this test. Through the whole app, except the weather clip.
+
+| What was signed | What came back |
+|---|---|
+| CDC, "Parents Supporting Children" (public domain, a Certified Deaf Interpreter, no text in the picture). Transcript: "When parents and caregivers deal with COVID-19 calmly and confidently, they can provide the best support for their children." | "When parents and caregivers need to be calm and confident it can have a positive effect on their children." |
+| National Weather Service, lightning safety (public domain, captions cropped away). "It can strike you before the rain begins and after it stops." | "There won't be any rain, but there can be lightning." |
+| FEMA, crisis counseling. Its captions were in the picture, so this proves little. | The message, with the phone number |
+| An acted session: an avatar signed four invented lines | All four usable in the first run |
+| The same four clips again | "I felt hopeful" came back as "feeling hopeless", and "at my cousin's wedding" as "My dad came in" |
+
+- **The same video can be captioned differently, even with the opposite feeling.** A caption is a guess at a
+  translation, not a quote. Between the avatar's lines the picture stood still with hands raised, which may
+  have made this worse.
+- Speech was captioned word for word, about 1 s behind. Signing took about 4 to 8 s to first text.
+- The speech clock did not move through silence, so speech is placed by when its first text arrived.
+- A picture with an odd height (854 x 481, from a web video) was billed and gave no text and no error. At
+  640 x 480 the same clip worked. Cameras have even sizes; check this first if captions stay empty.
+- Cost, from the usage report that day: 0.0267 credits a second of recognized signing (1.6 a minute), the same
+  for a second of avatar, and 0.02 a minute connected with sign activity detection.
+- Signing stops counting when the hands go down. Held up, one utterance runs on and later lines start too early.
+
 ## Blockers
 
-1. **No API key** was available. The live path is tested against stand-ins only.
+1. **Nobody has signed to it live yet.** The real calls used published videos and a generated avatar.
 2. **The API terms at client.sign-speak.com are unread** (they need an account). Read them before
    any live use, especially retention and permitted use of video.
 3. **Organizer confirmation is needed.** The public customer terms, section 5.1, exclude health
@@ -152,7 +176,8 @@ The code relies on each of these, and the pages do not settle them:
 
 `LLM_API_KEY` in `.env` switches this on (`LLM_PROVIDER=off` keeps it off). It names events and sends settled client lines, plus up to four earlier lines, to OpenAI's Responses API
 (`gpt-6-luna`, with `store: false`) or the Claude API (`claude-opus-5-6`); the key decides which. Without a key
-nothing is sent. Neither has been run against the live API. The Claude
+nothing is sent. `gpt-6-luna` was tried on 40 fictional lines: all
+answered, 2.2 s median, about $0.0002 a line. The Claude API has not been tried. The Claude
 model requires 30-day data retention, so participants' consent must cover it. The Claude request enables
 server-side fallback, so another Claude model may answer if the first declines. If the call fails, the
 built-in rules answer and their items are marked `rules`.
@@ -163,4 +188,5 @@ the events. The count is in `.local/ai_spend.sqlite`, at the list prices in `app
 that file or using the key elsewhere is not seen by the app, so set a hard limit at the provider too.
 
 This limit does not cover Sign-Speak. It bills recognized signing by the second, and sign activity detection
-(which the app uses) for each connected minute, at rates it does not publish. Limit that key in its dashboard.
+(which the app uses) for each connected minute. `scripts/live_check.py` shows the credits used. Limit that key
+in its dashboard.
