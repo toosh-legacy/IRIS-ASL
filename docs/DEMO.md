@@ -36,8 +36,8 @@ Open the address it prints. Press **Start over with a fresh demo** before each t
 - The answers come in this order whatever you ask, so keep to the order.
 - **End each one as a question, then stop talking.** The answer starts about a second later. After a remark, like "That
   sounds hard", the patient waits longer and then goes on with the next answer.
-- **Wait for the caption before you speak again.** It settles 4 to 10 seconds after the signing stops. You can cut that
-  wait from the video, but say that you did.
+- **Wait for the caption before you speak again.** It usually settles 4 to 10 seconds after the signing stops, and once took 13. You can
+  cut that wait from the video, but say that you did.
 - Captions are read anew each time, so words change ("nervous" may become "anxious"). If a line comes out wrong, show
   it: that is what "May be misread" and asking the person are for.
 
