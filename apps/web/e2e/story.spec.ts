@@ -5,16 +5,12 @@ test("the story can be seen in every view and lens, and a line shows what it con
   const demo = await launch(request);
   const { page, problems } = await person(browser, demo, "therapist");
   await page.goto(`/portal/patients/${demo.client_id}`);
+  await page.getByText("Read line by line").click();
   const graph = page.getByRole("region", { name: "Story graph" });
   const detail = page.getByRole("complementary", { name: "Selected line" });
   for (const view of ["Kinds of feeling", "Pleasant and unpleasant"]) {
     await page.getByRole("radio", { name: view }).check();
     await expect(graph.getByRole("button", { name: /^Excluded/ })).toBeVisible();
-    await axe(page);
-  }
-  for (const view of ["Visit by visit", "Wants"]) {
-    await page.getByRole("group", { name: "View" }).getByRole("radio", { name: view }).check();
-    await expect(graph).toBeVisible();
     await axe(page);
   }
   await page.getByRole("radio", { name: "Pleasant and unpleasant" }).check();
@@ -37,8 +33,9 @@ test("what stands out answers a question with a graph, and a quote opens its vis
   const { page, problems } = await person(browser, demo, "therapist");
   await page.goto(`/portal/patients/${demo.client_id}`);
   const top = page.getByRole("region", { name: "What stands out" });
-  await expect(top.getByRole("list", { name: /^The last \d+ visits$/ })).toBeVisible();
-  for (const view of ["Themes", "Wants", "Feelings"]) {
+  await expect(top.getByRole("radio", { name: "Links" })).toBeChecked();
+  await axe(page);
+  for (const view of ["Progress", "Wants", "Feelings"]) {
     await top.getByRole("radio", { name: view }).check();
     await axe(page);
   }
@@ -86,6 +83,7 @@ test("the therapist names a moment, and the time line carries the name", async (
   const demo = await launch(request);
   const { page } = await person(browser, demo, "therapist");
   await page.goto(`/portal/patients/${demo.client_id}`);
+  await page.getByText("Read line by line").click();
   const graph = page.getByRole("region", { name: "Story graph" });
   await page.getByRole("radio", { name: "Pleasant and unpleasant" }).check();
   await graph.getByRole("button", { name: /^Excluded/ }).click();
@@ -102,14 +100,17 @@ test("a want can be marked and then met by a later line", async ({ browser, requ
   const demo = await launch(request);
   const { page } = await person(browser, demo, "therapist");
   await page.goto(`/portal/patients/${demo.client_id}`);
+  await page.getByText("Read line by line").click();
   const graph = page.getByRole("region", { name: "Story graph" });
   await page.getByRole("radio", { name: "Pleasant and unpleasant" }).check();
   await graph.getByRole("button", { name: /^Excluded/ }).click();
   await page.getByRole("button", { name: "Mark as something they want" }).click();
   await page.getByLabel("What do they want?").fill("To be told the plan");
   await page.getByRole("button", { name: "Save name" }).click();
-  await page.getByRole("group", { name: "View" }).getByRole("radio", { name: "Wants" }).check();
-  await expect(graph.getByRole("button", { name: "To be told the plan" })).toBeVisible();
+  // The graph at the top of the page has it at once.
+  const top = page.getByRole("region", { name: "What stands out" });
+  await top.getByRole("radio", { name: "Wants" }).check();
+  await expect(top.getByRole("list", { name: "Wants" })).toContainText("To be told the plan");
   const story = await rest<Story>(request, demo, "therapist", `/clients/${demo.client_id}/story`);
   expect(story.wants).toContainEqual(expect.objectContaining({ title: "To be told the plan", met_by: null }));
 });

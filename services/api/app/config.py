@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     sign_speak_base_url: str = "https://api.sign-speak.com/v1"
     stt_provider: Literal["sign-speak", "off"] = "sign-speak"  # one key does signing and speech
 
-    llm_provider: str = ""
+    llm_provider: Literal["", "anthropic", "off"] = ""
     llm_api_key: str = ""
     llm_model: str = "claude-opus-5-6"
     embedding_provider: str = "local"
@@ -66,6 +66,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def check(self) -> Self:
+        if self.llm_api_key and not self.llm_provider:
+            self.llm_provider = "anthropic"  # a key is all it takes
         real = self.app_mode == "live" or self.auth_mode == "password"
         if real and len(self.secret_key) < 32:
             raise ValueError("SECRET_KEY of at least 32 characters is required outside the demo")

@@ -1,17 +1,12 @@
+import { type ReactNode, useState } from "react";
 import { formatClock } from "@/lib/format";
-import { faceFor, type Happened, spread } from "./event-model";
-import { DOT, EventKey, EventList, STROKE } from "./events";
+import { arc, DOT, EventKey, spot, STROKE } from "./clock-parts";
+import { faceFor, type Happened, spread, turnsOf } from "./event-model";
 
 /** Everything is placed in rem, so that the labels keep their room when the text is made larger. */
-const SMALL = { ring: 4.25, reach: 6.25, size: 14 };
+const SMALL = { ring: 5, reach: 7.65, size: 17 };
 const LARGE = { ring: 8, reach: 10.25, gap: 4 };
 const SHOWN = 12;
-
-const spot = (turn: number, radius: number) => ({ x: Math.sin(turn * 2 * Math.PI) * radius, y: -Math.cos(turn * 2 * Math.PI) * radius });
-const path = (from: number, to: number, radius: number) => {
-  const [a, b] = [spot(from, radius), spot(to, radius)];
-  return `M${a.x} ${a.y}A${radius} ${radius} 0 ${to - from > 0.5 ? 1 : 0} 1 ${b.x} ${b.y}`;
-};
 
 interface Props {
   events: Happened[];
@@ -22,62 +17,76 @@ interface Props {
 
 /**
  * The session as a clock. Each arc is where one event was talked about, colored by the feeling, and
- * its arrow leads to the name. The face starts at the first words and is as long as the call needs.
- * `wide` writes the names around the clock where there is room. Otherwise the arrows carry numbers
- * and the names are listed under it.
+ * an arrow leads out of it. The face starts at the first words and is as long as the call needs.
+ * Pressing an arc shows what was said there. Until one is pressed, the newest is open.
  */
-export function SessionClock({ wide = false, ...props }: Props & { wide?: boolean }) {
+export function SessionClock({ more, ...props }: Props & { more?: (event: Happened) => ReactNode }) {
+  const [picked, setPicked] = useState<string | null>(null);
   const { events } = props;
   const shown = events.slice(-SHOWN);
-  const first = events.length - shown.length + 1;
-  const small = (
-    <>
-      <Small {...props} events={shown} first={first} />
-      <EventKey events={shown} />
-      <div className="mt-3">
-        <EventList events={shown} first={first} numbers />
-      </div>
-    </>
-  );
-  if (!wide) return small;
+  const now = shown.find((event) => event.id === picked) ?? shown.at(-1);
   return (
-    // By the room there is, not by the screen, so that larger text gets the list.
-    <div className="@container">
-      <div className="@min-[42rem]:hidden">{small}</div>
-      <div className="hidden @min-[42rem]:block">
-        <Large {...props} />
-        <EventKey events={events} />
-      </div>
-    </div>
+    <>
+      <Small {...props} events={shown} first={events.length - shown.length + 1} picked={now?.id} onPick={setPicked} />
+      <EventKey events={shown} />
+      {now ? (
+        <div className="mt-3 border-t border-line-strong pt-3">
+          <p className="flex items-center gap-1.5 text-soft">
+            <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${DOT[now.direction]}`} />
+            {now.felt}
+            {now === shown.at(-1) ? null : (
+              <button type="button" onClick={() => setPicked(null)} className="-my-1 ml-auto min-h-8 rounded-control px-2 text-sm text-pleasant hover:bg-picked">
+                Latest
+              </button>
+            )}
+          </p>
+          <p className="mt-0.5 text-lg leading-snug font-medium [overflow-wrap:anywhere]">{now.title}</p>
+          <p className="mt-1 leading-snug text-soft [overflow-wrap:anywhere]">“{now.text}”</p>
+          {more?.(now)}
+        </div>
+      ) : (
+        <p className="mt-2 text-soft">Each feeling appears here, with what it was about.</p>
+      )}
+    </>
   );
 }
 
+/** The same clock with the names written around it. By the room there is, not by the screen, so that larger text gets the small one. */
+export const WideClock = (props: Props) => (
+  <div className="@container">
+    <div className="@min-[42rem]:hidden">
+      <SessionClock {...props} />
+    </div>
+    <div className="hidden @min-[42rem]:block">
+      <Large {...props} />
+      <EventKey events={props.events} />
+    </div>
+  </div>
+);
+
 const placed = ({ events, span }: Props) => {
   const face = faceFor(span.to - span.from);
-  const turn = (at: number) => (at - span.from) / (face * 60_000);
-  return {
-    face,
-    now: turn(span.to),
-    arcs: events.map((event) => {
-      // A short event still gets an arc wide enough to see.
-      const middle = (turn(event.from) + turn(event.to)) / 2;
-      const half = Math.max(turn(event.to) - turn(event.from), 0.02) / 2;
-      return { event, middle, from: Math.max(0, middle - half), to: Math.min(0.9999, middle + half) };
-    }),
-  };
+  return { face, now: turnsOf({ from: span.to, to: span.to }, span, face).middle, arcs: events.map((event) => ({ event, ...turnsOf(event, span, face) })) };
 };
 const summary = (face: number, events: Happened[]) =>
   `Clock of ${face} minutes. ${events.length ? events.map((event) => `${event.title}: ${event.felt}`).join(". ") : "No events yet"}`;
 
 /** The ring, its quarters, the time that has passed, and the arcs. The middle says how long once around is. */
-function Face({ ring, face, now, arcs, live }: ReturnType<typeof placed> & { ring: number; live: boolean }) {
+function Face({ ring, face, now, arcs, live, picked, onPick }: ReturnType<typeof placed> & { ring: number; live: boolean; picked?: string; onPick?: (id: string) => void }) {
   const hand = spot(now, ring - 0.9);
   return (
     <>
       <circle r={ring} fill="none" strokeWidth="1" className="stroke-tray" />
-      <path d={path(0, Math.min(now, 0.9999), ring)} fill="none" strokeWidth="0.15" className="stroke-line-strong" />
+      <path d={arc(0, Math.min(now, 0.9999), ring)} fill="none" strokeWidth="0.15" className="stroke-line-strong" />
       {arcs.map(({ event, from, to }) => (
-        <path key={event.id} d={path(from, to, ring)} fill="none" strokeWidth="1" className={`${STROKE[event.direction]} forced-colors:stroke-[CanvasText]`} />
+        <path
+          key={event.id}
+          d={arc(from, to, ring)}
+          fill="none"
+          strokeWidth={picked === event.id ? 1.7 : 1}
+          onClick={() => onPick?.(event.id)}
+          className={`transition-[stroke-width] duration-150 ${STROKE[event.direction]} ${onPick ? "cursor-pointer" : ""} forced-colors:stroke-[CanvasText]`}
+        />
       ))}
       {[0, 1, 2, 3].map((quarter) => {
         const at = spot(quarter / 4, ring - 1.35);
@@ -111,30 +120,33 @@ function Arrow({ points, direction }: { points: { x: number; y: number }[]; dire
   );
 }
 
-function Small({ first, live = false, ...props }: Props & { first: number }) {
+function Small({ first, live = false, picked, onPick, ...props }: Props & { first: number; picked?: string; onPick: (id: string) => void }) {
   const clock = placed(props);
   const { ring, reach, size } = SMALL;
   // Numbers sit on a circle of their own, a thirteenth of a turn apart at least.
-  const seats = spread(clock.arcs.map((arc) => arc.middle), 1 / 13, 0, 12 / 13);
+  const seats = spread(clock.arcs.map(({ middle }) => middle), 1 / 13, 0, 12 / 13);
   return (
-    <div role="img" aria-label={summary(clock.face, props.events)} className="relative mx-auto mb-2 aspect-square max-w-full" style={{ width: `${size}rem` }}>
+    <div role="group" aria-label={summary(clock.face, props.events)} className="relative mx-auto mb-2 aspect-square max-w-full" style={{ width: `${size}rem` }}>
       <svg aria-hidden viewBox={`${-size / 2} ${-size / 2} ${size} ${size}`} className="absolute inset-0 size-full">
-        <Face {...clock} ring={ring} live={live} />
+        <Face {...clock} ring={ring} live={live} picked={picked} onPick={onPick} />
         {clock.arcs.map(({ event, middle }, index) => (
-          <Arrow key={event.id} direction={event.direction} points={[spot(middle, ring + 0.6), spot(seats[index], reach - 0.75)]} />
+          <Arrow key={event.id} direction={event.direction} points={[spot(middle, ring + 0.6), spot(seats[index], reach - 0.85)]} />
         ))}
       </svg>
       {clock.arcs.map(({ event }, index) => {
         const at = spot(seats[index], reach);
         return (
-          <span
+          <button
             key={event.id}
-            aria-hidden
-            className={`absolute grid size-5 -translate-1/2 place-content-center rounded-full text-xs font-semibold text-ground tabular-nums ${DOT[event.direction]}`}
+            type="button"
+            aria-pressed={event.id === picked}
+            aria-label={`${first + index}, ${event.title}: ${event.felt}`}
+            onClick={() => onPick(event.id)}
+            className={`absolute grid size-6 -translate-1/2 place-content-center rounded-full text-sm font-semibold text-ground tabular-nums forced-colors:border ${DOT[event.direction]} ${event.id === picked ? "outline-2 outline-offset-2 outline-current [outline-color:var(--soft)]" : ""}`}
             style={{ left: `${50 + (at.x / size) * 100}%`, top: `${50 + (at.y / size) * 100}%` }}
           >
             {first + index}
-          </span>
+          </button>
         );
       })}
     </div>
@@ -175,7 +187,9 @@ function Large({ live = false, ...props }: Props) {
               className={`absolute flex -translate-y-1/2 flex-col justify-center ${sign < 0 ? "left-0 items-end text-right" : "right-0"}`}
               style={{ top: `${height / 2 + seat}rem`, width: `calc(50% - ${reach + 1.5}rem)` }}
             >
-              <span className="line-clamp-2 leading-snug font-medium [overflow-wrap:anywhere]">{event.title}</span>
+              <a href={`#${event.id}`} className="line-clamp-2 leading-snug font-medium underline-offset-4 [overflow-wrap:anywhere] hover:underline">
+                {event.title}
+              </a>
               <span className="flex items-center gap-1.5 text-sm text-soft">
                 <span aria-hidden className={`size-2 shrink-0 rounded-full ${DOT[event.direction]}`} />
                 {event.felt}

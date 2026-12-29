@@ -80,7 +80,7 @@ async def config() -> dict[str, object]:
         return "live" if ready else "unavailable"
 
     key = bool(settings.sign_speak_api_key)
-    model = bool(settings.llm_provider and settings.llm_api_key)
+    model = settings.llm_provider == "anthropic" and bool(settings.llm_api_key)
     vectors = get_embedder() is not None
     return {
         "mode": settings.app_mode,

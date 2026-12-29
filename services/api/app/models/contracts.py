@@ -290,7 +290,28 @@ class Theme(Wire):
     unpleasant: int
     pleasant: int
     visits: int
-    lines: list[InsightLine]
+
+
+class ClockEvent(Wire):
+    """One arc on the clock of a visit."""
+
+    utterance_id: str
+    title: str
+    feeling: str
+    direction: int  # 1 pleasant, -1 unpleasant, 0 both or neither
+    from_ms: int
+    to_ms: int
+    themes: list[str]  # keys: arcs of different visits that share one belong together
+
+
+class Clock(Wire):
+    """One visit as a clock."""
+
+    session_id: str
+    date: Timestamp
+    from_ms: int
+    to_ms: int
+    events: list[ClockEvent]
 
 
 class Goal(Wire):
@@ -320,6 +341,7 @@ class Insights(Wire):
     visits: list[VisitSeen] = Field(default_factory=list)
     kinds: list[KindSeen] = Field(default_factory=list)
     themes: list[Theme] = Field(default_factory=list)
+    clocks: list[Clock] = Field(default_factory=list)
     goals: list[Goal] = Field(default_factory=list)
     good_times: list[InsightLine] = Field(default_factory=list)
     plan: Agreed | None = None
@@ -330,59 +352,25 @@ class Insights(Wire):
     around: str = ""
 
 
-class ReadingLink(Wire):
-    """What the latest line has to do with an earlier one, in one lens."""
+class Before(Wire):
+    """The same person, place or matter in an earlier visit, and what was felt then."""
 
-    lens: str
-    meaning: str
-    utterance_id: str
-    session_label: str
-    occurred_at: Timestamp
-    text: str
-
-
-class CallTheme(Wire):
-    """What the feelings of this call are around, counted in feelings."""
-
-    label: str
-    unpleasant: int = 0
-    pleasant: int = 0
-
-
-class CallKind(Wire):
-    """A feeling of this call, and how many earlier visits had the same kind."""
-
-    value: str
-    label: str
+    label: str  # what the two visits share
+    date: Timestamp
+    title: str
+    feeling: str
     direction: int
-    visits_before: int
-
-
-class CallSoFar(Wire):
-    """How this call is going. Counted from what was said, with the last visit to compare."""
-
-    moving: str = ""
-    pleasant: int = 0
-    unpleasant: int = 0
-    last: VisitSeen | None = None
-    around: list[CallTheme] = Field(default_factory=list)
-    kinds: list[CallKind] = Field(default_factory=list)
 
 
 class Reading(Wire):
-    """The story engine on a call that is still going: the latest line, and the meeting so far."""
+    """The story engine on a call that is still going."""
 
-    utterance_id: str | None = None
-    text: str = ""
-    points: list[StoryPoint] = Field(default_factory=list)
-    parts: list[tuple[str, str]] = Field(default_factory=list)  # lens, part
-    links: list[ReadingLink] = Field(default_factory=list)
     so_far: list[StoryPoint] = Field(default_factory=list)
-    wants: list[Want] = Field(default_factory=list)
-    # What earlier visits hold on the matter being talked about now.
-    recall: Theme | None = None
     events: list[Event] = Field(default_factory=list)
-    call: CallSoFar = Field(default_factory=CallSoFar)
+    moving: str = ""  # one sentence, counted from what was said
+    # The line with the feeling -> the same matter in earlier visits, newest first.
+    before: dict[str, list[Before]] = Field(default_factory=dict)
+    wants: list[Want] = Field(default_factory=list)
     # Open wants whose matter was named in this call: the want's line -> the matter.
     raised: dict[str, str] = Field(default_factory=dict)
 

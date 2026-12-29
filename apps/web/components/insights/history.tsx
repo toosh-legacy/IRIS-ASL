@@ -5,15 +5,15 @@ import Link from "next/link";
 import { type ReactNode, useId, useState } from "react";
 import { formatDate } from "@/lib/format";
 import { moodOf } from "@/lib/moods";
-import { FILL, firstKind, firstTheme, Mark, TileFor } from "./glance";
-import { Sides, SidesKey } from "./two-sides";
-import type { Goal, InsightLine, Insights, KindSeen, Theme, VisitSeen } from "@/lib/types";
+import { FILL, firstKind, Mark, TileFor } from "./glance";
+import { LinkedVisits } from "./linked-visits";
+import type { Goal, InsightLine, Insights, KindSeen, VisitSeen } from "@/lib/types";
 
 /** Each view answers one question, so the graph is chosen by what the therapist wants to know. */
 const VIEWS = [
+  { id: "links", label: "Links" },
   { id: "progress", label: "Progress" },
   { id: "feelings", label: "Feelings" },
-  { id: "themes", label: "Themes" },
   { id: "wants", label: "Wants" },
 ] as const;
 type View = (typeof VIEWS)[number]["id"];
@@ -26,13 +26,13 @@ interface Props {
 
 /** What the visits so far say: an answer, the graph it comes from, and the lines behind it. */
 export function HistoryGraphs({ data, linked = false, aside }: Props & { aside?: ReactNode }) {
-  const [view, setView] = useState<View>("progress");
+  const [view, setView] = useState<View>("links");
   const name = useId();
   const open = data.goals.filter((goal) => !goal.met_at).length;
   const answer = {
     progress: data.progress,
     feelings: data.returning,
-    themes: data.around,
+    links: data.around,
     wants: data.goals.length ? `${data.goals.length - open} of ${data.goals.length} came true. ${open ? `${open} still open.` : "None are open."}` : "",
   }[view];
   return (
@@ -60,7 +60,7 @@ export function HistoryGraphs({ data, linked = false, aside }: Props & { aside?:
           {answer ? <p className={`mb-4 leading-snug font-medium ${linked ? "text-lg" : "mt-4"}`}>{answer}</p> : null}
           {view === "progress" ? <Progress visits={data.visits} goals={data.goals} linked={linked} /> : null}
           {view === "feelings" ? <Kinds kinds={data.kinds} visits={data.visits} linked={linked} /> : null}
-          {view === "themes" ? <Themes themes={data.themes} linked={linked} /> : null}
+          {view === "links" ? <LinkedVisits themes={data.themes} clocks={data.clocks} linked={linked} /> : null}
           {view === "wants" ? <Goals goals={data.goals} visits={data.visits} /> : null}
         </div>
         {aside}
@@ -70,7 +70,7 @@ export function HistoryGraphs({ data, linked = false, aside }: Props & { aside?:
 }
 
 /** Two lines are two quotes: something may have been said between them. */
-export const Words = ({ line }: { line: InsightLine }) => (
+const Words = ({ line }: { line: InsightLine }) => (
   <p className="leading-snug [overflow-wrap:anywhere]">
     {line.before ? `“${line.before}” ` : null}“{line.text}”
   </p>
@@ -234,36 +234,6 @@ function Kinds({ kinds, visits, linked }: { kinds: KindSeen[]; visits: VisitSeen
   );
 }
 
-/** Who and what came up next to a feeling. Left unpleasant, right pleasant, counted in visits. */
-function Themes({ themes, linked }: { themes: Theme[]; linked: boolean }) {
-  const [picked, setPicked] = useState(firstTheme(themes)?.key);
-  if (!themes.length) return null;
-  const now = themes.find((theme) => theme.key === picked) ?? themes[0];
-  const most = Math.max(...themes.flatMap((theme) => [theme.unpleasant, theme.pleasant]));
-  return (
-    <>
-      <SidesKey />
-      <ul aria-label="What feelings were around" className="-mx-2 mt-1">
-        {themes.map((theme) => (
-          <li key={theme.key}>
-            <Row on={theme === now} onPick={() => setPicked(theme.key)}>
-              <span className="sr-only">
-                {theme.label}: unpleasant in {theme.unpleasant} visits, pleasant in {theme.pleasant}
-              </span>
-              <Sides label={theme.label} unpleasant={theme.unpleasant} pleasant={theme.pleasant} most={most} />
-            </Row>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-2 mb-3 text-sm text-soft">Number of visits. Said close together, which does not make one the cause.</p>
-      <Behind title={now.label}>
-        {now.lines.map((line) => (
-          <Quote key={line.utterance_id} line={line} linked={linked} />
-        ))}
-      </Behind>
-    </>
-  );
-}
 /** Open wants first, each drawn from the day it was said to the day it came true. */
 function Goals({ goals, visits }: { goals: Goal[]; visits: VisitSeen[] }) {
   if (!goals.length) return <p className="text-soft">No wants are marked yet. Mark one on a line in the patient’s page.</p>;

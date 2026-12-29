@@ -124,32 +124,6 @@ export interface Evidence {
   source_clip_available: boolean;
   items: ContextItem[];
 }
-export interface FeelingFamily {
-  id: string;
-  label: string;
-  /** -1 unpleasant, 1 pleasant, 0 neither. */
-  direction: number;
-  mentions: { utterance_id: string; session_id: string; value: string }[];
-}
-/** Two lines from different meetings about the same matter. A suggestion, never a cause. */
-export interface FeelingLink {
-  kind: "changed" | "returned";
-  from_utterance_id: string;
-  to_utterance_id: string;
-  from_value: string;
-  to_value: string;
-  /** The line just before, when the feeling itself does not say what it is about. */
-  from_about_id: string | null;
-  to_about_id: string | null;
-  topic: string | null;
-  shared: string[];
-}
-export interface Threads {
-  families: FeelingFamily[];
-  links: FeelingLink[];
-  by_meaning: boolean;
-}
-
 /** A feeling on one line: the person's word, or a guess that names its reasons. */
 export interface StoryPoint {
   utterance_id: string;
@@ -206,33 +180,25 @@ export interface Story {
   lenses: Lens[];
   events: StoryEvent[];
 }
+/** The same person, place or matter in an earlier visit. */
+export interface Before {
+  label: string;
+  date: string;
+  title: string;
+  feeling: string;
+  direction: number;
+}
 /** The story engine on a call that is still going. Only the therapist can ask for it. */
 export interface Reading {
-  utterance_id: string | null;
-  text: string;
-  points: StoryPoint[];
-  parts: [lens: string, part: string][];
-  links: { lens: string; meaning: string; utterance_id: string; session_label: string; occurred_at: string; text: string }[];
   so_far: StoryPoint[];
-  wants: Want[];
-  /** What earlier visits hold on the matter being talked about now. */
-  recall: Theme | null;
   events: StoryEvent[];
-  call: CallSoFar;
+  /** Which way the call is going, in one sentence. */
+  moving: string;
+  /** The line with the feeling, and the same matter in earlier visits, the newest first. */
+  before: Record<string, Before[]>;
+  wants: Want[];
   /** Open wants whose matter was named in this call: the want's line, and the matter. */
   raised: Record<string, string>;
-}
-
-/** How this call is going. Counted from what was said, with the last visit to compare. */
-export interface CallSoFar {
-  moving: string;
-  pleasant: number;
-  unpleasant: number;
-  last: VisitSeen | null;
-  /** What the feelings of this call are around, counted in feelings. */
-  around: { label: string; unpleasant: number; pleasant: number }[];
-  /** One for each kind of feeling, with how many earlier visits had it. */
-  kinds: { value: string; label: string; direction: number; visits_before: number }[];
 }
 
 /** A line with the feeling on it, so that every count can be checked. */
@@ -268,7 +234,14 @@ export interface Theme {
   unpleasant: number;
   pleasant: number;
   visits: number;
-  lines: InsightLine[];
+}
+/** A visit as a clock. Events of different visits that share a theme belong together. */
+export interface Clock {
+  session_id: string;
+  date: string;
+  from_ms: number;
+  to_ms: number;
+  events: { utterance_id: string; title: string; feeling: string; direction: number; from_ms: number; to_ms: number; themes: string[] }[];
 }
 export interface Goal {
   title: string;
@@ -282,6 +255,7 @@ export interface Insights {
   visits: VisitSeen[];
   kinds: KindSeen[];
   themes: Theme[];
+  clocks: Clock[];
   goals: Goal[];
   good_times: InsightLine[];
   plan: { title: string; body: string; shared_at: string } | null;

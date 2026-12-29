@@ -31,6 +31,7 @@ test("the patient page fits the smallest phone and opens patterns on the newest 
     await noOverflow(page);
   }
   await page.goto(home);
+  await page.getByText("Read line by line").click();
   // A short history needs no scrolling at all; when it does need some, it opens at the newest visit.
   const left = await region(page).evaluate((e) => ({ now: e.scrollLeft, most: e.scrollWidth - e.clientWidth }));
   expect(left.now).toBeGreaterThanOrEqual(left.most - 1);

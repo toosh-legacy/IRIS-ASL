@@ -27,33 +27,36 @@ test("one person joins, and the whole call runs by itself through to the review"
   const side = meeting.insights(page);
   const feeling = side.getByRole("button", { name: /^Feeling now/ });
   await expect(feeling).toContainText("Relieved");
-  // The call as events with a name, as a clock, and as a line.
-  await expect(side.getByRole("list", { name: /^Events/ })).toContainText(/A colleague shared the slides ahead of time\s*Relieved/);
-  await side.getByRole("radio", { name: "Clock" }).check();
-  await expect(side.getByRole("img", { name: /^Clock of \d+ minutes.*A colleague shared the slides ahead of time: Relieved/ })).toBeVisible();
+  // The call as a clock. The newest part is open: what it was about, and the words.
+  const part = (name: string) => side.getByRole("button", { name: new RegExp(`^\\d+, .*${name}`) });
+  const now = side.getByRole("region", { name: "This call" });
+  await expect(side.getByRole("group", { name: /^Clock of \d+ minutes/ })).toBeVisible();
+  await expect(part("A colleague shared the slides ahead of time: Relieved")).toHaveAttribute("aria-pressed", "true");
+  await expect(now).toContainText(`“${RELIEF}”`);
   await axe(page);
+  await heard(therapist, "everyone would stare at me");
+  // A part that was chosen stays open while the call goes on, until the latest is asked for.
+  await expect(part("Relieved")).toHaveAttribute("aria-pressed", "false");
+  await part("Relieved").click();
+  await expect(now).toContainText(`“${RELIEF}”`);
+  await now.getByRole("button", { name: "Latest" }).click();
+  await expect(now).not.toContainText(`“${RELIEF}”`);
   await side.getByRole("radio", { name: "Line" }).check();
   await expect(side.getByRole("img", { name: /^Feelings in order: Relieved/ })).toBeVisible();
-  // How the call is going, as it goes: a count, what it is around, and the last visit beside it.
-  await expect(side.getByRole("region", { name: "What the feelings are around" })).toContainText("Slides: 0 unpleasant, 1 pleasant");
-  await expect(side.getByRole("region", { name: /^Beside the last visit/ }).getByRole("listitem")).toHaveCount(2);
-  await heard(therapist, "everyone would stare at me");
-  await expect(side.getByRole("region", { name: "This call" })).toContainText(/Pleasant and unpleasant feelings about equally|Mostly|Turning/);
-  await expect(side.getByRole("region", { name: "What the feelings are around" })).toContainText("Interpreter: 1 unpleasant");
+  await expect(now).toContainText(/Too early|Pleasant and unpleasant feelings about equally|Mostly|Turning/);
   await expect(side).not.toContainText("%");
   // Pressing it opens the visits before.
   await feeling.click();
   const history = meeting.history(page);
+  // This short history has no matter that came back. Saying so beats drawing a pattern from one visit.
+  await expect(history.getByRole("list", { name: /^Visits linked by/ }).or(history.getByText("Nothing has come up with a feeling in more than one visit yet."))).toBeVisible();
+  await axe(page);
+  await history.getByRole("radio", { name: "Progress" }).check();
   await expect(history.getByRole("list", { name: /^The last \d+ visits$/ }).getByRole("listitem")).not.toHaveCount(0);
   // Each graph answers one question and shows the line behind it. None of it leads away from the call.
   await history.getByRole("radio", { name: "Feelings" }).check();
   await history.getByRole("button", { name: /^Left out or unseen/ }).click();
   await expect(history.getByRole("list", { name: "Last time: left out or unseen" })).toContainText("“");
-  await axe(page);
-  await history.getByRole("radio", { name: "Themes" }).check();
-  // This short history has no matter that came back. Saying so beats drawing a pattern from one visit.
-  const themes = history.getByRole("list", { name: "What feelings were around" });
-  await expect(themes.or(history.getByText("Nothing has come up with a feeling in more than one visit yet."))).toBeVisible();
   await axe(page);
   await history.getByRole("radio", { name: "Wants" }).check();
   await axe(page);

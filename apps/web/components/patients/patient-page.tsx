@@ -12,14 +12,13 @@ import { LoadError, PageShell, Skeleton } from "@/components/ui/page-shell";
 import { useApi } from "@/lib/use-api";
 import { Button, buttonClass } from "@/components/ui/button";
 import { StoryGraph } from "@/components/story/story-graph";
-import type { Evidence, Insights, Me, Meeting, Moment, PatientRecord, SessionSummary, Story, Threads } from "@/lib/types";
+import type { Evidence, Insights, Me, Meeting, Moment, PatientRecord, SessionSummary, Story } from "@/lib/types";
 import { Assistant } from "./assistant";
-import { FeelingLinks } from "./feeling-links";
 import { RecordCard } from "@/components/records/record-card";
 import { RecordForm } from "@/components/records/record-form";
 import { InvitePatient } from "./invite";
 import { JoinButton } from "@/components/calendar/join-button";
-import { kindsOf, nextMeeting } from "@/components/portal/model";
+import { nextMeeting } from "@/components/portal/model";
 import { moodOf } from "@/lib/moods";
 import { TherapistOnly } from "./therapist-only";
 import { useMeetings } from "@/components/calendar/use-meetings";
@@ -54,7 +53,6 @@ function Body({ clientId }: { clientId: string }) {
   const calendar = useMeetings(clientId);
   const records = useApi<{ records: PatientRecord[] }>(`/clients/${clientId}/records`);
   const evidence = useApi<{ evidence: Evidence[] }>(`/clients/${clientId}/evidence`);
-  const threads = useApi<Threads>(`/clients/${clientId}/threads`);
   const story = useApi<Story>(`/clients/${clientId}/story`);
   const insights = useApi<Insights>(`/clients/${clientId}/insights`);
   const meetings = calendar.data?.meetings ?? [];
@@ -63,7 +61,7 @@ function Body({ clientId }: { clientId: string }) {
   const mood = moodOf(meetings.findLast((meeting) => meeting.checkin)?.checkin ?? null);
   const all = records.data?.records ?? [];
   const lines = evidence.data?.evidence ?? [];
-  const problem = me.error ?? records.error ?? evidence.error ?? threads.error ?? story.error ?? insights.error;
+  const problem = me.error ?? records.error ?? evidence.error ?? story.error ?? insights.error;
   const changed = () => {
     records.reload();
     calendar.reload();
@@ -134,7 +132,6 @@ function Body({ clientId }: { clientId: string }) {
                 onRetry={() => {
                   changed();
                   evidence.reload();
-                  threads.reload();
                   story.reload();
                   insights.reload();
                 }}
@@ -143,27 +140,22 @@ function Body({ clientId }: { clientId: string }) {
           ) : null}
           <Tabs.Content value="overview" className="space-y-12 pt-8">
             {insights.loading ? <Skeleton label="Loading the insights" /> : insights.data?.visits.length ? <StandsOut data={insights.data} /> : null}
-            <section aria-labelledby="patterns-title">
-              <h2 id="patterns-title" className="mb-4 text-xl font-semibold">
-                The whole story
-              </h2>
-              {evidence.loading || calendar.loading || story.loading ? (
-                <Skeleton label="Loading the story" />
-              ) : story.data ? (
-                <StoryGraph clientId={clientId} name={name} story={story.data} evidence={lines} meetings={meetings} onChanged={() => {
-                  story.reload();
-                  insights.reload();
-                }} />
-              ) : null}
-            </section>
-            {threads.data?.links.length ? (
-              <section aria-labelledby="links-title">
-                <h2 id="links-title" className="mb-4 text-xl font-semibold">
-                  What changed between visits
-                </h2>
-                <FeelingLinks threads={threads.data} evidence={lines} kinds={kindsOf(threads.data)} onDismissed={threads.reload} />
-              </section>
-            ) : null}
+            <details className="group border-t border-paper-line pt-4">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-xl font-semibold [&::-webkit-details-marker]:hidden">
+                <CaretRight aria-hidden size={18} weight="bold" className="transition-transform duration-150 group-open:rotate-90" />
+                Read line by line
+              </summary>
+              <div className="pt-4">
+                {evidence.loading || calendar.loading || story.loading ? (
+                  <Skeleton label="Loading the story" />
+                ) : story.data ? (
+                  <StoryGraph clientId={clientId} name={name} story={story.data} evidence={lines} meetings={meetings} onChanged={() => {
+                    story.reload();
+                    insights.reload();
+                  }} />
+                ) : null}
+              </div>
+            </details>
           </Tabs.Content>
           <Tabs.Content value="visits" className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 pt-8 xl:grid-cols-[minmax(0,1fr)_26rem]">
             <Visits clientId={clientId} moments={momentsBySession(story.data, lines)} />

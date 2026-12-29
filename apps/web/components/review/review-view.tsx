@@ -7,7 +7,7 @@ import { SessionNotes } from "./session-notes";
 import { useApi } from "@/lib/use-api";
 import { buttonClass } from "@/components/ui/button";
 import { happenings } from "@/components/insights/event-model";
-import { SessionClock } from "@/components/insights/session-clock";
+import { WideClock } from "@/components/insights/session-clock";
 import type { SessionState, Story, Transcript } from "@/lib/types";
 import { TherapistOnly } from "@/components/patients/therapist-only";
 import { formatClock, formatDate } from "@/lib/format";
@@ -118,16 +118,16 @@ function Visit({ clientId, name, lines }: { clientId: string; name: string; line
       <h2 id="visit-title" className="mb-4 text-xl font-semibold">
         What {name} felt, and about what
       </h2>
-      <SessionClock events={events} span={span} wide />
+      <WideClock events={events} span={span} />
     </section>
   );
 }
 
 function Lines({ lines }: { lines: Transcript[] }) {
   return (
-    <ul className="space-y-4">
+    <ul className="space-y-2">
       {lines.map((line) => (
-        <li key={line.utterance_id}>
+        <li key={line.utterance_id} id={line.utterance_id} className="-mx-3 scroll-mt-6 rounded-control px-3 py-1 target:bg-mint/25">
           <p className="flex flex-wrap items-center gap-x-3 text-[0.9375rem] text-ink-2">
             <span className={`font-semibold ${line.speaker === "client" ? "text-mint-deep" : "text-ink"}`}>{line.speaker_name}</span>
             <span className="tabular-nums">{formatClock(line.t_start_ms)}</span>

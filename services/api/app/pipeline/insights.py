@@ -12,9 +12,9 @@ from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
 
 from app.models.contracts import (
-    CallKind,
-    CallSoFar,
-    CallTheme,
+    Before,
+    Clock,
+    ClockEvent,
     Evidence,
     InsightLine,
     KindSeen,
@@ -27,9 +27,9 @@ from app.models.contracts import (
 from app.pipeline.lexicon import DIRECTION, PEOPLE, TOPICS, stem, words
 
 REACH = 2  # how many lines before a feeling still belong to it
-THEMES, KINDS, GOOD, QUOTES = 7, 6, 3, 4
+THEMES, KINDS, GOOD, BEFORE = 7, 6, 3, 2
 CLEAR = 2  # one visit more on one side than on the other is not yet a pattern
-AROUND = 5  # matters shown for a call that is still going
+LAST_LINE_MS = 6000  # nothing after it says how long the last line took
 SPAN = 4  # feelings on each side when a call's latest are compared with its first
 RECENT = 3  # visits on each side when the latest are compared with those before
 
@@ -104,19 +104,15 @@ def themes(lines: Sequence[Evidence], story: Story) -> list[Theme]:
     names, felt = names_in(lines), _felt(story)
     hard: dict[str, set[str]] = defaultdict(set)
     good: dict[str, set[str]] = defaultdict(set)
-    quotes: dict[str, dict[str, InsightLine]] = defaultdict(dict)
     labels: dict[str, Counter[str]] = defaultdict(Counter)
     for at, line in enumerate(lines):
         points = [p for p in felt.get(line.utterance_id, []) if p.direction]
         if line.speaker != "client" or not points:
             continue
-        matters, source = _matter(lines, at, names)
-        for key, label in matters.items():
+        for key, label in _matter(lines, at, names).items():
             labels[key][label] += 1
             for point in points:
                 (good if point.direction > 0 else hard)[key].add(line.session_id)
-            before = None if source is line else source.text
-            quotes[key][line.utterance_id] = _line(line, points[0], before)
     found = [
         Theme(
             key=key,
@@ -124,30 +120,59 @@ def themes(lines: Sequence[Evidence], story: Story) -> list[Theme]:
             unpleasant=len(hard[key]),
             pleasant=len(good[key]),
             visits=len(hard[key] | good[key]),
-            lines=_both_sides(list(quotes[key].values())),
         )
-        for key in quotes
+        for key in labels
         if len(hard[key] | good[key]) > 1
     ]
     return sorted(found, key=lambda t: (-t.visits, -t.unpleasant, t.label))
 
 
-def _matter(lines: Sequence[Evidence], at: int, names: set[str]) -> tuple[dict[str, str], Evidence]:
+def _matter(lines: Sequence[Evidence], at: int, names: set[str]) -> dict[str, str]:
     """What the feeling on this line is about: what the line names itself, or else what the person
     named just before it. The nearest line decides, so that two matters are never mixed."""
     for near in reversed(lines[max(0, at - REACH) : at + 1]):
         if near.speaker == "client" and near.session_id == lines[at].session_id:
             if matters := about(near.text, names):
-                return matters, near
-    return {}, lines[at]
+                return matters
+    return {}
 
 
-def _both_sides(lines: list[InsightLine]) -> list[InsightLine]:
-    """The newest lines, with room kept for each side."""
-    newest = lines[::-1]
-    each = [[line for line in newest if line.direction == side] for side in (-1, 1)]
-    kept = [line for side in each for line in side[: QUOTES // 2]]
-    return sorted(kept, key=lambda line: line.occurred_at, reverse=True)
+def clocks(lines: Sequence[Evidence], story: Story) -> list[Clock]:
+    """Every visit as a clock. `lines` of both people, oldest first."""
+    names, events = names_in(lines), {e.utterance_id: e for e in story.events}
+    starts = {line.utterance_id: line.t_start_ms for line in lines}
+    found: dict[str, Clock] = {}
+    for at, line in enumerate(lines):
+        after = lines[at + 1] if at + 1 < len(lines) else None
+        same = after is not None and after.session_id == line.session_id
+        end = after.t_start_ms if after and same else line.t_start_ms + LAST_LINE_MS
+        clock = found.setdefault(
+            line.session_id,
+            Clock(
+                session_id=line.session_id,
+                date=line.occurred_at,
+                from_ms=line.t_start_ms,
+                to_ms=end,
+                events=[],
+            ),
+        )
+        clock.to_ms = max(clock.to_ms, end)
+        if event := events.get(line.utterance_id):
+            matters = _matter(lines, at, names)
+            sides = {p.direction for p in event.feelings}
+            clock.events.append(
+                ClockEvent(
+                    utterance_id=line.utterance_id,
+                    title=": ".join(filter(None, (event.tag, event.title)))
+                    or next(iter(matters.values()), "Not named"),
+                    feeling=", ".join(p.value for p in event.feelings),
+                    direction=sides.pop() if len(sides) == 1 else 0,
+                    from_ms=starts[event.from_utterance_id],
+                    to_ms=end,
+                    themes=list(matters),
+                )
+            )
+    return list(found.values())
 
 
 def kinds(lines: Sequence[Evidence], story: Story) -> list[KindSeen]:
@@ -264,45 +289,36 @@ def around(found: Sequence[Theme]) -> str:
 # --- A call that is still going. ---
 
 
-def call_so_far(now: Sequence[Evidence], before: Sequence[Evidence], story: Story) -> CallSoFar:
-    """`now` is this call and `before` the earlier visits, both oldest first."""
-    felt, names = _felt(story), names_in([*before, *now])
-    points: list[StoryPoint] = []
-    found: dict[str, CallTheme] = {}
-    for at, line in enumerate(now):
-        own = [p for p in felt.get(line.utterance_id, []) if p.direction]
-        if line.speaker != "client" or not own:
-            continue
-        points += own
-        for key, label in _matter(now, at, names)[0].items():
-            theme = found.pop(key) if key in found else CallTheme(label=label)
-            found[key] = theme  # the newest last
-            theme.pleasant += sum(p.direction > 0 for p in own)
-            theme.unpleasant += sum(p.direction < 0 for p in own)
-    earlier: dict[str, set[str]] = defaultdict(set)
-    for line in before:
-        for point in felt.get(line.utterance_id, []):
-            earlier[point.family].add(line.session_id)
-    latest = {p.family: p for p in points}  # one for each kind, in the word used last
-    seen = visits(before, story, {})
-    return CallSoFar(
-        moving=moving_now([p.direction for p in points]),
-        pleasant=sum(p.direction > 0 for p in points),
-        unpleasant=sum(p.direction < 0 for p in points),
-        last=seen[-1] if seen else None,
-        around=sorted(
-            reversed(found.values()), key=lambda t: t.pleasant + t.unpleasant, reverse=True
-        )[:AROUND],
-        kinds=[
-            CallKind(
-                value=p.value,
-                label=p.label,
-                direction=p.direction,
-                visits_before=len(earlier[p.family]),
+def came_up_before(
+    now: Sequence[Evidence], before: Sequence[Evidence], story: Story
+) -> dict[str, list[Before]]:
+    """For each event of this call, the same person, place or matter in earlier visits. One for
+    each visit, the newest first. The same matter twice says nothing about why."""
+    lines = [*before, *now]
+    here, names = {line.session_id for line in now}, names_in(lines)
+    seen = clocks(lines, story)
+    earlier = [clock for clock in reversed(seen) if clock.session_id not in here]
+    place = {line.utterance_id: at for at, line in enumerate(lines)}
+    found: dict[str, list[Before]] = {}
+    for event in (e for clock in seen if clock.session_id in here for e in clock.events):
+        labels = _matter(lines, place[event.utterance_id], names)
+        matches = [
+            next(((e, key) for e in clock.events[::-1] for key in e.themes if key in labels), None)
+            for clock in earlier
+        ]
+        if links := [
+            Before(
+                label=labels[match[1]],
+                date=clock.date,
+                title=match[0].title,
+                feeling=match[0].feeling,
+                direction=match[0].direction,
             )
-            for p in latest.values()
-        ],
-    )
+            for clock, match in zip(earlier, matches, strict=True)
+            if match
+        ]:
+            found[event.utterance_id] = links[:BEFORE]
+    return found
 
 
 def moving_now(directions: Sequence[int]) -> str:

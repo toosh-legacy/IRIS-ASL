@@ -1,4 +1,4 @@
-import type { Meeting, PatientRecord, Reminder, Threads } from "@/lib/types";
+import type { Meeting, PatientRecord, Reminder } from "@/lib/types";
 
 /** The reader's local day, as 2026-01-31. */
 export function dayKey(moment: string | Date): string {
@@ -67,8 +67,3 @@ export function sharedGroups(records: PatientRecord[], meetings: Meeting[]): Sha
   }
   return [...groups.values()].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
-
-/** Which kind each feeling word belongs to, as the server grouped them. */
-export type Kinds = Map<string, { label: string; direction: number }>;
-export const kindsOf = (threads: Threads | null): Kinds =>
-  new Map(threads?.families.flatMap(({ label, direction, mentions }) => mentions.map((m) => [m.value, { label, direction }] as const)));

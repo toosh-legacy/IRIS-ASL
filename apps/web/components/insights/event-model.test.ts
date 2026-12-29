@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { StoryEvent, StoryPoint, Transcript } from "@/lib/types";
-import { faceFor, happenings, spread } from "./event-model";
+import { faceFor, happenings, spread, turnsOf } from "./event-model";
 
 const line = (id: string, from: number, to: number) => ({ utterance_id: id, t_start_ms: from, t_end_ms: to }) as Transcript;
 const feel = (value: string, direction: number) => ({ value, direction }) as StoryPoint;
@@ -20,4 +20,10 @@ it("picks the smallest face the call fits on", () => {
 it("keeps labels apart, in order and inside", () => {
   expect(spread([10, 11, 50], 10, 0, 100)).toEqual([10, 20, 50]);
   expect(spread([95, 96, 97], 10, 0, 100)).toEqual([80, 90, 100]);
+});
+
+it("widens a short event around its middle, and never past the top", () => {
+  const { middle, from, to } = turnsOf({ from: 150_000, to: 150_000 }, { from: 0, to: 300_000 }, 5, 0.1);
+  expect([middle, from, to]).toEqual([0.5, 0.45, 0.55]);
+  expect(turnsOf({ from: 0, to: 1 }, { from: 0, to: 300_000 }, 5).from).toBe(0);
 });

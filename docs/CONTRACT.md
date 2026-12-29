@@ -61,11 +61,11 @@ All under `/api`, JSON, `Authorization: Bearer`. Errors are `ApiError` with a st
 | POST `/sessions/{id}/related/dismiss` | therapist | `{from_utterance_id,to_utterance_id}` -> 204 |
 | GET `/clients/{id}/threads` | therapist | `Threads`: stated feelings by kind, and links between lines of different meetings. Suggestions, never causes |
 | GET `/clients/{id}/story` | therapist | `Story`: a feeling per line (said, or suggested with reasons), named moments, four framework lenses, wants, and `events`: what each feeling was about, by name. The therapist's own reading, not shown to the client |
-| GET `/clients/{id}/insights` `?without=` | therapist | `Insights`: progress, returning feelings, themes, wants, good times and the last plan, each with a sentence and the lines behind it. Counts of visits, never a score or a cause. `without` leaves one session out |
+| GET `/clients/{id}/insights` `?without=` | therapist | `Insights`: themes and the visits as `clocks` whose events carry theme keys (the links between visits), progress, returning feelings, wants, good times and the last plan. Counts of visits, never a score or a cause. `without` leaves one session out |
 | PUT/DELETE `/clients/{id}/moments/{utterance_id}` | therapist | name a line as a key moment, `{title}` -> 204 |
 | PUT/DELETE `/clients/{id}/wants/{utterance_id}` | therapist | mark a line as something they want, `{title, met_by?}` -> 204; 422 if `met_by` was said earlier |
 | PUT `/clients/{id}/tones/{utterance_id}` | therapist | keep or remove a suggested feeling, `{family, accepted}` -> 204 |
-| GET `/sessions/{id}/reading` | therapist | `Reading`: the same engine over the call so far, live, with what earlier visits hold on the matter being talked about (`recall`), how the call is going beside the last visit (`call`), and open wants whose matter came up (`raised`). Never sent to the client |
+| GET `/sessions/{id}/reading` | therapist | `Reading`: the same engine over the call so far, live: feelings, events, which way it is going (`moving`), the same matter in earlier visits for each event (`before`), and open wants whose matter came up (`raised`). Never sent to the client |
 | GET `/clients/{id}/sessions` | therapist or that client | `{sessions: SessionSummary[], next_cursor}` `?cursor=&limit=` |
 | GET `/clients/{id}/evidence` | therapist or that client | `{evidence: Evidence[]}`; for the client `items` is always `[]` |
 | GET/POST `/sessions/{id}/annotations` | therapist | `{annotations}` / `{body, kind, utterance_id?}` -> `Annotation` |

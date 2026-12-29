@@ -41,7 +41,12 @@ resolve references and must not be quoted. `source_span` is copied character for
 `utterance.text`. A reported feeling needs the speaker's own statement ("I felt excluded"), and \
 its span includes the words that show who is speaking. A denied feeling is not a feeling. \
 `value` reuses the speaker's words. "Today I felt ..." is `today`, not `current`. `topic` is one \
-of the given topics or null. The output `utterance_id` repeats the given id."""
+of the given topics or null. The output `utterance_id` repeats the given id.
+
+If the utterance says what happened, add one `situation` item that names the event in at most \
+seven of the speaker's own words, the way a person would label it on a time line: "office \
+presentation for the symposium", not "it went badly". Leave the feeling, the time and the \
+judgement out of it. Add none if the utterance names no event."""
 
 
 class ModelItem(BaseModel):

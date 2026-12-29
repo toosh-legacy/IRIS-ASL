@@ -95,7 +95,7 @@ const Tile = ({ label, value, note, children }: { label: string; value: ReactNod
 );
 
 /** The four answers in short. Each is also the button for its graph. */
-export function TileFor({ view, data }: { view: "progress" | "feelings" | "themes" | "wants"; data: Insights }) {
+export function TileFor({ view, data }: { view: "links" | "progress" | "feelings" | "wants"; data: Insights }) {
   if (view === "progress") {
     const mood = moodOf(data.visits.findLast((visit) => visit.checkin)?.checkin ?? null);
     const value = mood ? (
@@ -126,11 +126,11 @@ export function TileFor({ view, data }: { view: "progress" | "feelings" | "theme
       </Tile>
     );
   }
-  if (view === "themes") {
+  if (view === "links") {
     const theme = firstTheme(data.themes);
     const total = theme ? theme.pleasant + theme.unpleasant : 0;
     return (
-      <Tile label="Themes" value={theme?.label ?? "Nothing yet"} note={theme ? `Unpleasant in ${theme.unpleasant}, pleasant in ${theme.pleasant}` : "Nothing has come back"}>
+      <Tile label="Links" value={theme?.label ?? "Nothing yet"} note={theme ? `Links ${theme.visits} visits` : "Nothing has come back"}>
         {theme ? (
           <span aria-hidden className="flex h-4 w-full max-w-44 gap-0.5">
             {theme.unpleasant ? <span className={`rounded-[2px] ${FILL[-1]}`} style={{ width: `${(theme.unpleasant / total) * 100}%` }} /> : null}

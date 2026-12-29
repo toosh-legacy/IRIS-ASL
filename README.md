@@ -58,16 +58,16 @@ stays put, with the next call beside it.
 ## The call
 
 One bar at the bottom: **Mute**, **Stop video**, **CC**, **Settings** (caption size, camera, microphone) and the way
-out. The therapist also has **Insights**: the feeling now, which way the call is going, its events by
-name with the feeling said about each (as a list, a clock or a line), what its feelings
-are around, the last visit beside it, and what earlier visits hold on the
-matter being talked about. Pressing the feeling opens **History**, where each graph answers one question:
+out. The therapist also has **Insights**: the feeling now, and the call as a clock. Each colored part is where
+something was talked about. Press one for what it was about, the words, and when the same person, place or matter
+came up in earlier visits. **Line** shows which way the call is going. What the person still wants is below.
+Pressing the feeling opens **History**, where each graph answers one question:
 
 | Graph | Question | Why it is there |
 |---|---|---|
+| **Links** | What joins the visits? | Each visit is a small clock, and a thread joins the parts about the same person, place or matter. Therapists ask for feelings with their context ([TheraTrack](https://arxiv.org/html/2601.18179v1)) |
 | **Progress** | Is it moving? | Giving therapists feedback on progress helps a little on average ([58 studies](https://pubmed.ncbi.nlm.nih.gov/33721605/)). Clinicians read plain line graphs best, with milestones marked ([RAND](https://www.rand.org/pubs/research_reports/RR3078.html)) |
-| **Feelings** | What keeps coming back? | Therapists ask for patterns and stuck points ([TheraTrack](https://arxiv.org/html/2601.18179v1)) |
-| **Themes** | What are the feelings around? | The same study: feelings with their context |
+| **Feelings** | What keeps coming back? | The same study: patterns and stuck points |
 | **Wants** | What is still open? | Agreeing on goals goes with better outcomes ([APA](https://www.apa.org/pubs/journals/special/5705507)) |
 
 Below them are the last plan and reminders, because work between visits goes with better outcomes
@@ -115,7 +115,9 @@ words leave the server. The first start downloads it once (130 MB). Without it, 
 `EMBEDDING_PROVIDER=words`, lines are matched by shared words. Kinds of feeling follow the
 [GoEmotions](https://arxiv.org/abs/2005.00547) categories, applied only to words the signer said.
 
-Optional: `LLM_PROVIDER=anthropic` extracts context with Claude instead of the built-in rules, and an
+Optional: put a Claude key in `LLM_API_KEY` in `.env` and restart. Claude then names what each feeling was about
+and reads the context, instead of the built-in keywords. `python scripts/ai_check.py` tests the key with one made-up
+sentence. Separately, an
 OpenAI-compatible embedding endpoint adds vector ranking (with the built-in database on Linux, only on
 processors with AVX-512). Both send approved or live caption text to
 that provider, so cover it in the consent you ask for.

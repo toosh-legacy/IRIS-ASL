@@ -113,6 +113,18 @@ def _told(text: str) -> str:
     return ""
 
 
+def _by_model(line: Evidence) -> str:
+    """The name Claude gave, when a key is set. Its words were checked against the line's own."""
+    return next(
+        (
+            item.value[:1].upper() + item.value[1:]
+            for item in line.items
+            if item.origin == "model" and item.kind == "situation" and len(item.value) <= LONGEST
+        ),
+        "",
+    )
+
+
 def name_events(
     lines: Sequence[Evidence],
     passages: Sequence[int],
@@ -134,7 +146,7 @@ def name_events(
             for place in range(at - 1, max(-1, at - 1 - REACH), -1)
             if line.session_id == lines[place].session_id and passages[at] - passages[place] <= 1
         ]
-        own = named.get(line.utterance_id)
+        own = named.get(line.utterance_id) or _by_model(line)
         marked = next((one for one in near if one.utterance_id in named), None)
         source, title = line, own or _in_line(line.text, felt[line.utterance_id][0].value)
         # "After I sent it" is enough once a tag says what "it" was.
@@ -148,7 +160,8 @@ def name_events(
                     (
                         (short, one)
                         for one in near
-                        if one.utterance_id not in felt and (short := _told(one.text))
+                        if one.utterance_id not in felt
+                        and (short := _by_model(one) or _told(one.text))
                     ),
                     (title, line),
                 )

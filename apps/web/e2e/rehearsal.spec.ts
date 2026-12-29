@@ -46,8 +46,7 @@ test("the demo script works as it is written", async ({ page: patient, context }
   await shot(therapist, "05-call-therapist");
   await feeling.click();
   const history = meeting.history(therapist);
-  await expect(history.getByRole("list", { name: /^The last \d+ visits$/ })).toBeVisible();
-  await history.getByRole("radio", { name: "Themes" }).check();
+  await expect(history.getByRole("group", { name: "Graph" })).toBeVisible();
   await shot(therapist, "06-call-history");
   await expect(patient.getByRole("button", { name: "Insights" })).toHaveCount(0);
   await expect(meeting.captions(patient)).toContainText(/\w/);
@@ -71,7 +70,7 @@ test("the demo script works as it is written", async ({ page: patient, context }
   await therapist.getByRole("link", { name: /^Jordan Vale/ }).waitFor();
   await shot(therapist, "09-people");
   await therapist.getByRole("link", { name: /^Jordan Vale/ }).click();
-  await expect(therapist.getByRole("region", { name: "Story graph" })).toBeVisible();
+  await expect(therapist.getByRole("region", { name: "What stands out" })).toBeVisible();
   await shot(therapist, "10-patient");
   expect(problems).toEqual([]);
 });

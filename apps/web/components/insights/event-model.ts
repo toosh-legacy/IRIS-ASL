@@ -6,11 +6,15 @@ export interface Happened {
   title: string;
   /** What the person said they felt, in their words. */
   felt: string;
+  /** The line the feeling was said in. */
+  text: string;
   /** 1 pleasant, -1 unpleasant, 0 both or neither. */
   direction: number;
   from: number;
   to: number;
 }
+
+export const isComplete = (line: Transcript) => line.state === "settled" || line.state === "corrected";
 
 export function happenings(events: StoryEvent[], transcripts: Transcript[]): Happened[] {
   const lines = new Map(transcripts.map((line) => [line.utterance_id, line]));
@@ -23,6 +27,7 @@ export function happenings(events: StoryEvent[], transcripts: Transcript[]): Hap
         id: event.utterance_id,
         title: [event.tag, event.title].filter(Boolean).join(": ") || "Not named",
         felt: event.feelings.map((point) => point.value).join(", "),
+        text: line.text,
         direction: sides.size === 1 ? event.feelings[0].direction : 0,
         from: lines.get(event.from_utterance_id)?.t_start_ms ?? line.t_start_ms,
         to: line.t_end_ms,
@@ -41,4 +46,16 @@ export function spread(places: number[], gap: number, min: number, max: number):
   for (let i = 0; i < found.length; i++) found[i] = Math.max(found[i], i ? found[i - 1] + gap : min);
   for (let i = found.length - 1; i >= 0; i--) found[i] = Math.min(found[i], i < found.length - 1 ? found[i + 1] - gap : max);
   return found;
+}
+
+interface Span {
+  from: number;
+  to: number;
+}
+/** Where an event sits on the clock, as parts of once around. A short one still gets an arc wide enough to see. */
+export function turnsOf(event: Span, span: Span, face: number, least = 0.02) {
+  const turn = (at: number) => (at - span.from) / (face * MINUTE);
+  const middle = (turn(event.from) + turn(event.to)) / 2;
+  const half = Math.max(turn(event.to) - turn(event.from), least) / 2;
+  return { middle, from: Math.max(0, middle - half), to: Math.min(0.9999, middle + half) };
 }

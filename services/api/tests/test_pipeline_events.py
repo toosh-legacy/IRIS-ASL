@@ -2,6 +2,7 @@
 
 import pytest
 
+from app.models.contracts import ContextItem
 from app.pipeline.story import tell
 from tests.test_pipeline_threads import said
 
@@ -69,3 +70,20 @@ def test_a_guess_makes_no_event_and_another_visit_never_names_one():
     events = tell(lines, "Jordan").events
     assert [e.utterance_id for e in events] == ["m1-1"]
     assert "manager" not in (events[0].title + events[0].tag).lower()
+
+
+def test_a_name_from_the_model_is_used_before_the_keywords():
+    lines = said(["We did the office thing for the symposium.", "I felt unhappy."])
+    lines[0].items = [
+        ContextItem(
+            id="ctx",
+            kind="situation",
+            value="office thing for the symposium",
+            subject="unknown",
+            time_context="past",
+            source_span="the office thing for the symposium",
+            origin="model",
+        )
+    ]
+    (event,) = tell(lines, "Jordan").events
+    assert (event.title, event.from_utterance_id) == ("Office thing for the symposium", "m0-0")

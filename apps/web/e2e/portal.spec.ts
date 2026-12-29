@@ -119,10 +119,10 @@ test("the therapist reads the story, asks about the history", async ({ browser, 
   const { page, problems } = await person(browser, demo, "therapist");
   await page.goto("/portal/patients");
   await page.getByRole("link", { name: /^Jordan Vale/ }).click();
+  await page.getByText("Read line by line").click();
   await page.getByRole("radio", { name: "Pleasant and unpleasant" }).check();
   await page.getByRole("region", { name: "Story graph" }).getByRole("button", { name: /^Excluded/ }).click();
   await expect(page.getByRole("complementary", { name: "Selected line" }).locator("mark")).toContainText(/excluded/i);
-  await expect(page.getByRole("region", { name: "What changed between visits" })).toBeVisible();
 
   await page.getByRole("tab", { name: "Visits" }).click();
   const log = page.getByRole("log", { name: "Conversation" });

@@ -8,21 +8,12 @@ import { Canvas } from "./canvas";
 import { Detail } from "./detail";
 import { arrange, entriesOf, type Shape } from "./layout";
 import { Selector } from "./selector";
-import { Trend } from "./trend";
-import { visitsOf, wantRows } from "./visits";
-import { Wants } from "./wants";
 
-/** Two views draw the lines themselves. The other two count them. */
-type View = Shape | "trend" | "wants";
 const VIEWS = [
-  { id: "trend", label: "Visit by visit" },
   { id: "sides", label: "Pleasant and unpleasant" },
   { id: "kinds", label: "Kinds of feeling" },
-  { id: "wants", label: "Wants" },
-] as const satisfies readonly { id: View; label: string }[];
-const READING: Record<View, string> = {
-  trend: "One point for each visit, named after what happened.",
-  wants: "Each row starts where the want was said. A filled dot is the line where it came true.",
+] as const satisfies readonly { id: Shape; label: string }[];
+const READING: Record<Shape, string> = {
   sides: "Time runs from left to right. Pleasant feelings are above, unpleasant ones below. Height inside a side means nothing.",
   kinds: "Time runs from left to right, with one row for each kind of feeling.",
 };
@@ -49,7 +40,7 @@ export function StoryGraph({
   meetings: Meeting[];
   onChanged: () => void;
 }) {
-  const [shape, setShape] = useState<View>("trend");
+  const [shape, setShape] = useState<Shape>("sides");
   const [lensId, setLensId] = useState("needs");
   const [period, setPeriod] = useState("all");
   const [guesses, setGuesses] = useState(true);
@@ -70,11 +61,8 @@ export function StoryGraph({
     moments: story.moments.filter((moment) => inside(moment.utterance_id)),
   };
   const links = lens.links.filter((link) => inside(link.from_utterance_id) && inside(link.to_utterance_id));
-  const drawn = shape === "sides" || shape === "kinds" ? shape : null;
-  const layout = arrange(drawn ?? "sides", entriesOf(shown, evidence, links));
-  const visits = visitsOf(story, evidence, meetings).filter((visit) => !within || within.has(visit.session));
-  const wants = wantRows(story.wants, evidence).filter((row) => inside(row.said.utterance_id) || (row.met && inside(row.met.utterance_id)));
-  const line = picked && inside(picked) && shape !== "trend" ? lines.get(picked)! : null;
+  const layout = arrange(shape, entriesOf(shown, evidence, links));
+  const line = picked && inside(picked) ? lines.get(picked)! : null;
 
   if (!story.moments.length)
     return (
@@ -86,7 +74,7 @@ export function StoryGraph({
     <div>
       <div className="mb-4 flex flex-wrap items-end gap-x-6 gap-y-3">
         <Selector legend="View" options={VIEWS} value={shape} onChange={setShape} />
-        {drawn ? <Selector legend="Lens for the connections" options={story.lenses} value={lens.id} onChange={setLensId} /> : null}
+        <Selector legend="Lens for the connections" options={story.lenses} value={lens.id} onChange={setLensId} />
         <label className="grid min-w-0 gap-1.5 text-[0.9375rem] font-medium max-sm:w-full">
           Period
           <select value={period} onChange={(event) => setPeriod(event.target.value)} className={`${inputClass} max-w-full font-normal sm:w-64`}>
@@ -106,19 +94,7 @@ export function StoryGraph({
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0">
-          {shape === "trend" ? (
-            <Trend
-              visits={visits}
-              onOpen={(session) => {
-                setPeriod(session);
-                setShape("sides");
-              }}
-            />
-          ) : null}
-          {shape === "wants" ? <Wants rows={wants} visits={visits} picked={picked} onPick={setPicked} /> : null}
-          {drawn ? (
-            <>
-          <Canvas shape={drawn} layout={layout} links={links} moments={moments} meetings={meetings} picked={line ? picked : null} onPick={setPicked} />
+          <Canvas shape={shape} layout={layout} links={links} moments={moments} meetings={meetings} picked={line ? picked : null} onPick={setPicked} />
           <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.9375rem]">
             <ul aria-label="What the chips mean" className="flex flex-wrap gap-x-5 gap-y-2">
               {KEY.map(([look, label]) => (
@@ -133,10 +109,8 @@ export function StoryGraph({
               Show suggestions
             </label>
           </div>
-            </>
-          ) : null}
           <p className="mt-2 max-w-prose text-[0.9375rem] text-ink-2">
-            {READING[shape]} {drawn ? "A connection shows order in time, not a cause. " : ""}None of this is a diagnosis or a score.
+            {READING[shape]} A connection shows order in time, not a cause. None of this is a diagnosis or a score.
           </p>
         </div>
         <aside aria-label="Selected line" className="min-w-0 xl:sticky xl:top-6 xl:max-h-[calc(100dvh-3rem)] xl:overflow-y-auto">
@@ -154,11 +128,6 @@ export function StoryGraph({
               onPick={setPicked}
               onChanged={onChanged}
             />
-          ) : shape === "trend" || shape === "wants" ? (
-            <Named wants={shape === "wants"} story={shown} lines={lines} onPick={(id) => {
-              setShape("sides");
-              setPicked(id);
-            }} />
           ) : (
             <div>
               <h3 className="text-lg font-semibold">{lens.label}</h3>
@@ -183,29 +152,6 @@ export function StoryGraph({
           )}
         </aside>
       </div>
-    </div>
-  );
-}
-
-/** Beside the charts that count: the named moments, newest first, each a way into its line. */
-function Named({ wants, story, lines, onPick }: { wants: boolean; story: Story; lines: Map<string, Evidence>; onPick: (id: string) => void }) {
-  return (
-    <div>
-      <h3 className="text-lg font-semibold">{wants ? "Read a want" : "Key moments"}</h3>
-      {wants ? (
-        <p className="mt-1 text-ink-2">Press a want or one of its dots to read the line behind it.</p>
-      ) : (
-        <ol className="mt-2 max-h-[32rem] divide-y divide-paper-line overflow-y-auto border-y border-paper-line" tabIndex={0} aria-label="Key moments">
-          {story.moments.toReversed().map((moment) => (
-            <li key={moment.utterance_id}>
-              <button type="button" onClick={() => onPick(moment.utterance_id)} className="w-full py-2.5 text-left hover:bg-paper-2">
-                <span className="block leading-snug font-medium">{moment.title}</span>
-                <span className="text-[0.9375rem] text-ink-2">{formatDate(lines.get(moment.utterance_id)!.occurred_at)}</span>
-              </button>
-            </li>
-          ))}
-        </ol>
-      )}
     </div>
   );
 }

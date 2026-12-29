@@ -5,6 +5,7 @@ import anthropic
 import httpx
 import pytest
 
+from app.config import Settings
 from app.pipeline import extract as module
 from app.pipeline.extract import Candidate, extract, extract_with_rules, validate
 from app.providers import llm
@@ -387,3 +388,15 @@ def test_an_absent_cause_is_not_a_stated_feeling(cause):
 def test_a_real_cause_with_a_negative_word_is_still_heard():
     items = rules("Doing nothing made me feel excluded.").items
     assert [i.value for i in items if "feeling" in i.kind] == ["Excluded"]
+
+
+@pytest.mark.parametrize(
+    ("given", "provider"),
+    [
+        ({"llm_api_key": "k"}, "anthropic"),
+        ({"llm_api_key": "k", "llm_provider": "off"}, "off"),
+        ({"llm_api_key": ""}, ""),
+    ],
+)
+def test_a_key_is_all_it_takes_to_use_the_model(given, provider):
+    assert Settings(_env_file=None, **given).llm_provider == provider

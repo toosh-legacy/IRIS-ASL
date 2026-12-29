@@ -153,7 +153,7 @@ export function MeetingRoom({
           />
         </main>
         {therapist && insights ? (
-          <Insights session={session} transcripts={transcripts} contexts={socket.view.contexts} retrieval={socket.view.retrieval} />
+          <Insights session={session} transcripts={transcripts} contexts={socket.view.contexts} />
         ) : null}
       </div>
       <CallBar

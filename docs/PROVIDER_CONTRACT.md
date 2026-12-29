@@ -150,8 +150,8 @@ The code relies on each of these, and the pages do not settle them:
 
 ## Context model (optional, separate provider)
 
-`LLM_PROVIDER=anthropic` sends settled client lines, plus up to four earlier lines, to the Claude API
-(`claude-opus-5-6` by default). It is off by default and has not been run against the live API. That
+`LLM_API_KEY` in `.env` switches this on (`LLM_PROVIDER=off` keeps it off). It names events and sends settled client lines, plus up to four earlier lines, to the Claude API
+(`claude-opus-5-6` by default). Without a key nothing is sent. It has not been run against the live API. That
 model requires 30-day data retention, so participants' consent must cover it. The request enables
 server-side fallback, so another Claude model may answer if the first declines. If the call fails, the
 built-in rules answer and their items are marked `rules`.

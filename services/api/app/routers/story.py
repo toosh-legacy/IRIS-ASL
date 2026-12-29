@@ -17,9 +17,7 @@ from app.models.contracts import (
     Insights,
     MomentBody,
     Reading,
-    ReadingLink,
     Story,
-    Theme,
     ToDo,
     ToneBody,
     Want,
@@ -109,6 +107,7 @@ async def insights(client_id: str, user: CurrentUser, without: str | None = None
         visits=visits,
         kinds=kinds,
         themes=themes,
+        clocks=history.clocks(lines, told),
         goals=[
             Goal(
                 title=want.title,
@@ -174,50 +173,18 @@ async def reading(session_id: str, user: CurrentUser) -> Reading:
         wants = [w for w in open_to(before, [Want(**dict(r)) for r in rows]) if not w.met_by]
     name = session["client_name"].split()[0]
     told = await asyncio.to_thread(tell, [*before, *now], name)
-    latest, here = said[-1], {line.utterance_id for line in said}
-    lines = {line.utterance_id: line for line in (*before, *now)}
+    here = {line.utterance_id for line in said}
+    so_far = [p for p in told.points if p.utterance_id in here]
     return Reading(
-        utterance_id=latest.utterance_id,
-        text=latest.text,
-        points=[p for p in told.points if p.utterance_id == latest.utterance_id],
-        parts=[
-            (lens.label, step.part)
-            for lens in told.lenses
-            for step in lens.steps
-            if step.utterance_id == latest.utterance_id
-        ],
-        links=[
-            ReadingLink(
-                lens=lens.label,
-                meaning=link.meaning,
-                utterance_id=other.utterance_id,
-                session_label=other.session_label,
-                occurred_at=other.occurred_at,
-                text=other.text,
-            )
-            for lens in told.lenses
-            for link in lens.links
-            if link.to_utterance_id == latest.utterance_id
-            and (other := lines[link.from_utterance_id])
-        ],
-        so_far=[p for p in told.points if p.utterance_id in here],
-        wants=wants,
-        recall=await asyncio.to_thread(_recall, before, said, told),
+        so_far=so_far,
         events=[e for e in told.events if e.utterance_id in here],
-        call=history.call_so_far(now, before, told),
+        moving=history.moving_now(
+            [p.direction for p in so_far if p.direction and p.origin != "suggested"]
+        ),
+        before=await asyncio.to_thread(history.came_up_before, now, before, told),
+        wants=wants,
         raised=history.raised(now, before, wants),
     )
-
-
-def _recall(before: list[Evidence], said: list[Evidence], told: Story) -> Theme | None:
-    """The matter of the newest line that has one, if earlier visits have it with a feeling."""
-    known = {theme.key: theme for theme in history.themes(before, told)}
-    names = history.names_in(before)
-    for line in said[: -history.REACH - 2 : -1]:
-        matches = [known[key] for key in history.about(line.text, names) if key in known]
-        if matches:
-            return max(matches, key=lambda theme: theme.visits)
-    return None
 
 
 def open_to(lines: list[Evidence], wants: list[Want]) -> list[Want]:

@@ -11,11 +11,13 @@ the history as a second bar. Each history graph answers one question: a sentence
 **Portal:** the month fills the left and stays put, always six rows, with its key under the title. Everything that
 changes sits on the right. Each kind of day has a color, an icon and a word. Rows are links; text is not.
 
-**A call as a picture:** events have names, not times. The list is the first view because straight time lines are read
+**A call as a picture:** the clock, because a session is timed and the picture should say where in it something was.
+Events have names, not times, and arrows lead out to them: written around the clock on the review, numbered in the
+call, where pressing a part opens it. Straight time lines are read
 [faster than round ones](https://www.cg.tuwien.ac.at/research/publications/2019/waldner-2019-rld/waldner-2019-rld-paper.pdf), with
-[about as many mistakes either way](https://vis.khoury.northeastern.edu/pubs/DiBartolomeo2020EvaluatingEffectTimeline). The clock
-answers where in the session something was, so the review opens with it, names written around it. No pie: it would
-only repeat one share that the sentence above already gives.
+[about as many mistakes either way](https://vis.khoury.northeastern.edu/pubs/DiBartolomeo2020EvaluatingEffectTimeline), so the call
+also has a line. Between visits the clocks are small and a thread joins the parts about the same matter: an order in
+time, never a cause. No pie, and nothing is shown twice.
 
 **Therapist's side:** the same counts everywhere, larger the closer you look: a brief beside the calendar, a row in
 **People**, four tiles that choose the graph on a person's page, a clock of the visit on its review. Teal is always

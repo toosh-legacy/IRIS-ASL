@@ -11,7 +11,7 @@ def _read(*meetings, **decided):
     return lines, tell(lines, "Jordan", **decided)
 
 
-def test_a_theme_counts_visits_not_lines_and_shows_both_sides():
+def test_a_theme_counts_visits_not_lines():
     lines, story = _read(
         ["The interpreter was late.", "I felt excluded.", "I felt angry."],
         ["The interpreter was ill.", "I felt sad."],
@@ -20,7 +20,6 @@ def test_a_theme_counts_visits_not_lines_and_shows_both_sides():
     )
     theme = next(t for t in insights.themes(lines, story) if t.label == "Interpreter")
     assert (theme.unpleasant, theme.pleasant, theme.visits) == (3, 1, 4)
-    assert {line.direction for line in theme.lines} == {-1, 1}
     assert insights.around([theme]) == "Interpreter came up mostly with unpleasant feelings."
 
 
@@ -31,7 +30,6 @@ def test_the_nearest_line_says_what_a_feeling_is_about():
     )
     (theme,) = insights.themes(lines, story)
     assert (theme.label, theme.visits) == ("Sister", 2)
-    assert [line.before for line in theme.lines] == [None, "My sister called."]
 
 
 def test_words_from_another_visit_never_reach_a_feeling():
@@ -116,23 +114,33 @@ def test_a_call_says_which_way_it_is_going_only_when_the_counts_do():
     assert say([-1, -1, 1, -1, -1]) == "Mostly unpleasant so far: 4 of 5 feelings."
 
 
-def test_a_call_is_counted_by_itself_and_set_beside_the_last_visit():
+def test_visits_are_clocks_whose_events_share_a_theme():
     lines, story = _read(
-        ["I felt ignored."],
-        ["My sister called.", "I felt sad.", "I felt invisible."],
-        ["My sister came.", "I felt happy.", "The meeting was long.", "I felt ignored."],
+        ["My sister called me late.", "I felt sad."],
+        ["The bus was late.", "I felt angry because my sister left."],
+    )
+    first, second = insights.clocks(lines, story)
+    (sad,), (angry,) = first.events, second.events
+    assert (sad.title, sad.direction, sad.themes) == ("My sister called me late", -1, ["sister"])
+    # From the line that names it, to the end of the feeling.
+    assert (sad.from_ms, sad.to_ms, first.to_ms) == (0, 66_000, 66_000)
+    assert (angry.feeling, angry.themes) == ("Angry", ["sister"])
+
+
+def test_a_part_of_a_call_is_linked_to_the_same_matter_in_earlier_visits_only():
+    lines, story = _read(
+        ["My sister called me late.", "I felt sad."],
+        ["My sister came to dinner.", "I felt happy."],
+        ["My sister wrote.", "I felt calm.", "Then the dog barked at us.", "I felt scared."],
     )
     before, now = lines[:4], lines[4:]
-    call = insights.call_so_far(now, before, story)
-    assert (call.pleasant, call.unpleasant) == (1, 1)
-    assert call.last and (call.last.session_id, call.last.unpleasant) == ("s1", 2)
-    assert [(t.label, t.unpleasant, t.pleasant) for t in call.around] == [
-        ("Meeting", 1, 0),
-        ("Sister", 0, 1),
+    found = insights.came_up_before(now, before, story)
+    links = found[now[1].utterance_id]
+    assert [(link.label, link.title, link.feeling) for link in links] == [
+        ("Sister", "My sister came to dinner", "Happy"),
+        ("Sister", "My sister called me late", "Sad"),
     ]
-    assert {k.value: k.visits_before for k in call.kinds} == {"Happy": 0, "Ignored": 2}
-    alone = insights.call_so_far(now, [], story)
-    assert alone.last is None and all(k.visits_before == 0 for k in alone.kinds)
+    assert insights.came_up_before(now, [], story) == {}
 
 
 def test_a_want_is_raised_by_its_matter_and_only_by_the_signer():
@@ -153,7 +161,8 @@ async def test_only_the_therapist_gets_insights_and_the_call_itself_can_be_left_
     found = (await demo.therapist.get(path)).json()
     assert len(found["visits"]) > 1 and found["progress"]
     for theme in found["themes"]:
-        assert theme["lines"] and theme["visits"] <= len(found["visits"])
+        own = [c for c in found["clocks"] if any(theme["key"] in e["themes"] for e in c["events"])]
+        assert theme["visits"] <= len(own) <= len(found["visits"])
     left = found["visits"][-1]["session_id"]
     fewer = (await demo.therapist.get(f"{path}?without={left}")).json()
     assert [v["session_id"] for v in fewer["visits"]] == [
