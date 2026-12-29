@@ -6,7 +6,7 @@ import { LoadError, PageShell, Skeleton } from "@/components/ui/page-shell";
 import { SessionNotes } from "./session-notes";
 import { useApi } from "@/lib/use-api";
 import { buttonClass } from "@/components/ui/button";
-import { happenings } from "@/components/insights/event-model";
+import { happenings, mayBeMisread } from "@/components/insights/event-model";
 import { WideClock } from "@/components/insights/session-clock";
 import type { SessionState, Story, Transcript } from "@/lib/types";
 import { TherapistOnly } from "@/components/patients/therapist-only";
@@ -132,6 +132,7 @@ function Lines({ lines }: { lines: Transcript[] }) {
             <span className={`font-semibold ${line.speaker === "client" ? "text-mint-deep" : "text-ink"}`}>{line.speaker_name}</span>
             <span className="tabular-nums">{formatClock(line.t_start_ms)}</span>
             {line.state === "corrected" ? <span>Corrected</span> : null}
+            {mayBeMisread(line) ? <span>May be misread</span> : null}
           </p>
           <p className="max-w-[65ch] text-lg leading-7 [overflow-wrap:anywhere]">{line.text}</p>
         </li>

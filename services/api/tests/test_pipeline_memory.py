@@ -12,7 +12,7 @@ from app import db
 from app.models.contracts import Retrieval
 from app.pipeline.lexicon import concepts
 from app.pipeline.retrieve import retrieve
-from app.providers import embedding
+from app.providers import Phrase, ProviderUpdate, embedding
 from app.services.retention import index_quietly
 from tests.conftest import Actor, Demo, FakeProvider, settled
 
@@ -322,3 +322,17 @@ async def test_vectors_help_ranking_and_models_never_mix(launch, monkeypatch):
     second.down = True
     monkeypatch.setattr(embedding, "get_embedder", lambda: second)
     assert (await ask("excluded")).ranking_mode == "lexical"
+
+
+async def test_a_doubtful_caption_is_marked_after_it_was_saved(demo, provider):
+    [line] = await ready(demo, provider, "I felt hopeless.")
+    phrase = Phrase(f"i{provider.clock}:0", line["text"], 0, 900, "final", True, unsure=True)
+    await provider.emits[provider.latest["client"]](ProviderUpdate(phrases=[phrase]))
+    async with asyncio.timeout(5):
+        while not await db.pool().fetchval(
+            "SELECT unsure FROM utterances WHERE id = $1", line["utterance_id"]
+        ):
+            await asyncio.sleep(0.01)
+    [marked] = demo.live.ordered_transcripts()
+    assert marked.unsure and marked.persisted and marked.revision == line["revision"]
+    assert line["utterance_id"] in demo.live.contexts  # nothing derived from it was thrown away

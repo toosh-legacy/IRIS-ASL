@@ -36,6 +36,14 @@ signed for this test. Through the whole app, except the weather clip.
 - **The same video can be captioned differently, even with the opposite feeling.** A caption is a guess at a
   translation, not a quote. Between the avatar's lines the picture stood still with hands raised, which may
   have made this worse.
+- **Settings compared** the same day on four avatar lines and one CDC sentence, twice each, hands at rest in
+  between. Three setups of `iris.5.view`: as before (`balanced`, 15 frames a second) every feeling was right but the
+  long sentence lost its parts; `patient` at 30 was as good on feelings, lost less, and scored highest, so the app
+  uses it; without continuous mode long sentences were best, but "hopeful" became "hopeless" once. Ten captions a
+  setup is a hint, not a benchmark. `iris.5.gaze` was not tried: Sign-Speak rates it equal on short sentences.
+- **The score helps.** Good captions mostly scored 0.95 or more. The three under 0.9 were that "hopeless" (0.81),
+  an invented detail (0.86) and a sentence with half its meaning gone (0.81). Below 0.9 the therapist sees "May be
+  misread". Some wrong captions score high ("at my father's wedding", 0.99), so no mark is no promise.
 - Speech was captioned word for word, about 1 s behind. Signing took about 4 to 8 s to first text.
 - The speech clock did not move through silence, so speech is placed by when its first text arrived.
 - A picture with an odd height (854 x 481, from a web video) was billed and gave no text and no error. At

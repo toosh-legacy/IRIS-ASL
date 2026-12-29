@@ -95,3 +95,16 @@ def test_long_unpunctuated_signing_still_settles():
     phrases = [p(f"a:{i}", "one two three four five six", "final") for i in range(11)]
     settled = [t for t in reducer.apply(phrases) if t.state == "settled"]
     assert len(settled) == 1 and len(settled[0].text.split()) == 60
+
+
+def test_a_low_score_reaches_captions_that_had_already_settled():
+    reducer = make()
+    [line] = reducer.apply([p("a:0", "I felt hopeless.", "final")])
+    assert line.state == "settled" and not line.unsure and not reducer.doubted
+    [late] = reducer.apply(
+        [
+            Phrase("a:0", "I felt hopeless.", 0, 900, "final", unsure=True),
+            Phrase("a:1", "It rained.", 1000, 1900, "final", closes=True, unsure=True),
+        ]
+    )
+    assert late.unsure and reducer.doubted == {line.utterance_id}

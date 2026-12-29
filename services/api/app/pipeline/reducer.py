@@ -32,7 +32,8 @@ class StreamReducer:
         self._offset_ms = offset_ms
         self._items: dict[str, list[Phrase]] = {}
         self._open: dict[str, Transcript] = {}  # by the key of the unit's first phrase
-        self._settled: set[str] = set()  # phrase keys that can no longer change
+        self._settled: dict[str, str] = {}  # phrases that can no longer change, and their caption
+        self.doubted: set[str] = set()  # captions the provider turned out to be unsure of
 
     def apply(self, phrases: list[Phrase]) -> list[Transcript]:
         """`phrases` is a full snapshot of each item it mentions. Returns only what changed."""
@@ -47,6 +48,10 @@ class StreamReducer:
                 changed += self._reduce(item, self._items.pop(item), ended=True)
         for item, current in snapshot.items():
             self._items[item] = current
+            # The score comes with the end of the item, after its first captions have settled.
+            self.doubted |= {
+                self._settled[p.key] for p in current if p.unsure and p.key in self._settled
+            }
             changed += self._reduce(item, current, ended=False)
         return changed
 
@@ -75,7 +80,7 @@ class StreamReducer:
             if update := self._upsert(key, unit, state):
                 changed.append(update)
             if state == "settled":
-                self._settled.update(p.key for p in unit)
+                self._settled.update((p.key, self._utterance_id(key)) for p in unit)
                 self._open.pop(key, None)
         for key in [k for k in self._open if k.rpartition(":")[0] == item and k not in seen]:
             changed.append(self._retract(key))
@@ -97,6 +102,7 @@ class StreamReducer:
             text=" ".join(p.text.strip() for p in unit),
             state=state,
             provider=self._provider,
+            unsure=any(p.unsure for p in unit),
         )
         if current == previous:
             return None

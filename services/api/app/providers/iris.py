@@ -76,9 +76,19 @@ def session_config(modality: Modality, model: str) -> dict[str, Any]:
         "slr": {
             "model": model,
             "continuous": True,
+            # Of the settings tried on the same clips, these kept every feeling right and lost the
+            # fewest words. docs/PROVIDER_CONTRACT.md has the comparison.
+            "eagerness": "patient",
+            "fps": 30,
             "sign_activity_detection": {"enabled": True, "autotrigger": True},
         },
     }
+
+
+# The provider's score compares results, it is not a probability. In about 30 real captions, good
+# ones were mostly 0.95 or more. The three below 0.9 were a "hopeful" read as "hopeless", an
+# invented detail, and a sentence with half its meaning gone.
+UNSURE_BELOW = 0.9
 
 
 class _Secret(BaseModel):
@@ -242,6 +252,7 @@ class _Segment(BaseModel):
 class _TranscriptEvent(BaseModel):
     item_id: ItemId
     segments: list[_Segment] = Field(max_length=200)
+    confidence: float | None = Field(default=None, allow_inf_nan=False)  # only on `done`
 
 
 class _Activity(BaseModel):
@@ -290,6 +301,8 @@ def _phrases(clock: _Clock, event: _TranscriptEvent, done: bool) -> list[Phrase]
     if not segments:
         return []
     offset = clock.offset(event.item_id, int(segments[-1].end * 1000))
+    score = event.confidence if done else None
+    unsure = score is not None and score < UNSURE_BELOW
     # A segment id changes whenever its text or times do, so position in the item is the identity.
     return [
         Phrase(
@@ -299,6 +312,7 @@ def _phrases(clock: _Clock, event: _TranscriptEvent, done: bool) -> list[Phrase]
             end_ms=offset + int(s.end * 1000),
             status="final" if done else (s.status or "tentative"),
             closes=done and i == len(segments) - 1,
+            unsure=unsure,
         )
         for i, s in enumerate(segments)
     ]

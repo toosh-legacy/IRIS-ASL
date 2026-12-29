@@ -17,6 +17,7 @@ class Phrase:
     end_ms: int
     status: Literal["tentative", "finalizing", "final"]
     closes: bool = False  # the provider ended the utterance after this phrase
+    unsure: bool = False  # the provider scored its own final text low
 
 
 @dataclass(frozen=True)

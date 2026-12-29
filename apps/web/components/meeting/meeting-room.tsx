@@ -149,6 +149,7 @@ export function MeetingRoom({
             status={status}
             size={prefs.captionSize}
             shown={prefs.captions}
+            doubts={therapist}
             onRetry={() => void recognition.start()}
           />
         </main>

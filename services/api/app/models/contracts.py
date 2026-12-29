@@ -84,6 +84,7 @@ class Transcript(Wire):
     provider: Provider
     source_clip_available: bool = False
     persisted: bool = False
+    unsure: bool = False  # the recognizer scored this caption low: it may be misread
 
 
 class ContextItem(Wire):

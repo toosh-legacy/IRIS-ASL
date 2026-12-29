@@ -8,6 +8,7 @@ export interface Happened {
   felt: string;
   /** The line the feeling was said in. */
   text: string;
+  unsure: boolean;
   /** 1 pleasant, -1 unpleasant, 0 both or neither. */
   direction: number;
   from: number;
@@ -15,6 +16,9 @@ export interface Happened {
 }
 
 export const isComplete = (line: Transcript) => line.state === "settled" || line.state === "corrected";
+
+/** Once someone has corrected a line, the doubt is gone. */
+export const mayBeMisread = (line: Transcript) => line.unsure && line.state !== "corrected";
 
 export function happenings(events: StoryEvent[], transcripts: Transcript[]): Happened[] {
   const lines = new Map(transcripts.map((line) => [line.utterance_id, line]));
@@ -28,6 +32,7 @@ export function happenings(events: StoryEvent[], transcripts: Transcript[]): Hap
         title: [event.tag, event.title].filter(Boolean).join(": ") || "Not named",
         felt: event.feelings.map((point) => point.value).join(", "),
         text: line.text,
+        unsure: mayBeMisread(line),
         direction: sides.size === 1 ? event.feelings[0].direction : 0,
         from: lines.get(event.from_utterance_id)?.t_start_ms ?? line.t_start_ms,
         to: line.t_end_ms,

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { mayBeMisread } from "@/components/insights/event-model";
 import type { Transcript } from "@/lib/types";
 import type { CaptionStatus } from "./status";
 
@@ -14,12 +15,15 @@ export function CaptionStrip({
   status,
   size,
   shown,
+  doubts,
   onRetry,
 }: {
   transcripts: Transcript[];
   status: CaptionStatus;
   size: number;
   shown: boolean;
+  /** Say which lines may be misread. */
+  doubts: boolean;
   onRetry: () => void;
 }) {
   const lines = transcripts.filter((line) => line.state !== "retracted").slice(-2);
@@ -45,6 +49,7 @@ export function CaptionStrip({
                 >
                   <span className="mr-2 font-semibold text-mint">{line.speaker_name}</span>
                   {line.text}
+                  {doubts && mayBeMisread(line) ? <span className="ml-2 text-[0.75em] text-amber">May be misread</span> : null}
                 </li>
               );
             })}

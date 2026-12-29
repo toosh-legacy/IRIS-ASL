@@ -42,6 +42,7 @@ export function SessionClock({ more, ...props }: Props & { more?: (event: Happen
           </p>
           <p className="mt-0.5 text-lg leading-snug font-medium [overflow-wrap:anywhere]">{now.title}</p>
           <p className="mt-1 leading-snug text-soft [overflow-wrap:anywhere]">“{now.text}”</p>
+          {now.unsure ? <p className="mt-1 text-sm text-amber">This caption may be misread. Worth asking.</p> : null}
           {more?.(now)}
         </div>
       ) : (

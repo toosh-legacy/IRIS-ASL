@@ -57,6 +57,8 @@ export interface Transcript {
   source_clip_available: boolean;
   /** True once saved to the patient's history. */
   persisted: boolean;
+  /** The recognizer scored this caption low, so it may be misread. */
+  unsure: boolean;
 }
 
 export type ContextKind =

@@ -76,6 +76,8 @@ async def test_signing_secret_uses_the_documented_request(monkeypatch):
             "slr": {
                 "model": "iris.5.view",
                 "continuous": True,
+                "eagerness": "patient",
+                "fps": 30,
                 "sign_activity_detection": {"enabled": True, "autotrigger": True},
             },
         },
@@ -393,3 +395,10 @@ async def test_speech_after_a_silence_is_placed_when_it_was_said(monkeypatch):
         update = providers.parse_browser_event("therapist", "s-gap", event)
         starts.append(update.phrases[0].start_ms)
     assert starts == [4_000, 16_000]
+
+
+@pytest.mark.parametrize(("score", "unsure"), [(0.81, True), (0.98, False), (None, False)])
+def test_a_low_score_marks_the_caption(stream, score, unsure):
+    event = delta(("s", 0, 1, "I felt hopeless.", "final"), kind="done") | {"confidence": score}
+    update = providers.parse_browser_event("client", stream, event)
+    assert [p.unsure for p in update.phrases] == [unsure]

@@ -111,8 +111,8 @@ async def persist_line(
             await conn.execute(
                 "INSERT INTO utterances (id, org_id, client_id, session_id, speaker_id, speaker,"
                 " source, source_language, t_start_ms, t_end_ms, occurred_at, revision,"
-                " approved_text, topic, corrected)"
-                " VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)",
+                " approved_text, topic, corrected, unsure)"
+                " VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)",
                 line.utterance_id,
                 session["org_id"],
                 session["client_id"],
@@ -128,6 +128,7 @@ async def persist_line(
                 line.text,
                 topic,
                 line.state == "corrected",
+                line.unsure,
             )
         for item in context.items if context else []:
             await conn.execute(

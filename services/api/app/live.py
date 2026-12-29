@@ -409,6 +409,9 @@ class LiveSession:
         if update.phrases is not None:
             for transcript in stream.reducer.apply(update.phrases):
                 self._merge(transcript)
+            while stream.reducer.doubted:
+                self.saves.add(task := spawn(self._doubt(stream.reducer.doubted.pop())))
+                task.add_done_callback(self.saves.discard)
         if update.state in ("idle", "error"):
             self._close_stream(stream, update.state, update.code, update.message)
             return
@@ -521,6 +524,17 @@ class LiveSession:
         if line.state == "settled":
             self.derive(line)
             self.keep()
+
+    async def _doubt(self, uid: str) -> None:
+        """Mark a caption that had already settled. Its words, and so its revision, stay."""
+        async with self.lock:  # a save in progress would put the unmarked line back
+            line = self.transcripts.get(uid)
+            if line is None or line.unsure or line.state != "settled":
+                return
+            line = self.transcripts[uid] = line.model_copy(update={"unsure": True})
+            self.broadcast(TranscriptEvent(transcript=line))
+            if line.persisted:
+                await pool().execute("UPDATE utterances SET unsure = true WHERE id = $1", uid)
 
     def keep(self) -> None:
         """Save every settled line whose speaker allows it. Nobody has to press anything."""
@@ -880,6 +894,7 @@ async def _load(session_id: str) -> LiveSession:
             verification="confirmed",
             provider=line["source"],
             persisted=True,
+            unsure=line["unsure"] and not line["corrected"],
         )
         if line["speaker"] == "client":
             live.contexts[uid] = UtteranceContext(
