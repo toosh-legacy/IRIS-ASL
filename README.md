@@ -16,18 +16,38 @@ not replace one. Never enter real patient information.
 
 The green picture is the test browser's stand-in for a camera. Everyone shown is fictional.
 
-## Run it
+## Start it
 
-Needs Python 3.12+ and Node 22+. No Docker, no database install, no API keys.
+You need [Python 3.12+](https://www.python.org/downloads/), [Node.js 22+](https://nodejs.org) and
+[Git](https://git-scm.com). No accounts, keys, Docker or database.
 
-```
-python scripts/sm.py demo
-```
+1. Get the code and start it:
 
-Clone the repository and run it from its folder. The first run installs dependencies, which takes a few
-minutes and prints npm peer-dependency warnings that are harmless. It then starts an embedded PostgreSQL with pgvector, the API and
-the web app, and prints the address (normally http://localhost:3000; if a port is
-busy it uses the next free one).
+   ```
+   git clone https://github.com/toosh-legacy/IRIS-ASL.git
+   cd IRIS-ASL
+   python scripts/sm.py demo
+   ```
+
+   On a Mac or Linux, type `python3` instead of `python`. The first start takes a few minutes, because it
+   downloads what it needs. After that it takes seconds.
+
+2. Open the address it prints, normally http://localhost:3000.
+3. Press **Enter as a therapist**, then **Join call**, then **Join**. The conversation starts by itself, with simulated
+   captions.
+
+To stop it: `python scripts/sm.py stop`. To get a newer version: `git pull`, then start it again.
+
+| If you see | Do this |
+|---|---|
+| Another address than :3000 | Nothing. That port was busy, so use the address it printed |
+| `python` was not found | Try `python3`, or `py` on Windows |
+| It stopped halfway through a download | Run the same command again. It carries on from there |
+| The conversation has finished | Press **Start over with a fresh demo** at the bottom of the front page |
+
+What to show and say is in [docs/DEMO.md](docs/DEMO.md). For real captions, see [Two modes](#two-modes-never-mixed).
+
+### Other commands
 
 | Command | What it does |
 |---|---|
@@ -41,7 +61,7 @@ busy it uses the next free one).
 | `python scripts/sm.py reset-demo` | Delete demo data only |
 | `python scripts/sm.py status` / `stop` | See or stop what it started |
 
-`make <command>` works too. The walkthrough is in [docs/DEMO.md](docs/DEMO.md).
+`make <command>` works too.
 
 ## The portal
 

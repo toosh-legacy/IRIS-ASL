@@ -34,8 +34,8 @@ signed for this test. Through the whole app, except the weather clip.
 | The same four clips again | "I felt hopeful" came back as "feeling hopeless", and "at my cousin's wedding" as "My dad came in" |
 
 - **The same video can be captioned differently, even with the opposite feeling.** A caption is a guess at a
-  translation, not a quote. Between the avatar's lines the picture stood still with hands raised, which may
-  have made this worse.
+  translation, not a quote. It happened with hands frozen in the air
+  between lines, and with hands at rest.
 - **Settings compared** the same day on four avatar lines and one CDC sentence, twice each, hands at rest in
   between. Three setups of `iris.5.view`: as before (`balanced`, 15 frames a second) every feeling was right but the
   long sentence lost its parts; `patient` at 30 was as good on feelings, lost less, and scored highest, so the app
@@ -57,10 +57,10 @@ signed for this test. Through the whole app, except the weather clip.
 1. **Nobody has signed to it live yet.** The real calls used published videos and a generated avatar.
 2. **The API terms at client.sign-speak.com are unread** (they need an account). Read them before
    any live use, especially retention and permitted use of video.
-3. **Organizer confirmation is needed.** The public customer terms, section 5.1, exclude health
+3. **Organizer permission: the project owner reports having it** (December 29, 2026). Keep it in writing. The public customer terms, section 5.1, exclude health
    diagnostic and medical emergency uses and limit use to personal non-commercial purposes. On its
    face that conflicts with a hosted app. SignMind is non-diagnostic and uses fictional
-   content, but it is therapy-adjacent. Ask the organizer in writing before running live.
+   content, but it is therapy-adjacent.
 
 ## Hackathon facts (from the rules page above)
 

@@ -30,6 +30,9 @@ import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 
+if sys.version_info < (3, 12):  # noqa: UP036 - an older one would stop below with a riddle
+    sys.exit(f"SignMind needs Python 3.12 or newer. This is {sys.version.split()[0]}.")
+
 ROOT = Path(__file__).resolve().parents[1]
 API, WEB = ROOT / "services" / "api", ROOT / "apps" / "web"
 RUN = ROOT / ".local" / "run"
@@ -52,8 +55,16 @@ class Failed(Exception):
 def tool(name: str) -> str:
     path = shutil.which(name)
     if not path:
-        raise Failed(f"{name} was not found. Install Node.js 20.9+ (which includes npm) first.")
+        raise Failed(f"{name} was not found. Install Node.js 22+ from https://nodejs.org first.")
     return path
+
+
+def check_node() -> None:
+    found = subprocess.run([tool("node"), "--version"], capture_output=True, text=True).stdout
+    if int(found.strip().lstrip("v").split(".")[0] or 0) < 22:
+        raise Failed(
+            f"SignMind needs Node.js 22 or newer. This is {found.strip()}. See https://nodejs.org"
+        )
 
 
 def call(cmd: Command, cwd: Path = ROOT, env: dict[str, str] | None = None) -> None:
@@ -233,6 +244,7 @@ def web_installed() -> bool:
 
 
 def bootstrap(browsers: bool = False) -> None:
+    check_node()  # before the long downloads
     call([uv(), "sync", "--frozen", "--quiet"], API)
     if not any((ROOT / ".local" / "models").glob("models--*/snapshots/*/onnx/*.onnx")):
         print("Downloading the language model (130 MB, once)")
