@@ -276,21 +276,28 @@ class _ErrorEvent(BaseModel):
 class _Clock:
     """Places provider times on the stream's clock.
 
-    An item is anchored to when its first text arrived. SLR segment times count from the start of
-    their utterance, which the provider places on no shared clock. ASR times are documented to count
-    from the start of the call's audio, but in a real call that clock did not move through silence,
-    which put a therapist's later questions before the answers.
+    A piece of an item is anchored to when its first text arrived, because one item can go on after
+    a silence that its own times leave out. Pieces never move behind the ones before them. SLR
+    segment times count from the start of their utterance, which is on no shared clock. ASR times
+    are documented to count from the start of the call's audio, but in a real call that clock did
+    not move through silence, which put a therapist's later questions before the answers.
     """
 
     def __init__(self) -> None:
         self.started = time.monotonic()
-        self.items: dict[str, int] = {}
+        self.items: dict[str, list[int]] = {}
 
     def now_ms(self) -> int:
         return int((time.monotonic() - self.started) * 1000)
 
-    def offset(self, item_id: str, spoken_ms: int) -> int:
-        return self.items.setdefault(item_id, max(0, self.now_ms() - spoken_ms))
+    def offset(self, item_id: str, segments: list[_Segment]) -> list[int]:
+        """What to add to the times of each piece."""
+        anchors = self.items.setdefault(item_id, [])
+        # Pieces that arrive together were said together.
+        late = max(0, self.now_ms() - int(segments[-1].end * 1000))
+        while len(anchors) < len(segments):
+            anchors.append(max(late, anchors[-1] if anchors else 0))
+        return anchors
 
 
 _clocks: OrderedDict[str, _Clock] = OrderedDict()
@@ -300,7 +307,7 @@ def _phrases(clock: _Clock, event: _TranscriptEvent, done: bool) -> list[Phrase]
     segments = [s for s in event.segments if s.text.strip()]
     if not segments:
         return []
-    offset = clock.offset(event.item_id, int(segments[-1].end * 1000))
+    offsets = clock.offset(event.item_id, segments)
     score = event.confidence if done else None
     unsure = score is not None and score < UNSURE_BELOW
     # A segment id changes whenever its text or times do, so position in the item is the identity.
@@ -308,8 +315,8 @@ def _phrases(clock: _Clock, event: _TranscriptEvent, done: bool) -> list[Phrase]
         Phrase(
             key=f"{event.item_id}:{i}",
             text=" ".join(s.text.split()),
-            start_ms=offset + int(s.start * 1000),
-            end_ms=offset + int(s.end * 1000),
+            start_ms=offsets[i] + int(s.start * 1000),
+            end_ms=offsets[i] + int(s.end * 1000),
             status="final" if done else (s.status or "tentative"),
             closes=done and i == len(segments) - 1,
             unsure=unsure,

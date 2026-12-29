@@ -402,3 +402,18 @@ def test_a_low_score_marks_the_caption(stream, score, unsure):
     event = delta(("s", 0, 1, "I felt hopeless.", "final"), kind="done") | {"confidence": score}
     update = providers.parse_browser_event("client", stream, event)
     assert [p.unsure for p in update.phrases] == [unsure]
+
+
+async def test_a_second_answer_in_one_item_is_placed_when_it_was_signed(stream, monkeypatch):
+    """In a real call two answers, twelve seconds apart, came as one item with no gap in it."""
+    clock = iris._clocks["s-ev"]
+
+    def at(now: int, *segments) -> list[int]:
+        monkeypatch.setattr(clock, "now_ms", lambda: now)
+        update = providers.parse_browser_event("client", stream, delta(*segments))
+        return [p.start_ms for p in update.phrases]
+
+    first = ("a", 0, 3, "I was angry.", "final")
+    assert at(5_000, first) == [2_000]
+    assert at(20_000, first, ("b", 3, 6, "I missed the decision.", None)) == [2_000, 17_000]
+    assert at(24_000, first, ("c", 3, 7, "I missed the decision.", "final")) == [2_000, 17_000]

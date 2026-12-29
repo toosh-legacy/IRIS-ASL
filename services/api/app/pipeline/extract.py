@@ -4,7 +4,7 @@ import hashlib
 import logging
 import re
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from app.config import LLM_MODELS, get_settings
 from app.models.contracts import (
@@ -144,6 +144,7 @@ def validate(
             reason = reason or UNSUPPORTED
             continue
         if candidate.kind == "reported_feeling":
+            candidate = _with_its_i(candidate, text)
             value = _feeling_word(value, candidate.span, verdicts)
             problem, time = _check_feeling(candidate, value, text, verdicts)
             if problem is not None:
@@ -205,6 +206,23 @@ def _feeling_word(value: str, span: str, verdicts: list[Feeling]) -> str:
         if f" {label} " in within and f.label.lower() in span.lower().replace("’", "'"):
             return f.label
     return _SAYING_SO.sub("", value) or value
+
+
+# "I missed it and felt sad": the "I" is before the "and". Anyone else in between could be the one.
+_SHARED_I = re.compile(
+    r"\bI\s+(?:(?!\b(?:I|he|she|they|we|it|you|who|that)\b)[^.,;!?\n])*\band\s+$"
+)
+
+
+def _with_its_i(candidate: Candidate, text: str) -> Candidate:
+    """A model may quote only "felt sad". The quote has to show whose feeling it is."""
+    span = candidate.span
+    if candidate.subject != "client" or _NARRATOR.search(span):
+        return candidate
+    if not re.match(r"(?:feel|felt|was|am)\b", span) or text.count(span) != 1:
+        return candidate
+    shared = _SHARED_I.search(text[: text.index(span)])
+    return replace(candidate, span=shared[0] + span) if shared else candidate
 
 
 def _check_feeling(

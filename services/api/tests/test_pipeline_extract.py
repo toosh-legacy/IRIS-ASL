@@ -543,3 +543,28 @@ def test_a_feeling_quoted_as_a_sentence_becomes_the_feeling(text, value, kept):
         reason=None,
     )
     assert [i.value for i in found.items] == kept
+
+
+@pytest.mark.parametrize(
+    ("text", "span", "quote"),
+    [
+        (
+            "I missed the decision and felt frustrated.",
+            "felt frustrated",
+            "I missed the decision and felt frustrated",
+        ),
+        ("I think he left and felt frustrated.", "felt frustrated", None),
+        ("My sister came and felt frustrated.", "felt frustrated", None),
+    ],
+)
+def test_a_short_quote_is_widened_to_its_i(text, span, quote):
+    found = validate(
+        [Candidate("reported_feeling", "frustrated", "client", "past", span)],
+        text=text,
+        utterance_id="utt_1",
+        revision=1,
+        origin="model",
+        topic=None,
+        reason=None,
+    )
+    assert [i.source_span for i in found.items] == ([quote] if quote else [])
