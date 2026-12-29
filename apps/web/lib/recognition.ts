@@ -228,6 +228,9 @@ export class Recognition extends Store<RecognitionState> {
   private failures = 0;
   private starting: Promise<RecognitionStart> | null = null;
   private call: ProviderCall | null = null;
+  /** The recorded patient, whose picture this browser sends as well. */
+  private recordedCall: ProviderCall | null = null;
+  recorded: MediaStreamTrack | null = null;
   /** The server has reported this run as under way, so a later "not running" is about this run. */
   private seenLive = false;
   /** The live stream the server believes this browser is feeding. */
@@ -307,7 +310,7 @@ export class Recognition extends Store<RecognitionState> {
     try {
       const request = api<RecognitionStart>(`/sessions/${this.sessionId}/recognition/start`, { body: {} });
       this.starting = request;
-      const { stream_id, credentials } = await request.finally(() => {
+      const { stream_id, credentials, recorded } = await request.finally(() => {
         if (this.starting === request) this.starting = null;
       });
       if (run !== this.run) return;
@@ -315,6 +318,7 @@ export class Recognition extends Store<RecognitionState> {
       streamId = this.streamId = stream_id;
       if (!credentials) return this.set({ phase: "running" });
       if (!this.track) throw new RecognitionError(credentials.modality === "slr" ? "no_camera" : "no_microphone");
+      if (recorded?.credentials && this.recorded) void this.openRecorded(run, recorded.stream_id, recorded.credentials, this.recorded);
       const call = new ProviderCall(credentials, this.track, {
         event: (event) => {
           this.send({ type: "provider.event", stream_id, event });
@@ -333,6 +337,29 @@ export class Recognition extends Store<RecognitionState> {
     } catch (error) {
       if (run === this.run) await this.retry(run, streamId, error);
     }
+  }
+
+  /** If it fails, both start again: the server ends the two together. */
+  private async openRecorded(run: number, stream_id: string, credentials: LiveCredentials, track: MediaStreamTrack) {
+    const call = new ProviderCall(credentials, track, {
+      event: (event) => this.send({ type: "provider.event", stream_id, event }),
+      failed: (error) => {
+        if (run === this.run && this.recordedCall === call) void this.retry(run, stream_id, error);
+      },
+    });
+    this.recordedCall = call;
+    try {
+      const call_url = await call.open();
+      if (run === this.run) await api(`/sessions/${this.sessionId}/recognition/call`, { body: { stream_id, call_url } });
+    } catch (error) {
+      if (run === this.run && this.recordedCall === call) await this.retry(run, stream_id, error);
+    }
+  }
+
+  /** The patient came to the call in person. */
+  stopRecorded() {
+    this.recordedCall?.close();
+    this.recordedCall = null;
   }
 
   private async retry(run: number, streamId: string | null, error: unknown) {
@@ -355,6 +382,7 @@ export class Recognition extends Store<RecognitionState> {
   private hangUp() {
     this.call?.close();
     this.call = null;
+    this.stopRecorded();
     this.streamId = null;
     this.seenLive = false;
   }

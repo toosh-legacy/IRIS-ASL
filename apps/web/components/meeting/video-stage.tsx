@@ -17,11 +17,14 @@ export function VideoStage({
   session,
   role,
   speaking,
+  recorded,
 }: {
   meeting: Meeting;
   session: SessionState;
   role: Role;
   speaking: Role | null;
+  /** The recorded patient, while no real one is here. */
+  recorded: MediaStream | null;
 }) {
   const [swapped, setSwapped] = useState(false);
   const { remote, local, call } = meeting;
@@ -44,7 +47,9 @@ export function VideoStage({
           ? "Simulated for this demo"
           : "Waiting to join";
 
-  const remotePicture = (
+  const remotePicture = recorded ? (
+    <Video media={recorded} label="Recorded patient" muted fit={selfLarge ? "contain" : "fill"} />
+  ) : (
     <>
       {remote.remote && (
         // Kept mounted while their camera is off, because it also carries their sound.
@@ -67,7 +72,7 @@ export function VideoStage({
         {selfLarge ? ownPicture : remotePicture}
       </div>
       <Speaking on={speaking === (selfLarge ? role : otherRole)} />
-      <Name text={selfLarge ? (companion ? "Companion mode" : "You") : name} muted={!selfLarge && remote.remoteMedia?.mic === false} />
+      <Name text={selfLarge ? (companion ? "Companion mode" : "You") : recorded ? `${name}, recorded AI signer` : name} muted={!selfLarge && remote.remoteMedia?.mic === false} />
       <div className="absolute top-2 right-2 w-22 sm:w-32 lg:top-3 lg:right-3 lg:w-52 short:w-24">
         <div className="relative aspect-[4/3] overflow-hidden rounded-control border border-line-strong bg-slate">
           <div key={selfLarge ? "remote" : "self"} className="absolute inset-0">

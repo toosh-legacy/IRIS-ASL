@@ -382,6 +382,57 @@ async def test_nobody_stands_in_for_a_real_person(demo, provider) -> None:
     assert not any(demo.live.consents[demo.client.user["id"]].scopes.values())
 
 
+def go_live(demo, monkeypatch) -> None:
+    monkeypatch.setattr(get_settings(), "app_mode", "live")
+    demo.live.mode = "live"
+
+
+@pytest.mark.simulation
+async def test_a_recorded_patient_is_fed_by_the_therapist(demo, provider, monkeypatch) -> None:
+    therapist = await demo.therapist.connect()
+    go_live(demo, monkeypatch)
+    await demo.therapist.consent(live_processing=True, transcript_persistence=True)
+    started = (await start(demo.therapist)).json()
+    recorded, streams = started["recorded"]["stream_id"], demo.live.streams
+    assert (streams["therapist"].id, streams["client"].id) == (started["stream_id"], recorded)
+
+    heard = []
+    monkeypatch.setattr(
+        providers, "parse_browser_event", lambda role, stream, event: heard.append((role, stream))
+    )
+    await therapist.send({"type": "provider.event", "stream_id": recorded, "event": {"type": "x"}})
+    async with asyncio.timeout(5):
+        while not heard:
+            await asyncio.sleep(0.01)
+    assert heard == [("client", recorded)]
+    call = {"stream_id": recorded, "call_url": "https://provider.test/1"}
+    path = f"/sessions/{demo.session_id}/recognition/call"
+    assert (await demo.therapist.post(path, call)).status_code == 204
+
+    # The patient comes in person: their own signing takes over, and the therapist is not cut off.
+    await demo.client.connect()
+    own = (await start(demo.client)).json()
+    assert own["recorded"] is None
+    assert demo.live.streams["client"].id == own["stream_id"] != recorded
+    assert demo.live.streams["therapist"].id == started["stream_id"]
+    assert provider.stopped == [recorded]
+
+
+@pytest.mark.simulation
+async def test_no_recording_beside_a_real_person(demo, provider, monkeypatch) -> None:
+    await demo.client.connect()
+    await demo.therapist.connect()
+    go_live(demo, monkeypatch)
+    for actor in (demo.therapist, demo.client):
+        await actor.consent(live_processing=True)
+    assert (await start(demo.therapist)).json()["recorded"] is None
+    assert set(demo.live.streams) == {"therapist"}
+    demo.live._close_stream(demo.live.streams["therapist"], "idle")
+    # Nobody plays the therapist in a live call.
+    assert (await start(demo.client)).json()["recorded"] is None
+    assert set(demo.live.streams) == {"client"}
+
+
 @pytest.mark.simulation
 async def test_a_stand_in_respects_a_no(demo, provider) -> None:
     await demo.client.consent(live_processing=True)

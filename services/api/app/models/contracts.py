@@ -442,6 +442,7 @@ class SessionState(Wire):
     consents: list[ConsentState]
     streams: dict[Role, ProviderStatus]
     processing_hold: ProcessingHold | None = None
+    recorded_patient: bool = False  # a recording answers while the patient is not in the call
 
 
 class SessionSummary(Wire):
@@ -470,6 +471,8 @@ class RecognitionStart(Wire):
     mode: Mode
     stream_id: str
     credentials: LiveCredentials | None = None
+    # The recorded patient's stream, which the therapist's browser feeds as well.
+    recorded: "RecognitionStart | None" = None
 
 
 class TherapistSnapshot(Wire):

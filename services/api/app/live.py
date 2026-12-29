@@ -196,6 +196,7 @@ class LiveSession:
             consents=list(self.consents.values()),
             streams=dict(self.statuses),
             processing_hold=ProcessingHold(user_id=hold[0], role=hold[1]) if hold else None,
+            recorded_patient=self.sandbox and self.mode == "live",
         )
 
     def ordered_transcripts(self) -> list[Transcript]:
@@ -310,23 +311,29 @@ class LiveSession:
             raise ApiException(
                 409, "held_by_other", "Processing was stopped by the other participant."
             )
-        await self._stand_in(user)
+        recorded = await self._stand_in(user)
         if self.state != "open" or self.holds:
             raise ApiException(409, "stopped", "Processing was stopped before it began.")
         if running := self.streams.get(user.role):
-            if running.owner_id != user.id:  # the simulation already speaks for this person
+            if running.owner_id == user.id:
+                raise ApiException(409, "already_active", "Captions are already running.")
+            if self.mode == "fixture":  # the simulation already speaks for this person
                 return RecognitionStart(mode=self.mode, stream_id=running.id, credentials=None)
-            raise ApiException(409, "already_active", "Captions are already running.")
-        return await self._open(user.role, user.id, self.members[user.id].display_name)
+            self._close_stream(running, "idle")  # the real patient came, so the recording goes
+        started = await self._open(user.role, user.id, self.members[user.id].display_name)
+        return started.model_copy(update={"recorded": recorded})
 
-    async def _stand_in(self, user: AuthUser) -> None:
+    async def _stand_in(self, user: AuthUser) -> RecognitionStart | None:
         """In a demo, the simulation speaks for the person who has not joined, so that one
-        visitor sees a whole conversation. Never for a real account."""
+        visitor sees a whole conversation. Never for a real account. In live mode it is a recorded
+        patient, played and sent for captions by the therapist's browser."""
         role: Role = "therapist" if user.role == "client" else "client"
         absent = self.member_id(role)
-        simulated = self.sandbox and self.mode == "fixture"
-        if not simulated or absent is None or self.streams:
-            return
+        if not self.sandbox or absent is None or self.streams:
+            return None
+        here = any(c.user.id == absent for c in self.connections)
+        if self.mode == "live" and (role == "therapist" or here):
+            return None
         async with self.lock:
             # Whoever launched the demo plays both people, and joining is what agrees to this.
             if self.consents[absent].version == 0:
@@ -338,7 +345,8 @@ class LiveSession:
                 self.consents[absent] = state
                 self.broadcast(ConsentEvent(consents=list(self.consents.values())))
         if self.consents[absent].scopes["live_processing"] and role not in self.streams:
-            await self._open(role, user.id, self.members[absent].display_name)
+            return await self._open(role, user.id, self.members[absent].display_name)
+        return None
 
     async def _open(self, role: Role, owner_id: str, name: str) -> RecognitionStart:
         stream_id = new_id("str")
@@ -379,10 +387,7 @@ class LiveSession:
 
     def owned_stream(self, user: AuthUser, stream_id: str) -> Stream | None:
         """The caller's running stream, or None if the id is stale or someone else's."""
-        stream = self.streams.get(user.role)
-        if stream and stream.id == stream_id and stream.owner_id == user.id:
-            return stream
-        return None
+        return next((s for s in self._owned(user.id) if s.id == stream_id), None)
 
     def set_call(self, user: AuthUser, stream_id: str, call_url: str) -> None:
         # A stop can overtake the browser's call setup; the closed handle then hangs up at once.

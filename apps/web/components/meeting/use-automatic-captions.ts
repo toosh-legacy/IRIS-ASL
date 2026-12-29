@@ -17,13 +17,15 @@ export function useAutomaticCaptions({ store, recognition, socket, local, captio
   const own = session?.streams[role];
   const running = own?.state === "active" || own?.state === "starting";
   const both = Boolean(session && session.participants.length > 1 && session.participants.every((person) => person.online));
+  // A recording is the other person in a live demo, until the patient comes.
+  const answered = both || (session?.recorded_patient === true && role === "therapist");
   const track = role === "client" ? local.camera.track : local.mic.track;
   const ready =
     session?.state === "open" &&
     socket.connection === "open" &&
     hasScope(session, role, "live_processing") &&
     (session.processing_hold === null || session.processing_hold.role === role) &&
-    (session.mode === "fixture" ? !running : both && track !== null) &&
+    (session.mode === "fixture" ? !running : answered && track !== null) &&
     captions.phase === "idle" &&
     own?.state !== "error" &&
     own?.code !== "script_finished";
@@ -39,7 +41,7 @@ export function useAutomaticCaptions({ store, recognition, socket, local, captio
     return () => clearTimeout(timer);
   }, [ready, orphaned, recognition, store]);
 
-  const alone = session?.mode === "live" && !both && captions.phase !== "idle" && captions.phase !== "failed";
+  const alone = session?.mode === "live" && !answered && captions.phase !== "idle" && captions.phase !== "failed";
   useEffect(() => {
     if (!alone) return;
     const timer = setTimeout(() => recognition.leave(), ALONE_LIMIT_MS);

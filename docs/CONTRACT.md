@@ -50,7 +50,7 @@ All under `/api`, JSON, `Authorization: Bearer`. Errors are `ApiError` with a st
 | GET `/sessions/{id}` | member | `SessionState` |
 | POST `/sessions/{id}/join` | member | `{session: SessionState, capabilities: string[]}` |
 | POST `/sessions/{id}/consent` | member (own) | `{scopes: Partial<Record<Scope,bool>>}` -> `ConsentState` |
-| POST `/sessions/{id}/recognition/start` | member (own stream) | `{}` -> `RecognitionStart`; 403 `consent_required`, 409 `held_by_other`, 409 `already_active`, 503 `provider_unavailable` |
+| POST `/sessions/{id}/recognition/start` | member (own stream) | `{}` -> `RecognitionStart`, with `recorded` for the recorded patient's stream in a live demo; 403 `consent_required`, 409 `held_by_other`, 409 `already_active`, 503 `provider_unavailable` |
 | POST `/sessions/{id}/recognition/stop` | member | `{}` -> `SessionState`. Idempotent. Stops both streams, cancels jobs, sets the hold |
 | POST `/sessions/{id}/recognition/call` | member (own stream) | `{stream_id, call_url}` so the server can hang up. Must be under the provider base URL |
 | POST `/sessions/{id}/end` | therapist | `SessionState` |

@@ -158,7 +158,7 @@ def _handle(live: LiveSession, connection: Connection, frame: ClientEvent) -> No
         if live.mode != "live":
             return
         try:
-            update = providers.parse_browser_event(user.role, stream.id, frame.event)
+            update = providers.parse_browser_event(stream.role, stream.id, frame.event)
         except Exception as exc:
             log_exception("provider event", exc)
             return

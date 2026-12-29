@@ -326,6 +326,8 @@ export interface SessionState {
   streams: Record<Role, ProviderStatus>;
   /** Set when someone stopped processing. Only that person can allow it again. */
   processing_hold: { user_id: string; role: Role } | null;
+  /** A recording answers while the patient is not in the call. Live demo only. */
+  recorded_patient: boolean;
 }
 
 export interface SessionSummary {
@@ -355,6 +357,8 @@ export interface RecognitionStart {
   stream_id: string;
   /** Present only in live mode. */
   credentials: LiveCredentials | null;
+  /** The recorded patient's stream, fed by this browser too. */
+  recorded: RecognitionStart | null;
 }
 
 /** Server to browser. Every envelope carries schema_version, session_id and sequence. */

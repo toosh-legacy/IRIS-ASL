@@ -330,6 +330,19 @@ def save(state: dict) -> None:
     STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
 
 
+def recorded_env() -> dict[str, str]:
+    """Real captions of the recorded patient, behind the two demo buttons. This computer only."""
+    if not setting("SIGN_SPEAK_API_KEY"):
+        raise Failed("The recorded patient needs SIGN_SPEAK_API_KEY in .env. Without a key: demo")
+    return {
+        "APP_MODE": "live",
+        "AUTH_MODE": "demo",
+        "ALLOW_DEMO_AUTH_IN_LIVE": "true",
+        "SECRET_KEY": setting("SECRET_KEY") or secrets.token_hex(32),
+        "STT_PROVIDER": "",
+    }
+
+
 def mode_env(live: bool) -> dict[str, str]:
     """`demo` is always the labelled fixture. Live is opt-in and takes the rest from .env."""
     return {"APP_MODE": "live"} if live else {"APP_MODE": "fixture", "AUTH_MODE": "demo"}
@@ -413,7 +426,8 @@ def healthy(body: dict) -> bool:
 # --- commands -------------------------------------------------------------------------------
 
 
-def demo(live: bool = False) -> None:
+def demo(live: bool | str = False) -> None:
+    mode = recorded_env() if live == "recorded" else mode_env(bool(live))
     state = load()
     services = state.get("services", {})
     if services and state.get("live") == live and all(ours(p) for p in services.values()):
@@ -428,7 +442,7 @@ def demo(live: bool = False) -> None:
     api_url, url = f"http://127.0.0.1:{api_port}", f"http://localhost:{web_port}"
     state |= {"api": api_url, "url": url, "live": live, "services": {}}
     try:
-        env = api_env(db, web_port, api_port, **mode_env(live))
+        env = api_env(db, web_port, api_port, **mode)
         state["services"]["api"] = start_api(env, api_port, RUN / "api.log")
         save(state)
         server = build_web(api_url, RUN / "web")
@@ -629,6 +643,9 @@ def main() -> int:
     sub = parser.add_subparsers(dest="command", required=True, metavar="command")
     run_demo = sub.add_parser("demo", help="start everything in the background, print the URL")
     run_demo.add_argument("--live", action="store_true", help="use the real provider set in .env")
+    run_demo.add_argument(
+        "--recorded", action="store_true", help="you are the therapist, a recording is the patient"
+    )
     run_build = sub.add_parser("build", help="production web build for a given API address")
     run_build.add_argument("api_url", help="for example https://signmind.example.org")
     run_build.add_argument("--out", type=Path, default=ROOT / ".local" / "release")
@@ -661,7 +678,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         if args.command == "demo":
-            demo(args.live)
+            demo("recorded" if args.recorded else args.live)
         elif args.command == "bootstrap":
             bootstrap(browsers=not args.no_browsers)
         elif args.command == "create-user":

@@ -19,6 +19,7 @@ import { MeetingHeader } from "./meeting-header";
 import { savePrefs, type Prefs } from "./prefs";
 import { captionStatus } from "./status";
 import { useAutomaticCaptions } from "./use-automatic-captions";
+import { useRecordedPatient } from "./use-recorded-patient";
 import { useMeeting } from "./use-meeting";
 import { VideoStage } from "./video-stage";
 
@@ -48,6 +49,7 @@ export function MeetingRoom({
   const [leaving, setLeaving] = useState(false);
   // Open from the start where there is room beside the picture. A phone shows the person first.
   const [insights, setInsights] = useState(() => window.matchMedia("(min-width: 64rem)").matches);
+  const recorded = useRecordedPatient(meeting, role);
   useAutomaticCaptions(meeting, role);
   // This tab was set up for another session, so nobody has agreed to this one here yet.
   const unasked = session?.state === "open" && !hasScope(session, role, "live_processing");
@@ -143,7 +145,7 @@ export function MeetingRoom({
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row short:flex-row tiny:flex-none">
         <main className="relative flex min-h-0 min-w-0 flex-1 flex-col">
           <MeetingHeader session={session} connection={socket.connection} status={status} />
-          <VideoStage meeting={meeting} session={session} role={role} speaking={speaking} />
+          <VideoStage meeting={meeting} session={session} role={role} speaking={speaking} recorded={recorded} />
           <CaptionStrip
             transcripts={transcripts}
             status={status}
