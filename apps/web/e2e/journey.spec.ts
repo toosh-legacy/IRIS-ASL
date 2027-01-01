@@ -81,6 +81,11 @@ test("one person joins, and the whole call runs by itself through to the review"
   await summary.getByRole("button", { name: "Edit" }).click();
   await summary.getByRole("button", { name: "Add a line" }).click();
   await summary.getByRole("textbox").last().fill("Slides ahead of time helped.");
+  // Approving at once must work, even while the saved version is still being loaded again.
+  await page.route("**/summary", async (route) => {
+    if (route.request().method() === "GET") await new Promise((done) => setTimeout(done, 1_500));
+    await route.continue();
+  });
   await summary.getByRole("button", { name: "Save" }).click();
   await expect(summary.getByRole("listitem").last()).toHaveText("Slides ahead of time helped.");
   await summary.getByRole("button", { name: "Approve" }).click();

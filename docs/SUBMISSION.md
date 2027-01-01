@@ -65,11 +65,18 @@ The signer in our demo was also made with Sign-Speak. IRIS 5 reads that signing 
 
 Our proof is a public repository that anyone can run: https://github.com/toosh-legacy/IRIS-ASL
 
-The easiest check is to hold a call. Start the app with your own Sign-Speak key, join from two tabs, and sign to the camera. The caption appears a few seconds later. Nothing is scripted: IRIS 5 reads the signing live, and the mood, the clock and the notes are built from what it returns. If nobody can sign, our AI signer can answer instead, and IRIS 5 reads that video live too.
+How it works: our server asks Sign-Speak for a short-lived client secret, so the API key never reaches the browser. The browser then streams live video over WebRTC to the Realtime API. IRIS 5 (iris.5.view) reads the signing and asr.1 reads the therapist's speech.
 
-You can also confirm it from your side. Each call appears in your API usage as two live sessions, one with IRIS 5 for the signing and one for speech.
+Where to look in the code:
+- services/api/app/providers/iris.py: the Sign-Speak connection
+- apps/web/lib/recognition.ts: the live video stream
+- services/api/app/pipeline: how captions become moods, graphs and notes
 
-Our demo video shows a real live call with the AI signer, with some questions and waiting time cut for length.
+How to check it: start the app with your key, join from two tabs and sign to the camera. The caption appears a few seconds later. Nothing is scripted. If nobody can sign, add --recorded and our AI signer answers, also read live.
+
+Each call also appears in your API usage as two live sessions: one for signing, one for speech.
+
+Our demo video shows a real live call with the AI signer, shortened for length.
 
 ## Code repository link
 

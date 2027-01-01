@@ -11,6 +11,8 @@ import { formatDate } from "@/lib/format";
 
 export function SummaryEditor({ sessionId, ended }: { sessionId: string; ended: boolean }) {
   const summary = useApi<Summary>(`/sessions/${sessionId}/summary`);
+  /** The answer to the last save, shown until the reload catches up with it. */
+  const [saved, setSaved] = useState<Summary | null>(null);
   if (summary.loading)
     return (
       <p role="status" className="text-ink-2">
@@ -19,13 +21,16 @@ export function SummaryEditor({ sessionId, ended }: { sessionId: string; ended: 
     );
   if (!summary.data)
     return summary.error ? <LoadError error={summary.error} what="The summary" onRetry={summary.reload} /> : null;
+  const newer = saved?.session_id === summary.data.session_id && saved.revision > summary.data.revision;
+  const shown = newer ? saved : summary.data;
   return (
     <Editor
       // A new revision from the server replaces the local draft.
-      key={summary.data.revision}
-      summary={summary.data}
+      key={shown.revision}
+      summary={shown}
       ended={ended}
-      onSaved={summary.reload}
+      onSaved={setSaved}
+      onReload={summary.reload}
     />
   );
 }
@@ -52,8 +57,15 @@ function Line({ text }: { text: string }) {
   );
 }
 
+interface EditorProps {
+  summary: Summary;
+  ended: boolean;
+  onSaved: (saved: Summary) => void;
+  onReload: () => void;
+}
+
 /** The summary to read, or the same lines to change. Never both at once. */
-function Editor({ summary, ended, onSaved }: { summary: Summary; ended: boolean; onSaved: () => void }) {
+function Editor({ summary, ended, onSaved, onReload }: EditorProps) {
   /** Null while it is only being read. */
   const [draft, setDraft] = useState<SummaryItem[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -66,7 +78,7 @@ function Editor({ summary, ended, onSaved }: { summary: Summary; ended: boolean;
     setBusy(true);
     setProblem(null);
     try {
-      await api<Summary>(`/sessions/${summary.session_id}/summary`, {
+      const saved = await api<Summary>(`/sessions/${summary.session_id}/summary`, {
         method: "PATCH",
         body: {
           items: items.map((item) => ({ ...item, text: item.text.trim() })),
@@ -75,7 +87,8 @@ function Editor({ summary, ended, onSaved }: { summary: Summary; ended: boolean;
         },
       });
       setDraft(null);
-      onSaved();
+      onSaved(saved);
+      onReload();
     } catch (cause) {
       if (cause instanceof RequestError && cause.status === 409) {
         setProblem(
@@ -89,7 +102,7 @@ function Editor({ summary, ended, onSaved }: { summary: Summary; ended: boolean;
   const warning = problem ? (
     <div role="alert" className="max-w-prose space-y-2 text-[0.9375rem]">
       <p>{problem}</p>
-      {problem.startsWith("The transcript changed") ? <Button onClick={onSaved}>Load the new draft</Button> : null}
+      {problem.startsWith("The transcript changed") ? <Button onClick={onReload}>Load the new draft</Button> : null}
     </div>
   ) : null;
 

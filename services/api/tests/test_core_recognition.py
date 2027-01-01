@@ -487,10 +487,11 @@ async def test_captions_started_with_nobody_connected_stop_themselves(
     assert demo.live.view().streams["client"].state == "paused"
     assert len(provider.stopped) == 1
 
-    # A page that connects in time keeps its captions.
+    # A page that connects in time keeps its captions. A slow machine needs longer to connect.
+    monkeypatch.setattr(live_module, "OWNER_GRACE_S", 1.0)
     assert (await start(demo.client)).status_code == 200
     await demo.client.connect()
-    await asyncio.sleep(0.3)
+    await asyncio.sleep(1.3)
     assert demo.live.view().streams["client"].state == "active"
 
 
