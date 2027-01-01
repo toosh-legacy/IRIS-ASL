@@ -196,7 +196,7 @@ class LiveSession:
             consents=list(self.consents.values()),
             streams=dict(self.statuses),
             processing_hold=ProcessingHold(user_id=hold[0], role=hold[1]) if hold else None,
-            recorded_patient=self.sandbox and self.mode == "live",
+            recorded_patient=self._recorded_patient(),
         )
 
     def ordered_transcripts(self) -> list[Transcript]:
@@ -323,16 +323,20 @@ class LiveSession:
         started = await self._open(user.role, user.id, self.members[user.id].display_name)
         return started.model_copy(update={"recorded": recorded})
 
+    def _recorded_patient(self) -> bool:
+        return self.sandbox and self.mode == "live" and get_settings().recorded_patient
+
     async def _stand_in(self, user: AuthUser) -> RecognitionStart | None:
         """In a demo, the simulation speaks for the person who has not joined, so that one
-        visitor sees a whole conversation. Never for a real account. In live mode it is a recorded
-        patient, played and sent for captions by the therapist's browser."""
+        visitor sees a whole conversation. Never for a real account. In live mode, only if
+        RECORDED_PATIENT is on, it is a recorded patient, played and sent for
+        captions by the therapist's browser."""
         role: Role = "therapist" if user.role == "client" else "client"
         absent = self.member_id(role)
         if not self.sandbox or absent is None or self.streams:
             return None
         here = any(c.user.id == absent for c in self.connections)
-        if self.mode == "live" and (role == "therapist" or here):
+        if self.mode == "live" and (not self._recorded_patient() or role == "therapist" or here):
             return None
         async with self.lock:
             # Whoever launched the demo plays both people, and joining is what agrees to this.

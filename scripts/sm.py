@@ -342,16 +342,18 @@ def save(state: dict) -> None:
     STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
 
 
-def recorded_env() -> dict[str, str]:
-    """Real captions of the recorded patient, behind the two demo buttons. This computer only."""
+def live_demo_env(recorded: bool) -> dict[str, str]:
+    """Real captions behind the two demo buttons, on this computer only. The patient is a second
+    person, or a recording until one joins."""
     if not setting("SIGN_SPEAK_API_KEY"):
-        raise Failed("The recorded patient needs SIGN_SPEAK_API_KEY in .env. Without a key: demo")
+        raise Failed("Live captions need SIGN_SPEAK_API_KEY in .env. Without a key: demo")
     return {
         "APP_MODE": "live",
         "AUTH_MODE": "demo",
         "ALLOW_DEMO_AUTH_IN_LIVE": "true",
         "SECRET_KEY": setting("SECRET_KEY") or secrets.token_hex(32),
         "STT_PROVIDER": "",
+        "RECORDED_PATIENT": "true" if recorded else "false",
     }
 
 
@@ -439,7 +441,10 @@ def healthy(body: dict) -> bool:
 
 
 def demo(live: bool | str = False) -> None:
-    mode = recorded_env() if live == "recorded" else mode_env(bool(live))
+    if live in ("recorded", "people"):
+        mode = live_demo_env(live == "recorded")
+    else:
+        mode = mode_env(bool(live))
     state = load()
     services = state.get("services", {})
     if services and state.get("live") == live and all(ours(p) for p in services.values()):
@@ -659,7 +664,7 @@ def main() -> int:
         "--recorded", action="store_true", help="you are the therapist, a recording is the patient"
     )
     run_demo.add_argument(
-        "--key", help="save this Sign-Speak key in .env, then start as with --recorded"
+        "--key", help="save this Sign-Speak key in .env, then start a live call for two people"
     )
     run_build = sub.add_parser("build", help="production web build for a given API address")
     run_build.add_argument("api_url", help="for example https://signmind.example.org")
@@ -695,7 +700,10 @@ def main() -> int:
         if args.command == "demo":
             if args.key:
                 save_key(args.key)
-            demo("recorded" if args.recorded or (args.key and not args.live) else args.live)
+            if args.recorded:
+                demo("recorded")
+            else:
+                demo("people" if args.key and not args.live else args.live)
         elif args.command == "bootstrap":
             bootstrap(browsers=not args.no_browsers)
         elif args.command == "create-user":

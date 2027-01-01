@@ -383,8 +383,9 @@ async def test_nobody_stands_in_for_a_real_person(demo, provider) -> None:
     assert not any(demo.live.consents[demo.client.user["id"]].scopes.values())
 
 
-def go_live(demo, monkeypatch) -> None:
+def go_live(demo, monkeypatch, recorded: bool = True) -> None:
     monkeypatch.setattr(get_settings(), "app_mode", "live")
+    monkeypatch.setattr(get_settings(), "recorded_patient", recorded)
     demo.live.mode = "live"
 
 
@@ -425,6 +426,16 @@ async def test_a_recorded_patient_is_fed_by_the_therapist(demo, provider, monkey
     assert demo.live.streams["client"].id == own["stream_id"] != recorded
     assert demo.live.streams["therapist"].id == started["stream_id"]
     assert provider.stopped == [recorded]
+
+
+@pytest.mark.simulation
+async def test_no_recording_unless_asked_for(demo, provider, monkeypatch) -> None:
+    await demo.therapist.connect()
+    go_live(demo, monkeypatch, recorded=False)
+    await demo.therapist.consent(live_processing=True)
+    assert demo.live.view().recorded_patient is False
+    assert (await start(demo.therapist)).json()["recorded"] is None
+    assert set(demo.live.streams) == {"therapist"}
 
 
 @pytest.mark.simulation

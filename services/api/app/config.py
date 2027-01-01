@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     app_mode: Literal["fixture", "live"] = "fixture"
     auth_mode: Literal["demo", "password"] = "demo"
     allow_demo_auth_in_live: bool = False
+    recorded_patient: bool = False  # in a live demo, an AI signer answers until a patient joins
     secret_key: str = ""
     database_url: str = ""
     db_pool_size: int = 10

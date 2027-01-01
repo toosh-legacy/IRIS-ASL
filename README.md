@@ -22,32 +22,44 @@ The green picture is the test browser's stand-in for a camera. Everyone shown is
 [Node.js 22+](https://nodejs.org) and [Git](https://git-scm.com). On Windows, tick **Add python.exe to PATH** in the
 Python installer.
 
-**2. Open a terminal and paste this line**, with your Sign-Speak secret key (it starts with `s8k_sk_`) at the end:
+**2. Clone the repository.** Open a terminal (PowerShell on Windows) and run:
 
 ```
-git clone https://github.com/toosh-legacy/IRIS-ASL.git; cd IRIS-ASL; python scripts/sm.py demo --key YOUR_SIGN_SPEAK_KEY
+git clone https://github.com/toosh-legacy/IRIS-ASL.git
+cd IRIS-ASL
 ```
 
-On a Mac or Linux, type `python3` instead of `python`. On Windows, use PowerShell. The first start downloads what it
-needs, which takes a few minutes. After that it takes seconds. You need no database, Docker or account.
+**3. Start the app** with your Sign-Speak secret key, which starts with `s8k_sk_`. On a Mac or Linux, type `python3`
+instead of `python`.
 
-**3. Open the address it prints**, normally http://localhost:3000.
+```
+python scripts/sm.py demo --key YOUR_SIGN_SPEAK_KEY
+```
 
-**4. Try a live call.** Press **Enter as a therapist**, **Join call**, then **Join**, and allow the camera and microphone.
-When it says "Captions on", ask out loud: **"How was your week?"** A recorded AI signer answers, and Sign-Speak captions
-both of you live. Ask more questions to go on. What to ask is in [docs/DEMO.md](docs/DEMO.md).
+The first start downloads what it needs, which takes a few minutes. After that it takes seconds. You need no database,
+Docker or account.
 
-**5. See what it made of the call.** Press a colored part of the clock, press the feeling to open **History**, then end the
-call for the written summary.
+**4. Join as the therapist.** Open the address it prints, normally http://localhost:3000. Press **Enter as a therapist**,
+**Join call**, then **Join**, and allow the camera and microphone.
 
-**No key?** Leave off `--key YOUR_SIGN_SPEAK_KEY`. The same app runs with simulated captions, labelled as such, and no
-signer video.
+**5. Join as the patient.** Open the same address in a second tab on the same computer. Press **Enter as a patient**,
+**Join call**, then **Join**. This is the person who signs. Captions start by themselves once both people are in.
+
+**6. Talk.** The therapist speaks and the patient signs to the camera, for example "How was your week?" and "I felt nervous
+at the team meeting." Sign-Speak captions both, and the therapist's tab shows the mood and what it was about.
+
+**7. See what it made of the call.** In the therapist's tab, press a colored part of the clock, press the feeling to open
+**History**, then end the call for the written summary.
+
+**No one to sign?** Add `--recorded` and an AI signer answers the therapist, captioned live:
+`python scripts/sm.py demo --key YOUR_SIGN_SPEAK_KEY --recorded`. What to ask is in [docs/DEMO.md](docs/DEMO.md).
+
+**No key?** Run `python scripts/sm.py demo`. The same app runs with simulated captions, labelled as such.
 
 | To do this | Type this in the `IRIS-ASL` folder |
 |---|---|
 | Stop it | `python scripts/sm.py stop` |
-| Start it again with the live signer | `python scripts/sm.py demo --recorded` |
-| Start it with simulated captions | `python scripts/sm.py demo` |
+| Start it again | The same command as in step 3 |
 | Get a newer version | `python scripts/sm.py stop`, `git pull`, then start it again |
 
 | If you see | Do this |
@@ -134,7 +146,7 @@ browser for recognition.
 
 2. `python scripts/live_check.py` tests the key. It opens no call and sends no video.
 3. `python scripts/sm.py demo --live`, then join from two windows. Captions start by themselves once both people
-   are in, and end when one leaves. On this branch, the recorded patient answers until a second person joins.
+   are in, and end when one leaves. With `--recorded`, an AI signer answers until then.
 
 For real accounts, or a server others can reach, use `AUTH_MODE=password` instead of the last line and
 `python scripts/sm.py create-user --help`. `STT_PROVIDER=off` captions signing only. For the first run with a

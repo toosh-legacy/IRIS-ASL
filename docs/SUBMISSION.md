@@ -32,15 +32,24 @@ Everything in SignMind is new and was built for this hackathon. Most sign langua
 
 ## Working prototype
 
-Free, on Windows, Mac or Linux. Install Python 3.12+, Node.js 22+ and Git, then paste this one line in a terminal (PowerShell on Windows, python3 on Mac or Linux) with your Sign-Speak key:
+Free, on Windows, Mac or Linux. You need Python 3.12+, Node.js 22+, Git and a Sign-Speak key.
 
-git clone https://github.com/toosh-legacy/IRIS-ASL.git; cd IRIS-ASL; python scripts/sm.py demo --key YOUR_SIGN_SPEAK_KEY
+1. Clone the repository:
+git clone https://github.com/toosh-legacy/IRIS-ASL.git
+cd IRIS-ASL
 
-Open the address it prints, normally http://localhost:3000. Press "Enter as a therapist", "Join call", "Join", and allow the camera and microphone. At "Captions on", ask "How was your week?" A recorded AI signer answers, captioned live. End the call to see the summary.
+2. Start the app (python3 on Mac or Linux). The first start takes a few minutes:
+python scripts/sm.py demo --key YOUR_SIGN_SPEAK_KEY
 
-For two people, open the same address in a second tab on the same computer, press "Enter as a patient" and join. The AI signer steps aside and the person on camera is captioned instead.
+3. Open http://localhost:3000, press "Enter as a therapist", "Join call", then "Join".
 
-The first start takes a few minutes. Without --key it runs with simulated captions. Full steps are in the README.
+4. Open the same address in a second tab on the same computer, press "Enter as a patient" and join the same way.
+
+5. The therapist speaks and the patient signs. Captions start by themselves. End the call to see the notes.
+
+No one to sign? Add --recorded to step 2 and an AI signer answers, captioned live.
+
+Full installation guide: https://github.com/toosh-legacy/IRIS-ASL/blob/main/README.md#run-it
 
 ## How is Sign-Speak's technology integrated?
 
@@ -56,11 +65,11 @@ The signer in our demo was also made with Sign-Speak. IRIS 5 reads that signing 
 
 Our proof is a public repository that anyone can run: https://github.com/toosh-legacy/IRIS-ASL
 
-The easiest check is to hold a call. Start the app with your own Sign-Speak key, join as the therapist and ask "How was your week?" The signer answers, and the caption appears a few seconds later. It is not a script: IRIS 5 reads the video each time, so the wording can change from one call to the next. The mood, the clock and the notes are then built from that caption.
+The easiest check is to hold a call. Start the app with your own Sign-Speak key, join from two tabs, and sign to the camera. The caption appears a few seconds later. Nothing is scripted: IRIS 5 reads the signing live, and the mood, the clock and the notes are built from what it returns. If nobody can sign, our AI signer can answer instead, and IRIS 5 reads that video live too.
 
 You can also confirm it from your side. Each call appears in your API usage as two live sessions, one with IRIS 5 for the signing and one for speech.
 
-Our demo video shows a real live call, with some questions and waiting time cut for length.
+Our demo video shows a real live call with the AI signer, with some questions and waiting time cut for length.
 
 ## Code repository link
 
