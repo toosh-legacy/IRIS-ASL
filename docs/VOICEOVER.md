@@ -25,8 +25,8 @@ As they talk, SignMind picks out each mood, and what it was about. It uses only 
 face, because in ASL facial expression is grammar.
 
 **5. The clock**
-This clock is the whole conversation in one picture. Each color is a mood. Press one, and you see what was said, why they
-felt that way, and when it came up before.
+This clock is the whole conversation in one picture. Teal is a good moment, gold is a hard one. Press one, and you see
+what was said, what it was about, and when it came up before.
 
 **6. The graphs**
 Now zoom out. Each small clock is a visit, and the threads show the same problem coming back. Progress shows if things

@@ -31,7 +31,7 @@ All of it. Sign language tools usually stop at the caption. SignMind starts ther
 New on the Sign-Speak API:
 - Live captions for both sides of a call: IRIS 5 for signing and ASR for speech, on one timeline
 - Mood reading from signed words: the feeling stated and what it was about
-- The session clock: the whole conversation in one picture, colored by mood
+- The session clock: the whole conversation in one picture, good and hard moments colored
 - History graphs: the same person, place or problem linked across visits, progress over time, and open wants
 - Automatic notes: the full transcript becomes a summary of moods, reasons and next steps, each tied to the lines behind it
 - A "May be misread" mark when Sign-Speak's confidence is low
