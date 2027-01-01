@@ -18,9 +18,9 @@ Signing needs your eyes. So does taking notes. When a hearing therapist looks do
 SignMind is for Deaf ASL signers and their therapists. Both see live captions. The therapist also sees:
 - A clock of the conversation. Each colored part is a moment, its mood and what it was about.
 - Graphs of earlier visits: what keeps coming back, whether it is improving, and what the person still wants.
-- A summary of the whole call, drafted when it ends, for the therapist to edit and approve.
+- A summary of the whole call, drafted when it ends, to edit and approve.
 
-So a therapist sees not just "she was upset", but "angry when her manager forgot the interpreter", and that it came up before.
+Patients get their own space: shared notes, upcoming calls and reminders.
 
 Moods come only from what the person said, never from their face, because in ASL facial expression is grammar. SignMind does not diagnose, and supports an interpreter rather than replacing one. Patients shown are fictional. Testing with Deaf signers and clinicians is next.
 
@@ -35,6 +35,7 @@ New on the Sign-Speak API:
 - History graphs: the same person, place or problem linked across visits, progress over time, and open wants
 - Automatic notes: the full transcript becomes a summary of moods, reasons and next steps, each tied to the lines behind it
 - A "May be misread" mark when Sign-Speak's confidence is low
+- A patient portal with shared notes, appointments and reminders
 - A recorded AI signer, so anyone can try a live call without knowing ASL
 
 Therapy note-takers listen to speech. SignMind gives Deaf patients the same support in their own language.
