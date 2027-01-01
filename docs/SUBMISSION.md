@@ -60,7 +60,7 @@ The easiest check is to hold a call. Start the app with your own Sign-Speak key,
 
 You can also confirm it from your side. Each call appears in your API usage as two live sessions, one with IRIS 5 for the signing and one for speech.
 
-Our demo video shows the same live call from start to finish, with the waiting time shortened.
+Our demo video shows a real live call, with some questions and waiting time cut for length.
 
 ## Code repository link
 
