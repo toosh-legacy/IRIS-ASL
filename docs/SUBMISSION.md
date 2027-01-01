@@ -13,16 +13,11 @@ SignMind is a video call for Deaf ASL signers and their therapists. IRIS 5 capti
 
 ## What problem does it solve, and who is it for?
 
-Signing needs your eyes. So does taking notes. When a hearing therapist looks down to write, they miss language, and the Deaf person across from them loses their attention.
+Nearly 7 in 10 Deaf adults who may need mental health support aren't getting it. In a 2025 survey of 71 Deaf adults in the U.S., 63% screened positive for a current mental health problem, and only 31% of those were in treatment. The barrier they named most was too few culturally relevant options nearby (Aldalur et al., Psychiatric Services).
 
-SignMind is for Deaf ASL signers and their therapists. Both see live captions. The therapist also sees:
-- A clock of the conversation. Each colored part is a moment, its mood and what it was about.
-- Graphs of earlier visits: what keeps coming back, whether it is improving, and what the person still wants.
-- A summary of the whole call, drafted when it ends, to edit and approve.
+Those who do get care face another problem. Signing needs your eyes, and so does taking notes, so a therapist who looks down to write misses what their patient is saying. Paperwork adds to it: in a 2026 survey of 862 practitioners, 37% of burned-out clinicians spent 6 or more hours a week on non-clinical work (SimplePractice and Heard).
 
-Patients get their own space: shared notes, upcoming calls and reminders.
-
-Moods come only from what the person said, never from their face, because in ASL facial expression is grammar. SignMind does not diagnose, and supports an interpreter rather than replacing one. Patients shown are fictional. Testing with Deaf signers and clinicians is next.
+SignMind is for Deaf ASL signers and the therapists and clinics who serve them. It captions signing live and writes the notes, so therapists can keep their eyes on the person.
 
 ## Which parts are new?
 
