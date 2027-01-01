@@ -307,6 +307,7 @@ export class Recognition extends Store<RecognitionState> {
 
   private async connect(run: number): Promise<void> {
     let streamId: string | null = null;
+    let opened: ProviderCall | null = null;
     try {
       const request = api<RecognitionStart>(`/sessions/${this.sessionId}/recognition/start`, { body: {} });
       this.starting = request;
@@ -329,13 +330,14 @@ export class Recognition extends Store<RecognitionState> {
           if (run === this.run && this.call === call) void this.retry(run, stream_id, error);
         },
       });
-      this.call = call;
+      this.call = opened = call;
       const call_url = await call.open();
       if (run !== this.run) return;
       if (this.state.phase !== "running") this.set({ phase: "waiting" });
       await api(`/sessions/${this.sessionId}/recognition/call`, { body: { stream_id, call_url } });
     } catch (error) {
-      if (run === this.run) await this.retry(run, streamId, error);
+      // The recorded patient's call may have failed first, closed this one and begun the retry.
+      if (run === this.run && this.call === opened) await this.retry(run, streamId, error);
     }
   }
 

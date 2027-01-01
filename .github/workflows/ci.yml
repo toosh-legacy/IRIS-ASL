@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: [main, build-signmind]
+    branches: [main, build-signmind, demo-recorded-patient]
   pull_request:
 
 permissions:

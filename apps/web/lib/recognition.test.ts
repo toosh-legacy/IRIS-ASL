@@ -146,6 +146,26 @@ describe("Recognition", () => {
       expect(recognition.get().phase).toBe("retrying");
     });
 
+    it("starts again once when the recorded patient's call and its own fail together", async () => {
+      const recognition = new Recognition("s", () => true);
+      recognition.setTrack(track);
+      recognition.recorded = track;
+      void recognition.start();
+      const calls_url = "https://provider.example/v1/realtime/calls";
+      const credentials = { modality: "slr", ice_servers: [], calls_url };
+      requests[0].reply({
+        status: 200,
+        body: { mode: "live", stream_id: "st", credentials, recorded: { stream_id: "patient", credentials } },
+      });
+      await flush();
+      expect(paths()).toEqual(["start", calls_url, calls_url]);
+      requests[1].reply(refusal(500, "internal_error"));
+      await flush();
+      requests[2].reply(refusal(500, "internal_error"));
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(paths().filter((path) => path === "start")).toHaveLength(2);
+    });
+
     it("ignores provider messages that are not objects", async () => {
       const recognition = await begin();
       expect(() => say(null)).not.toThrow();
