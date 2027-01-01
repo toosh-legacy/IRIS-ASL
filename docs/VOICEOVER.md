@@ -14,16 +14,18 @@ survey, sixty-three percent of Deaf adults showed signs of a mental health probl
 treatment.
 
 **3. The solution, and why it matters** *(front page: what it is worth)*
-This is SignMind. Other tools stop at captions. SignMind turns live American Sign Language into mood insights, patterns
-across visits, and finished notes. Therapists spend less time on paperwork. Clinics can offer care in a patient's own language. And
-patients don't have to repeat themselves. We haven't found anything else that does this.
+This is SignMind, and it goes far beyond captions. It turns live American Sign Language into mood insights, patterns across
+visits, and finished notes. Therapists get more time for people. Clinics can offer care in a patient's own language. And
+patients are remembered from one visit to the next. As far as we've found, it's the first of its kind.
+
 
 **4. Into the dashboard** *(sign in, calendar, Join call, Join)*
 Let me show you. I enter as a therapist, and here's my day. Before the call, I can see how Jordan has been doing and what
 still matters to them. I press Join call, check my camera, and I'm in.
 
 **5. The live call** *(the call opens)*
-Jordan is a recorded AI signer, and the past visits are fictional. But these captions are live, from Sign-Speak's IRIS 5.
+Meet Jordan, a recorded AI signer with a fictional history. The captions are completely live, from Sign-Speak's IRIS 5.
+
 
 **6. The questions** *(the live call; the video shows two or three of them)*
 
@@ -35,21 +37,25 @@ Jordan is a recorded AI signer, and the past visits are fictional. But these cap
 - What would you like to do next?
 
 **7. Mood, and the clock** *(the feeling, then the clock)*
-SignMind picks up each mood from the patient's words, never their face, because in ASL, facial expression is grammar. This
-clock is the whole conversation. Teal is a good moment, gold is a hard one. Press one to see what it was about, and when it
+SignMind picks up each mood straight from the patient's own words, because in ASL, facial expression is grammar. This clock
+is the whole conversation. Teal is a good moment, gold is a tougher one. Press one to see what it was about, and when it
 came up before.
 
+
 **8. The graphs** *(Links, Progress, Feelings, Wants)*
-Links connects the same problem across visits. Progress shows if things are improving. Feelings shows what keeps coming
-back. And Wants shows what the patient is still waiting for.
+Links connects the same topic across visits. Progress shows how things are moving. Feelings shows what keeps coming back.
+And Wants shows what matters most to the patient next.
+
 
 **9. The notes** *(end the call, the summary, approve, share a note)*
 I end the call, and the notes are already written: each mood, the reason behind it, and what comes next. I check them,
 approve them, and share a note with Jordan.
 
 **10. The patient's side** *(the patient's page)*
-And this is what Jordan sees: only what I chose to share, in plain words, with their next visit.
+And here's my favorite part: Jordan gets a space of their own. The notes I just shared, their upcoming appointments, and
+reminders for everything they're working on, all in one place. The support they felt in the session goes home with them.
+
 
 **11. Close** *(front page)*
-Captions can be wrong, so uncertain ones are marked, and SignMind works alongside interpreters. SignMind. Eyes on the
-person, not the notes.
+SignMind flags any caption it's unsure of, and works hand in hand with interpreters, so every conversation stays clear.
+SignMind. Eyes on the person, not the notes.
