@@ -5,13 +5,12 @@ Recorder, in a quiet room, in the tone you would use to show a friend. Leave **t
 numbered part and after every question, because the recording is cut there. If you stumble, pause and say the whole
 sentence again. The parts in italics are not read.
 
-**1. Hook** *(front page)*
-What if your therapist had to look away every time you spoke?
+**1. Hook** *(a card: "7 in 10", with its source)*
+Nearly seven out of ten Deaf adults who may need mental health support aren't getting it. That's what one U.S. survey found.
 
 **2. The problem** *(the numbers on the front page)*
-That's therapy for many Deaf people. Signing needs your eyes, and so does taking notes. And too few get help at all. In one
-survey, sixty-three percent of Deaf adults showed signs of a mental health problem. Only thirty-one percent of them were in
-treatment.
+And for those who do, there's another challenge. Signing needs your eyes, and so does taking notes. So every time a therapist
+looks down to write, they look away from the person in front of them.
 
 **3. The solution, and why it matters** *(front page: what it is worth)*
 This is SignMind, and it goes far beyond captions. It turns live American Sign Language into mood insights, patterns across
@@ -54,3 +53,8 @@ reminders for everything they're working on, all in one place. The support they 
 **11. Close** *(front page)*
 SignMind flags captions it's unsure of, and works hand in hand with interpreters.
 SignMind. Eyes on the person, not the notes.
+
+## Where the number comes from
+
+[Aldalur and others, Psychiatric Services, 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC11961328/): 71 Deaf adults in the
+U.S. 63% screened positive for a current mental health problem, and 31% of those were in treatment, so 69% were not.
