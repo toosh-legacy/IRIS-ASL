@@ -1,15 +1,14 @@
-# SignMind internal contract (v1)
+# API contract (v1)
 
 Authority for API, WebSocket and Python module boundaries. JSON shapes are named after the
 interfaces in `apps/web/lib/types.ts`; the API mirrors them in `app/models/contracts.py`.
-`docs/HANDOFF.md` is the product spec. If the two disagree, tell the lead.
 
 ## Decisions
 
 - **No Docker.** Local Postgres 18 + pgvector comes from `scripts/localdb.py` (pip wheel).
 - **Provider**: Sign-Speak `/v1` WebRTC. The browser holds the media connection using a short-lived
   client secret minted by our server, then relays data-channel events to us as `provider.event`.
-  The handoff's flat `slr_*` names are the legacy API and are not used.
+  The flat `slr_*` names are the legacy API and are not used.
 - **Spoken English captions** use the same provider's `asr` modality.
 - **Auth**: HMAC-signed bearer token, kept in `sessionStorage` so two tabs can hold two roles.
   Never in a URL. `AUTH_MODE=demo` enables `/api/demo/launch`; `AUTH_MODE=password` disables it.

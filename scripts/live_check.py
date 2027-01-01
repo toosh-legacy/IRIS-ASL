@@ -2,7 +2,7 @@
 
   python scripts/live_check.py
 
-Put SIGN_SPEAK_API_KEY and the other live settings in .env first (docs/LIVE_RUN.md). It opens no
+Put SIGN_SPEAK_API_KEY and the other live settings in .env first (see README.md). It opens no
 call and sends no video or sound, so by the published billing rules it costs nothing. It takes
 about 15 seconds, most of it waiting for a client secret to expire. The key is never printed.
 """
@@ -257,7 +257,7 @@ def main() -> int:
     else:
         notes = f" Read the {warned} WARN line(s) first." if warned else ""
         print(f"\nThe key works with SignMind.{notes} No call was opened and no video was sent.")
-        print("This says nothing about recognition: for that, follow docs/LIVE_RUN.md.")
+        print("This says nothing about recognition: for that, hold a live call.")
     return 1 if failed else 0
 
 

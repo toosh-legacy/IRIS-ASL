@@ -1,10 +1,17 @@
 # SignMind
 
-ASL-first video conversations with captions, and live insights for the therapist. Built for the IRIS 5
-Hackathon by Sign-Speak.
+SignMind is a video call for Deaf people who sign and their therapists, built on Sign-Speak's IRIS 5 for the IRIS 5
+Hackathon.
 
-A Deaf signer signs. Both people see captions. The therapist's side also shows the feeling the signer
-**stated**, the call as a graph, and every visit before it. Captions start by themselves and save themselves.
+## About
+
+Signing needs your eyes, and so does taking notes. SignMind lets the therapist keep their eyes on the person:
+
+- **Live captions** of the signing and the speech, for both people
+- **Mood insights** from what the signer said: the feeling and what it was about, on a clock of the conversation
+- **History** that links today to earlier visits: what keeps coming back, progress, and open wants
+- **Session notes** drafted from the whole transcript, for the therapist to edit and approve
+- **A space for the patient** with shared notes, appointments and reminders
 
 **This is a fictional demonstration, not for clinical use.** It does not diagnose, score risk, or
 infer emotion from a face, body or signing pace. Captions supplement a qualified interpreter; they do
@@ -36,8 +43,12 @@ instead of `python`.
 python scripts/sm.py demo --key YOUR_SIGN_SPEAK_KEY
 ```
 
-The first start downloads what it needs, which takes a few minutes. After that it takes seconds. You need no database,
-Docker or account.
+The first start downloads what it needs, which takes a few minutes. After that it takes seconds. You need no
+Docker and no account.
+
+**The database sets itself up.** The same command starts a PostgreSQL database on your computer and fills it with fictional
+patients and their past visits. New calls, summaries, notes and reminders are saved there. Each demo you enter gets its own
+copy, which is kept for 24 hours.
 
 **4. Join as the therapist.** Open the address it prints, normally http://localhost:3000. Press **Enter as a therapist**,
 **Join call**, then **Join**, and allow the camera and microphone.
@@ -52,7 +63,9 @@ at the team meeting." Sign-Speak captions both, and the therapist's tab shows th
 **History**, then end the call for the written summary.
 
 **No one to sign?** Add `--recorded` and an AI signer answers the therapist, captioned live:
-`python scripts/sm.py demo --key YOUR_SIGN_SPEAK_KEY --recorded`. What to ask is in [docs/DEMO.md](docs/DEMO.md).
+`python scripts/sm.py demo --key YOUR_SIGN_SPEAK_KEY --recorded`. Ask these in order, and wait for
+each caption: "How was your week?", "What helped you in that meeting?", "What was hard at work?", "What happened because of
+that?", "How are things at home?", "What would you like to do next?"
 
 **No key?** Run `python scripts/sm.py demo`. The same app runs with simulated captions, labelled as such.
 
@@ -68,8 +81,6 @@ at the team meeting." Sign-Speak captions both, and the therapist's tab shows th
 | `python` was not found | Try `python3`, or `py` on Windows |
 | It stopped halfway through a download | Run the same command again. It carries on from there |
 | The conversation has finished, or captions don't start | Press **Start over with a fresh demo** at the bottom of the front page, then enter again |
-
-What to show and say is in [docs/DEMO.md](docs/DEMO.md). For real captions, see [Two modes](#two-modes-never-mixed).
 
 ### Other commands
 
@@ -124,8 +135,9 @@ transcript, with what the call was about, each mood and what it was about, what 
 sentence cites the lines it rests on. It stays a draft until the therapist edits or approves it. An OpenAI or Claude key
 writes it in sentences. Without one, it lists the moods in order above the person's own words.
 
-In the demo one person is enough. The conversation starts as soon as you join, at the pace people talk, and the
-simulation speaks for whoever is missing. To see both sides, press **Demo: open the other side too** on the home page.
+A live call needs two people, and captions start once both have joined. The patient joins with the microphone off, because
+they sign. Without a key, one person is enough: the simulation speaks for whoever is missing. To see both sides, open the
+app in a second tab.
 
 ## Two modes, never mixed
 
@@ -149,8 +161,7 @@ browser for recognition.
    are in, and end when one leaves. With `--recorded`, an AI signer answers until then.
 
 For real accounts, or a server others can reach, use `AUTH_MODE=password` instead of the last line and
-`python scripts/sm.py create-user --help`. `STT_PROVIDER=off` captions signing only. For the first run with a
-signer, follow [docs/LIVE_RUN.md](docs/LIVE_RUN.md). If live recognition fails, the app says so. It never switches to
+`python scripts/sm.py create-user --help`. `STT_PROVIDER=off` captions signing only. If live recognition fails, the app says so. It never switches to
 simulated captions.
 
 > The live path has run against the real Sign-Speak service (December 29, 2026) with published videos of
@@ -197,5 +208,4 @@ These are prototype safeguards. No compliance claim is made.
 ## Documentation
 
 [Architecture](docs/ARCHITECTURE.md) · [API contract](docs/CONTRACT.md) ·
-[Provider contract](docs/PROVIDER_CONTRACT.md) · [Demo script](docs/DEMO.md) ·
-[Submission](docs/SUBMISSION.md) · [Original brief](docs/HANDOFF.md) · [Deployment](deploy/)
+[Provider contract](docs/PROVIDER_CONTRACT.md) · [Deployment](deploy/)

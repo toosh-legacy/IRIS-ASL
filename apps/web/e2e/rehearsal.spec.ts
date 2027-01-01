@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect, meeting, test } from "./helpers";
 
 /**
- * docs/DEMO.md, step by step, through the buttons it names. If this fails, the demo script is wrong.
+ * The whole demo, step by step, through the buttons a visitor presses.
  * With DEMO_SHOTS=<folder> it also takes the pictures in docs/screenshots.
  */
 const folder = process.env.DEMO_SHOTS;

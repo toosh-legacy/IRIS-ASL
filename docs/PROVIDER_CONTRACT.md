@@ -3,8 +3,7 @@
 Retrieved 2026-12-22 from public pages, without an account. Implementation:
 `services/api/app/providers/iris.py`. See [the first real calls](#first-real-calls).
 `scripts/fake_sign_speak.py` is a stand-in built from these pages, with a real WebRTC peer; it can only
-prove that we follow the pages. `scripts/live_check.py` tests a real key without opening a call, and
-[LIVE_RUN.md](LIVE_RUN.md) is the checklist for the first real run.
+prove that we follow the pages. `scripts/live_check.py` tests a real key without opening a call.
 
 ## Sources
 
