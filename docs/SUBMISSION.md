@@ -9,31 +9,26 @@ SignMind
 
 ## Short description
 
-SignMind is a video call for Deaf ASL signers and their therapists. IRIS 5 captions the signing live, and SignMind turns those words into a clear picture of each mood, why it changed, and a written summary, so the therapist never has to look away to take notes.
+SignMind is a video call for Deaf people who sign and their therapists. It captions the signing live with IRIS 5, shows the therapist each mood and what caused it, and writes the session notes, so the therapist can keep their eyes on the person.
 
 ## What problem does it solve, and who is it for?
 
-Nearly 7 in 10 Deaf adults who may need mental health support aren't getting it. In a 2025 survey of 71 Deaf adults in the U.S., 63% screened positive for a current mental health problem, and only 31% of those were in treatment. The barrier they named most was too few culturally relevant options nearby (Aldalur et al., Psychiatric Services).
+Status quo: In a 2025 survey of 71 Deaf adults in the U.S., 63% showed signs of a current mental health problem. Only 31% of them were in treatment. That leaves nearly 7 in 10 without care.
 
-Those who do get care face another problem. Signing needs your eyes, and so does taking notes, so a therapist who looks down to write misses what their patient is saying. Paperwork adds to it: in a 2026 survey of 862 practitioners, 37% of burned-out clinicians spent 6 or more hours a week on non-clinical work (SimplePractice and Heard).
+The problem: Even in therapy, signing needs your eyes, and so does taking notes. Each time a therapist looks down to write, they miss what is being signed. If they don't write, they must remember it all later. Paperwork is already heavy: in a 2026 survey of 862 practitioners, 37% of burned-out clinicians spent 6 or more hours a week on non-clinical work.
 
-SignMind is for Deaf ASL signers and the therapists and clinics who serve them. It captions signing live and writes the notes, so therapists can keep their eyes on the person.
+Who it is for:
+- Deaf patients, who deserve full attention in their own language
+- Therapists, who need to follow the signing and remember each visit
+- Clinics, which want to serve Deaf patients well, alongside interpreters
+
+Our solution: SignMind captions the signing, tracks what the patient says they feel, and drafts the notes. The therapist just watches and listens.
+
+Sources: Aldalur et al. 2025; SimplePractice and Heard 2026
 
 ## Which parts are new?
 
-All of it. Sign language tools usually stop at the caption. SignMind starts there. We found no other app that turns live ASL recognition into mood insights and session notes for a therapist.
-
-New on the Sign-Speak API:
-- Live captions for both sides of a call: IRIS 5 for signing and ASR for speech, on one timeline
-- Mood reading from signed words: the feeling stated and what it was about
-- The session clock: the whole conversation in one picture, good and hard moments in color
-- History graphs: the same topic linked across visits, progress over time, and open wants
-- Automatic notes: the full transcript becomes a summary of moods, reasons and next steps
-- A "May be misread" mark when Sign-Speak's confidence is low
-- A patient portal with shared notes, appointments and reminders
-- A recorded AI signer, so anyone can try a live call without knowing ASL
-
-Therapy note-takers listen to speech. SignMind gives Deaf patients the same support in their own language.
+Everything in SignMind is new and was built for this hackathon. Most sign language tools stop once the signing becomes text. We start there. As a patient signs, SignMind picks out the feelings they describe and what caused them, and places each one on a clock that shows the whole conversation at a glance. It then connects today to earlier visits, so a therapist can see what keeps coming back, what is getting better, and what the patient still wants. When the call ends, the notes are already drafted, and the therapist only has to check and approve them. Patients get their own space too, with the notes shared with them, their next appointment and their reminders. We found no other app that turns live signing into mood insights and session notes for a therapist. Hearing patients already have tools like this, because those tools listen to speech. SignMind brings the same support to people who sign.
 
 ## Working prototype
 
@@ -43,34 +38,29 @@ git clone https://github.com/toosh-legacy/IRIS-ASL.git; cd IRIS-ASL; python scri
 
 Open the address it prints, normally http://localhost:3000. Press "Enter as a therapist", "Join call", "Join", and allow the camera and microphone. At "Captions on", ask "How was your week?" A recorded AI signer answers, captioned live. End the call to see the summary.
 
+For two people, open the same address in a second tab on the same computer, press "Enter as a patient" and join. The AI signer steps aside and the person on camera is captioned instead.
+
 The first start takes a few minutes. Without --key it runs with simulated captions. Full steps are in the README.
 
 ## How is Sign-Speak's technology integrated?
 
-Every insight in SignMind starts with Sign-Speak. Our server creates a short-lived client secret (/v1/realtime/client_secrets), and the browser streams video over WebRTC (/v1/realtime/calls). IRIS 5 (iris.5.view) reads the signing and asr.1 the therapist's speech.
+Sign-Speak is the heart of SignMind. Without it, there are no captions, no moods and no notes.
 
-What we do with what comes back:
-- Caption text: shown to both people, then read for moods, causes and wants
-- Tentative and final states: captions appear early, and only final words feed insights and notes
-- Timestamps: place each moment on the session clock, so each mood sits beside what it was about
-- Confidence: weak captions are marked "May be misread"
-- Sign activity detection: starts and stops recognition by itself, so there is no button to press
+When a call starts, the patient's video goes live to IRIS 5 through Sign-Speak's Realtime API, and IRIS 5 turns the signing into English. Sign-Speak's speech recognition does the same for the therapist's voice. Both people read one shared conversation, and nobody has to press a button to start it.
 
-Final captions power the rest: the clock, links to earlier visits, mood and progress graphs, open wants, search, and the summary of the whole transcript.
+We then use everything Sign-Speak gives us. The words tell us what the patient feels and why. The timing places each moment on the conversation clock. The confidence score tells us when a caption may be wrong, so we mark it for the therapist. Once a caption is final, it feeds the graphs, the links to past visits and the session notes.
 
-The AI signer in our demo was also made with Sign-Speak, and is captioned live.
+The signer in our demo was also made with Sign-Speak. IRIS 5 reads that signing live, just as it would for a person on camera.
 
 ## Technical verification
 
-Public repository: https://github.com/toosh-legacy/IRIS-ASL
+Our proof is a public repository that anyone can run: https://github.com/toosh-legacy/IRIS-ASL
 
-Where the integration is:
-- services/api/app/providers/iris.py: client secrets, session settings and caption events
-- apps/web/lib/recognition.ts: the browser's live WebRTC connection
-- services/api/app/pipeline: how captions become moods, links, graphs and the session summary
-- docs/PROVIDER_CONTRACT.md: what the live API returned in our tests, including its mistakes
+The easiest check is to hold a call. Start the app with your own Sign-Speak key, join as the therapist and ask "How was your week?" The signer answers, and the caption appears a few seconds later. It is not a script: IRIS 5 reads the video each time, so the wording can change from one call to the next. The mood, the clock and the notes are then built from that caption.
 
-To check it, run the line under "Working prototype" and hold a live call. The captions and insights appear as Sign-Speak answers. Our API usage should show real-time sessions with iris.5.view and asr.1. "python scripts/sm.py test" runs the automated tests.
+You can also confirm it from your side. Each call appears in your API usage as two live sessions, one with IRIS 5 for the signing and one for speech.
+
+Our demo video shows the same live call from start to finish, with the waiting time shortened.
 
 ## Code repository link
 
