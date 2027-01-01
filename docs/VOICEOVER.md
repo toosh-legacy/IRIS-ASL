@@ -9,13 +9,14 @@ sentence again. The parts in italics are not read.
 What if your therapist had to look away every time you spoke?
 
 **2. The problem** *(the numbers on the front page)*
-That's therapy for many Deaf people. Signing needs your eyes, and so does taking notes. So when a therapist looks down to
-write, they miss what their patient is saying.
+That's therapy for many Deaf people. Signing needs your eyes, and so does taking notes. And too few get help at all. In one
+survey, sixty-three percent of Deaf adults showed signs of a mental health problem. Only thirty-one percent of them were in
+treatment.
 
 **3. The solution, and why it matters** *(front page: what it is worth)*
 This is SignMind. Other tools stop at captions. SignMind turns live American Sign Language into mood insights, patterns
-across visits, and finished notes. Therapists get time back from paperwork. Clinics can serve more Deaf patients well. And
-patients get care that remembers what they said. We haven't found anything else that does this.
+across visits, and finished notes. Therapists spend less time on paperwork. Clinics can offer care in a patient's own language. And
+patients don't have to repeat themselves. We haven't found anything else that does this.
 
 **4. Into the dashboard** *(sign in, calendar, Join call, Join)*
 Let me show you. I enter as a therapist, and here's my day. Before the call, I can see how Jordan has been doing and what
