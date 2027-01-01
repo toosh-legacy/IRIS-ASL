@@ -17,6 +17,7 @@ import concurrent.futures as futures
 import hashlib
 import json
 import os
+import re
 import secrets
 import shlex
 import shutil
@@ -161,6 +162,17 @@ def dotenv() -> dict[str, str]:
 
 def setting(name: str) -> str:
     return os.environ.get(name) or dotenv().get(name, "")
+
+
+def save_key(key: str) -> None:
+    """Puts a Sign-Speak key in .env, which is created from the example if it is missing."""
+    if not re.fullmatch(r"s8k_sk_[A-Za-z0-9_-]+", key):
+        raise Failed("That is not a Sign-Speak secret key. It starts with s8k_sk_")
+    path = ROOT / ".env"
+    source = path if path.exists() else ROOT / ".env.example"
+    lines = source.read_text(encoding="utf-8").splitlines()
+    lines = [line for line in lines if not line.startswith("SIGN_SPEAK_API_KEY=")]
+    path.write_text("\n".join([*lines, f"SIGN_SPEAK_API_KEY={key}"]) + "\n", encoding="utf-8")
 
 
 def listening(port: int) -> bool:
@@ -646,6 +658,9 @@ def main() -> int:
     run_demo.add_argument(
         "--recorded", action="store_true", help="you are the therapist, a recording is the patient"
     )
+    run_demo.add_argument(
+        "--key", help="save this Sign-Speak key in .env, then start as with --recorded"
+    )
     run_build = sub.add_parser("build", help="production web build for a given API address")
     run_build.add_argument("api_url", help="for example https://signmind.example.org")
     run_build.add_argument("--out", type=Path, default=ROOT / ".local" / "release")
@@ -678,7 +693,9 @@ def main() -> int:
     args = parser.parse_args()
     try:
         if args.command == "demo":
-            demo("recorded" if args.recorded else args.live)
+            if args.key:
+                save_key(args.key)
+            demo("recorded" if args.recorded or (args.key and not args.live) else args.live)
         elif args.command == "bootstrap":
             bootstrap(browsers=not args.no_browsers)
         elif args.command == "create-user":

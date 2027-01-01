@@ -87,8 +87,8 @@ class LlmUnavailable(Exception):
         self.free = free
 
 
-class Answer(NamedTuple):
-    output: ModelOutput
+class Answer[T: BaseModel](NamedTuple):
+    output: T
     input_tokens: int
     output_tokens: int
 
@@ -96,11 +96,20 @@ class Answer(NamedTuple):
 async def read_line(
     settings: Settings, text: str, utterance_id: str, recent: list[str]
 ) -> ModelOutput:
+    output = await ask(settings, SYSTEM, _payload(text, utterance_id, recent), ModelOutput)
+    if output.utterance_id != utterance_id:
+        log.warning("context model answered for another utterance")
+        raise LlmUnavailable
+    return output
+
+
+async def ask[T: BaseModel](
+    settings: Settings, system: str, content: str, form: type[T], wait_s: float = TIMEOUT_S
+) -> T:
     """The only way to the paid model: nothing is sent once the spending limit is reached."""
     model = settings.llm_model
-    content = _payload(text, utterance_id, recent)
     # A token is at least one byte, so this is never less than the real number.
-    most_in = len((SYSTEM + content).encode()) + FORMAT_TOKENS
+    most_in = len((system + content).encode()) + FORMAT_TOKENS
     held = budget.cost(model, most_in, MAX_OUTPUT_TOKENS)
     try:
         budget.reserve(held, settings.llm_budget_usd)
@@ -109,19 +118,16 @@ async def read_line(
         raise LlmUnavailable(free=True) from None
     try:
         if settings.llm_provider == "openai":
-            async with openai_client(settings) as http:
-                answer = await ask_openai(http, model, content)
+            async with openai_client(settings, wait_s) as http:
+                answer = await ask_openai(http, model, content, system, form)
         else:
-            async with client_for(settings) as client:
-                answer = await ask_claude(client, model, content)
+            async with client_for(settings, wait_s) as client:
+                answer = await ask_claude(client, model, content, system, form)
     except LlmUnavailable as exc:
         if exc.free:
             budget.give_back(held)
         raise
     budget.give_back(held - budget.cost(model, answer.input_tokens, answer.output_tokens))
-    if answer.output.utterance_id != utterance_id:
-        log.warning("context model answered for another utterance")
-        raise LlmUnavailable
     return answer.output
 
 
@@ -134,15 +140,17 @@ def _payload(text: str, utterance_id: str, recent: list[str]) -> str:
     return json.dumps(payload, ensure_ascii=False)
 
 
-def openai_client(settings: Settings) -> httpx.AsyncClient:
+def openai_client(settings: Settings, timeout: float = TIMEOUT_S) -> httpx.AsyncClient:
     headers = {"Authorization": f"Bearer {settings.llm_api_key}"}
-    return httpx.AsyncClient(headers=headers, timeout=TIMEOUT_S)
+    return httpx.AsyncClient(headers=headers, timeout=timeout)
 
 
-async def ask_openai(http: httpx.AsyncClient, model: str, content: str) -> Answer:
+async def ask_openai[T: BaseModel](
+    http: httpx.AsyncClient, model: str, content: str, system: str, form: type[T]
+) -> Answer[T]:
     body = {
         "model": model,
-        "instructions": SYSTEM,
+        "instructions": system,
         "input": content,
         "reasoning": {"effort": "low"},
         "max_output_tokens": MAX_OUTPUT_TOKENS,
@@ -151,7 +159,7 @@ async def ask_openai(http: httpx.AsyncClient, model: str, content: str) -> Answe
             "format": {
                 "type": "json_schema",
                 "name": "statements",
-                "schema": ModelOutput.model_json_schema(),
+                "schema": form.model_json_schema(),
                 "strict": True,
             }
         },
@@ -178,7 +186,7 @@ async def ask_openai(http: httpx.AsyncClient, model: str, content: str) -> Answe
             if part["type"] == "output_text"
         )
         usage = found["usage"]
-        output = ModelOutput.model_validate_json(text)
+        output = form.model_validate_json(text)
         return Answer(output, int(usage["input_tokens"]), int(usage["output_tokens"]))
     except (ValueError, KeyError, TypeError, AttributeError):
         # Never log this exception: it quotes the output, which quotes the transcript.
@@ -186,25 +194,27 @@ async def ask_openai(http: httpx.AsyncClient, model: str, content: str) -> Answe
         raise LlmUnavailable from None
 
 
-def client_for(settings: Settings) -> anthropic.AsyncAnthropic:
+def client_for(settings: Settings, timeout: float = TIMEOUT_S) -> anthropic.AsyncAnthropic:
     import anthropic
 
     return anthropic.AsyncAnthropic(
-        api_key=settings.llm_api_key or None, timeout=TIMEOUT_S, max_retries=0
+        api_key=settings.llm_api_key or None, timeout=timeout, max_retries=0
     )
 
 
-async def ask_claude(client: anthropic.AsyncAnthropic, model: str, content: str) -> Answer:
+async def ask_claude[T: BaseModel](
+    client: anthropic.AsyncAnthropic, model: str, content: str, system: str, form: type[T]
+) -> Answer[T]:
     import anthropic
 
     try:
         response = await client.beta.messages.parse(
             model=model,
             max_tokens=MAX_OUTPUT_TOKENS,
-            system=SYSTEM,
+            system=system,
             messages=[{"role": "user", "content": content}],
             output_config={"effort": "low"},
-            output_format=ModelOutput,
+            output_format=form,
             betas=["server-side-fallback-2026-07-01"],
             fallbacks="default",
         )

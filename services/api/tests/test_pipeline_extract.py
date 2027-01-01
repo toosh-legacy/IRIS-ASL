@@ -216,7 +216,7 @@ def use_model(monkeypatch, answer: Any) -> FakeClaude:
         llm_provider="anthropic", llm_model="claude-opus-5-6", llm_budget_usd=10
     )
     monkeypatch.setattr(module, "get_settings", lambda: settings)
-    monkeypatch.setattr(llm, "client_for", lambda _: fake)
+    monkeypatch.setattr(llm, "client_for", lambda *_: fake)
     return fake
 
 
@@ -295,7 +295,7 @@ async def test_the_real_sdk_sends_a_request_the_api_can_parse(monkeypatch):
         max_retries=0,
         http_client=transport.AsyncClient(transport=transport.MockTransport(answer)),
     )
-    answer = await llm.ask_claude(client, "claude-opus-5-6", C1)
+    answer = await llm.ask_claude(client, "claude-opus-5-6", C1, llm.SYSTEM, llm.ModelOutput)
     assert answer.output.items[0].source_span == "I felt relieved"
     assert b'"output_config"' in seen[0].content and b'"json_schema"' in seen[0].content
 
@@ -443,7 +443,7 @@ def use_openai(monkeypatch, answer: Any, limit: float = 10) -> list[httpx.Reques
     )
     monkeypatch.setattr(module, "get_settings", lambda: settings)
     transport = httpx.MockTransport(respond)
-    monkeypatch.setattr(llm, "openai_client", lambda _: httpx.AsyncClient(transport=transport))
+    monkeypatch.setattr(llm, "openai_client", lambda *_: httpx.AsyncClient(transport=transport))
     return seen
 
 

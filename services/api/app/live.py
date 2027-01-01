@@ -413,7 +413,7 @@ class LiveSession:
             return
         if update.phrases is not None:
             for transcript in stream.reducer.apply(update.phrases):
-                self._merge(transcript)
+                self._merge(self._after_question(stream, transcript))
             while stream.reducer.doubted:
                 self.saves.add(task := spawn(self._doubt(stream.reducer.doubted.pop())))
                 task.add_done_callback(self.saves.discard)
@@ -424,6 +424,19 @@ class LiveSession:
         state = update.state or ("active" if update.phrases else current.state)
         activity = update.activity or current.activity
         self._set_status(stream.role, state, update.code, update.message, activity)
+
+    def _after_question(self, stream: Stream, line: Transcript) -> Transcript:
+        """The recorded patient only signs once the therapist is done. The provider can open the
+        answer during the rest before it, which would place it ahead of the question."""
+        if self.mode != "live" or stream.role != "client" or stream.owner_id == self.client_user_id:
+            return line
+        asked = [
+            t.t_end_ms
+            for t in self.transcripts.values()
+            if t.speaker == "therapist" and t.state != "retracted" and t.t_end_ms <= line.t_end_ms
+        ]
+        start = max([line.t_start_ms, *asked])
+        return line.model_copy(update={"t_start_ms": start})
 
     def _set_status(
         self,

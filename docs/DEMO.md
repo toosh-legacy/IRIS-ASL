@@ -1,7 +1,7 @@
 # Demo script: you and a recorded patient
 
-This branch, `demo-recorded-patient`, is for showing SignMind when nobody can sign. You are the therapist and speak
-into your microphone. The patient is a recording. `main` does not have this.
+For showing SignMind when nobody can sign. You are the therapist and speak into your microphone. The patient is a
+recording.
 
 **What is real:** your words and the signing in the video both go to Sign-Speak during the call, and the captions and
 insights come from what it answers. Nothing on screen is typed beforehand. **What is not:** the patient is an AI signer
@@ -13,7 +13,6 @@ signer" on the picture. Say it in the video too.
 Needs `SIGN_SPEAK_API_KEY` in `.env`. An OpenAI key there names what each feeling was about.
 
 ```
-git checkout demo-recorded-patient
 python scripts/sm.py demo --recorded
 ```
 
@@ -50,7 +49,7 @@ Open the address it prints. Press **Start over with a fresh demo** before each t
 | 0:25 | The six questions | Let the captions and **Insights** speak. Point at the feeling when it changes. |
 | 1:35 | A part of the clock, then **Came up before** | Not "unhappy at minute one", but about what, in the person's words, and when it came up in earlier visits. |
 | 1:50 | Press the feeling: **History** | Each small clock is a visit. The thread joins the same matter across visits. |
-| 2:10 | **End**, **End for both**. The review | The summary is drafted. The therapist edits it, and chooses which notes to share. |
+| 2:10 | **End**, **End for both**. The review | The whole transcript is already summed up: each mood, and why. The therapist edits and approves it, and chooses which notes to share. |
 | 2:35 | **People**, **Jordan Vale** | 22 visits, and every quote opens its visit. |
 | 2:50 | Close | Captions can be wrong, and they support an interpreter, they don't replace one. |
 

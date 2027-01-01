@@ -8,6 +8,7 @@ from app import providers
 from app.config import get_settings
 from app.live import registry
 from app.providers import ProviderError, ProviderUpdate, fixture
+from app.providers.base import Phrase
 from tests.conftest import settled
 
 PROCESSING = {"transcript.updated", "context.updated", "retrieval.updated"}
@@ -408,6 +409,14 @@ async def test_a_recorded_patient_is_fed_by_the_therapist(demo, provider, monkey
     call = {"stream_id": recorded, "call_url": "https://provider.test/1"}
     path = f"/sessions/{demo.session_id}/recognition/call"
     assert (await demo.therapist.post(path, call)).status_code == 204
+
+    # Its caption can begin in the rest before the question. It is still shown after it.
+    await provider.say("therapist", "How was your week?")
+    early = Phrase(key="a:0", text=FELT, start_ms=0, end_ms=9000, status="final", closes=True)
+    await provider.emits[recorded](providers.ProviderUpdate(phrases=[early]))
+    question, answer = demo.live.ordered_transcripts()
+    assert (question.speaker, answer.speaker) == ("therapist", "client")
+    assert answer.t_start_ms == question.t_end_ms
 
     # The patient comes in person: their own signing takes over, and the therapist is not cut off.
     await demo.client.connect()

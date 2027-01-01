@@ -16,38 +16,46 @@ not replace one. Never enter real patient information.
 
 The green picture is the test browser's stand-in for a camera. Everyone shown is fictional.
 
-> **This is the demo branch.** A recorded AI signer plays the patient, so one person can show the live app.
-> Get it with `git clone -b demo-recorded-patient https://github.com/toosh-legacy/IRIS-ASL.git`, put a Sign-Speak key in
-> `.env` (copy `.env.example`), start it with `python scripts/sm.py demo --recorded` and follow [docs/DEMO.md](docs/DEMO.md).
+## Run it
 
-## Start it
+**1. Install three free programs**, if you don't have them: [Python 3.12+](https://www.python.org/downloads/),
+[Node.js 22+](https://nodejs.org) and [Git](https://git-scm.com). On Windows, tick **Add python.exe to PATH** in the
+Python installer.
 
-You need [Python 3.12+](https://www.python.org/downloads/), [Node.js 22+](https://nodejs.org) and
-[Git](https://git-scm.com). No accounts, keys, Docker or database.
+**2. Open a terminal and paste this line**, with your Sign-Speak secret key (it starts with `s8k_sk_`) at the end:
 
-1. Get the code and start it:
+```
+git clone https://github.com/toosh-legacy/IRIS-ASL.git; cd IRIS-ASL; python scripts/sm.py demo --key YOUR_SIGN_SPEAK_KEY
+```
 
-   ```
-   git clone https://github.com/toosh-legacy/IRIS-ASL.git
-   cd IRIS-ASL
-   python scripts/sm.py demo
-   ```
+On a Mac or Linux, type `python3` instead of `python`. On Windows, use PowerShell. The first start downloads what it
+needs, which takes a few minutes. After that it takes seconds. You need no database, Docker or account.
 
-   On a Mac or Linux, type `python3` instead of `python`. The first start takes a few minutes, because it
-   downloads what it needs. After that it takes seconds.
+**3. Open the address it prints**, normally http://localhost:3000.
 
-2. Open the address it prints, normally http://localhost:3000.
-3. Press **Enter as a therapist**, then **Join call**, then **Join**. The conversation starts by itself, with simulated
-   captions.
+**4. Try a live call.** Press **Enter as a therapist**, **Join call**, then **Join**, and allow the camera and microphone.
+When it says "Captions on", ask out loud: **"How was your week?"** A recorded AI signer answers, and Sign-Speak captions
+both of you live. Ask more questions to go on. What to ask is in [docs/DEMO.md](docs/DEMO.md).
 
-To stop it: `python scripts/sm.py stop`. To get a newer version: `git pull`, then start it again.
+**5. See what it made of the call.** Press a colored part of the clock, press the feeling to open **History**, then end the
+call for the written summary.
+
+**No key?** Leave off `--key YOUR_SIGN_SPEAK_KEY`. The same app runs with simulated captions, labelled as such, and no
+signer video.
+
+| To do this | Type this in the `IRIS-ASL` folder |
+|---|---|
+| Stop it | `python scripts/sm.py stop` |
+| Start it again with the live signer | `python scripts/sm.py demo --recorded` |
+| Start it with simulated captions | `python scripts/sm.py demo` |
+| Get a newer version | `python scripts/sm.py stop`, `git pull`, then start it again |
 
 | If you see | Do this |
 |---|---|
 | Another address than :3000 | Nothing. That port was busy, so use the address it printed |
 | `python` was not found | Try `python3`, or `py` on Windows |
 | It stopped halfway through a download | Run the same command again. It carries on from there |
-| The conversation has finished | Press **Start over with a fresh demo** at the bottom of the front page |
+| The conversation has finished, or captions don't start | Press **Start over with a fresh demo** at the bottom of the front page, then enter again |
 
 What to show and say is in [docs/DEMO.md](docs/DEMO.md). For real captions, see [Two modes](#two-modes-never-mixed).
 
@@ -99,6 +107,11 @@ Below them are the last plan and reminders, because work between visits goes wit
 count of visits with the quotes behind it. The studies support showing this kind of information. They did not test
 SignMind. The patient's side never shows or receives any of it.
 
+When the call ends, the review page has the **note the therapist would otherwise write**: a summary of the whole
+transcript, with what the call was about, each mood and what it was about, what changed, and what the person wants. Every
+sentence cites the lines it rests on. It stays a draft until the therapist edits or approves it. An OpenAI or Claude key
+writes it in sentences. Without one, it lists the moods in order above the person's own words.
+
 In the demo one person is enough. The conversation starts as soon as you join, at the pace people talk, and the
 simulation speaks for whoever is missing. To see both sides, press **Demo: open the other side too** on the home page.
 
@@ -139,8 +152,8 @@ words leave the server. The first start downloads it once (130 MB). Without it, 
 `EMBEDDING_PROVIDER=words`, lines are matched by shared words. Kinds of feeling follow the
 [GoEmotions](https://arxiv.org/abs/2005.00547) categories, applied only to words the signer said.
 
-Optional: put an OpenAI or Claude key in `LLM_API_KEY` in `.env` and restart. The model then names what each feeling was about
-and reads the context, instead of the built-in keywords. `python scripts/ai_check.py` tests the key with one made-up
+Optional: put an OpenAI or Claude key in `LLM_API_KEY` in `.env` and restart. The model then names what each feeling was about,
+reads the context instead of the built-in keywords, and writes the summary of the whole transcript after a call. `python scripts/ai_check.py` tests the key with one made-up
 sentence and shows the spending. The app stops asking the model at `LLM_BUDGET_USD` ($10 in total by default). Separately, an
 OpenAI-compatible embedding endpoint adds vector ranking (with the built-in database on Linux, only on
 processors with AVX-512). Both send approved or live caption text to

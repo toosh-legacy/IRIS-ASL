@@ -38,6 +38,20 @@ function summaryProblem(items: SummaryItem[]): string | null {
   return null;
 }
 
+/** The draft starts its lines with what each is for, such as "Mood and why". */
+const LABEL = /^(In short|Mood and why|What changed|Wants|To follow up|Moods, in order|Topic|Client|Stated goal|Reported feeling[^:“]*): /;
+
+function Line({ text }: { text: string }) {
+  const label = LABEL.exec(text)?.[1];
+  if (!label) return text;
+  return (
+    <>
+      <strong className="font-semibold">{label}:</strong>
+      {text.slice(label.length + 1)}
+    </>
+  );
+}
+
 /** The summary to read, or the same lines to change. Never both at once. */
 function Editor({ summary, ended, onSaved }: { summary: Summary; ended: boolean; onSaved: () => void }) {
   /** Null while it is only being read. */
@@ -123,11 +137,14 @@ function Editor({ summary, ended, onSaved }: { summary: Summary; ended: boolean;
     );
   return (
     <div className="space-y-4">
+      {summary.items.length && !approved ? (
+        <p className="text-[0.9375rem] text-ink-2">Drafted from the whole transcript. Check it against what was said, then approve it.</p>
+      ) : null}
       {summary.items.length ? (
         <ul className="list-disc space-y-2 pl-5 marker:text-mint-deep">
           {summary.items.map((item) => (
             <li key={item.id} className="max-w-[65ch] leading-7 [overflow-wrap:anywhere]">
-              {item.text}
+              <Line text={item.text} />
             </li>
           ))}
         </ul>
