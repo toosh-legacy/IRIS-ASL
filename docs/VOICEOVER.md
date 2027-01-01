@@ -18,14 +18,12 @@ This is SignMind, and it goes far beyond captions. It turns live American Sign L
 visits, and finished notes. Therapists get more time for people. Clinics can offer care in a patient's own language. And
 patients are remembered from one visit to the next. As far as we've found, it's the first of its kind.
 
-
 **4. Into the dashboard** *(sign in, calendar, Join call, Join)*
 Let me show you. I enter as a therapist, and here's my day. Before the call, I can see how Jordan has been doing and what
 still matters to them. I press Join call, check my camera, and I'm in.
 
 **5. The live call** *(the call opens)*
 Meet Jordan, a recorded AI signer with a fictional history. The captions are completely live, from Sign-Speak's IRIS 5.
-
 
 **6. The questions** *(the live call; the video shows two or three of them)*
 
@@ -41,11 +39,9 @@ SignMind picks up each mood straight from the patient's own words, because in AS
 is the whole conversation. Teal is a good moment, gold is a tougher one. Press one to see what it was about, and when it
 came up before.
 
-
 **8. The graphs** *(Links, Progress, Feelings, Wants)*
 Links connects the same topic across visits. Progress shows how things are moving. Feelings shows what keeps coming back.
 And Wants shows what matters most to the patient next.
-
 
 **9. The notes** *(end the call, the summary, approve, share a note)*
 I end the call, and the notes are already written: each mood, the reason behind it, and what comes next. I check them,
@@ -55,7 +51,6 @@ approve them, and share a note with Jordan.
 And here's my favorite part: Jordan gets a space of their own. The notes I just shared, their upcoming appointments, and
 reminders for everything they're working on, all in one place. The support they felt in the session goes home with them.
 
-
 **11. Close** *(front page)*
-SignMind flags any caption it's unsure of, and works hand in hand with interpreters, so every conversation stays clear.
+SignMind flags captions it's unsure of, and works hand in hand with interpreters.
 SignMind. Eyes on the person, not the notes.
