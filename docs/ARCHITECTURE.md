@@ -30,7 +30,7 @@ stable lines and broadcasts them at once. Extraction and retrieval run as cancel
 line and revision. Before publishing, a job re-checks revision, consent and whether captions were
 stopped, so late results are dropped.
 
-**One validator for every extractor.** Built-in rules and the optional Claude engine both produce
+**One validator for every extractor.** Built-in rules and the optional OpenAI or Claude engine both produce
 candidate items. Each must quote an exact substring of the line, have a known kind, and be about the
 signer to count as a reported feeling. Anything else is dropped or marked as needing clarification.
 Transcript text is treated as data, never as instructions.
@@ -58,7 +58,7 @@ and cascade on delete. A vector for an old revision cannot exist.
 | Therapist to client data | Per-event role filter on the server; client connections never carry insights |
 | Between clients and organisations | Composite foreign keys plus scoped queries; outsiders get 404 |
 | API to Sign-Speak | Secret key stays on the server; browser gets a short-lived, single-call secret |
-| Relayed captions | A modified browser could forge that person's *own* captions, not the other person's |
+| Relayed captions | A modified browser could forge that person's *own* captions, not the other person's. With the recorded patient, the therapist's browser relays both |
 
 ## Deviations from the handoff
 

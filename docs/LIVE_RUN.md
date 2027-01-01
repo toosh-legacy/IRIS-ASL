@@ -1,8 +1,8 @@
 # First live run
 
-Signing goes to the real Sign-Speak service for the first time. Plan 45 minutes, two people (one a
-consenting signer) and one computer. Everything so far was rehearsed against a stand-in, so expect
-surprises and write them down.
+A person signs to the real Sign-Speak service for the first time. Plan 45 minutes, two people (one a
+consenting signer) and one computer. Real calls so far used only published videos and AI signers, so
+expect surprises and write them down.
 
 ## 1. Before the day
 

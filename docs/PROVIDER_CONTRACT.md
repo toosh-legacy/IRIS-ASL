@@ -1,7 +1,7 @@
 # Provider contract: Sign-Speak real time
 
 Retrieved 2026-12-22 from public pages, without an account. Implementation:
-`services/api/app/providers/iris.py`. See [the first real call](#first-real-call).
+`services/api/app/providers/iris.py`. See [the first real calls](#first-real-calls).
 `scripts/fake_sign_speak.py` is a stand-in built from these pages, with a real WebRTC peer; it can only
 prove that we follow the pages. `scripts/live_check.py` tests a real key without opening a call, and
 [LIVE_RUN.md](LIVE_RUN.md) is the checklist for the first real run.
@@ -84,7 +84,7 @@ unversioned API. We use `/v1` only.
 | `prediction` | segment `text` |
 | pose-frame `start` / `end` | segment `start` / `end`, in **seconds** |
 | `is_finalizing`, `is_final` | segment `status`: `tentative`, `finalizing`, `final` |
-| log-confidence | `confidence` on `slr.transcript.done`; relative, not a probability. Not shown or stored |
+| log-confidence | `confidence` on `slr.transcript.done`; relative, not a probability. The number is not shown or stored, only whether it is below 0.9 |
 
 ## Shapes we use
 
@@ -98,6 +98,7 @@ Sign-Speak-Beta: slr-continuous, sign-activity-detection
 {"expires_after_seconds": 120,
  "session": {"modalities": ["slr"],
              "slr": {"model": "iris.5.view", "continuous": true,
+                     "eagerness": "patient", "fps": 30,
                      "sign_activity_detection": {"enabled": true, "autotrigger": true}}}}
 ```
 
@@ -175,7 +176,7 @@ The code relies on each of these, and the pages do not settle them:
 - Whether final text carries sentence punctuation. Lines settle at punctuation, at the end of the
   utterance, when the next one starts, or at 60 words.
 - Real latency. The guide reports a 5.4 s median lock-in for `iris.5.view` on Sign-Speak's own
-  benchmark. We have measured nothing.
+  benchmark. We saw about 4 to 8 s to first text in a few calls, which is not a benchmark.
 - What Sign-Speak retains from a real-time session, and for how long.
 - The account limit is 2 live sessions by default. One meeting with signing and speech uses both, so
   a second meeting would wait.

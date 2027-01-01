@@ -17,7 +17,8 @@ not replace one. Never enter real patient information.
 The green picture is the test browser's stand-in for a camera. Everyone shown is fictional.
 
 > **This is the demo branch.** A recorded AI signer plays the patient, so one person can show the live app.
-> Start it with `python scripts/sm.py demo --recorded` and follow [docs/DEMO.md](docs/DEMO.md). For the app itself, use `main`.
+> Get it with `git clone -b demo-recorded-patient https://github.com/toosh-legacy/IRIS-ASL.git`, put a Sign-Speak key in
+> `.env` (copy `.env.example`), start it with `python scripts/sm.py demo --recorded` and follow [docs/DEMO.md](docs/DEMO.md).
 
 ## Start it
 
@@ -120,7 +121,7 @@ browser for recognition.
 
 2. `python scripts/live_check.py` tests the key. It opens no call and sends no video.
 3. `python scripts/sm.py demo --live`, then join from two windows. Captions start by themselves once both people
-   are in, and end when one leaves.
+   are in, and end when one leaves. On this branch, the recorded patient answers until a second person joins.
 
 For real accounts, or a server others can reach, use `AUTH_MODE=password` instead of the last line and
 `python scripts/sm.py create-user --help`. `STT_PROVIDER=off` captions signing only. For the first run with a
@@ -149,7 +150,8 @@ that provider, so cover it in the consent you ask for.
 
 - Nothing is captured before someone joins, and the join page says what joining allows. There are no further switches.
 - Captions are saved as text once they settle. No video or audio is ever stored.
-- Nothing starts, and no video goes to Sign-Speak, until both people are in a live call.
+- Nothing starts, and no video goes to Sign-Speak, until both people are in a live call. With the recorded patient, it
+  starts when the therapist joins.
 - Deleting a line through the API removes its context, vector, links and summary lines, and blanks notes
   attached to it. The app has no button for this.
 - The server decides who sees what. Therapist-only data is never sent to the client's connection.

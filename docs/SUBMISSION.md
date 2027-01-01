@@ -15,7 +15,7 @@ SignMind is a video call for Deaf ASL signers and their therapists. IRIS 5 capti
 
 Signing needs your eyes. So does taking notes. When a hearing therapist looks down to write, they miss language, and the Deaf person across from them loses their attention.
 
-SignMind is for Deaf ASL signers and the therapists who work with them. Captions start by themselves and both people see them. Beside the video, the therapist sees the feeling the signer stated, what it was about, and when the same person or problem came up before. After the call, a drafted summary is ready for the therapist to edit, and they choose what to share with the patient.
+SignMind is for Deaf ASL signers and the therapists who work with them. Captions start by themselves and both people see them. Beside the video, the therapist sees the feeling the signer stated, what it was about, and when the same person or problem came up before. After the call, the therapist edits a drafted summary and chooses which notes to share with the patient.
 
 Insights come only from the words. SignMind never guesses emotion from a face, body or signing speed, which matters in ASL because facial expression is grammar. It does not diagnose, and it supports a qualified interpreter rather than replacing one.
 
@@ -29,7 +29,7 @@ Built on the Sign-Speak API: live ASL captions in a two-person video call, spoke
 
 Built on top of those captions: stated feelings with what each was about, a clock view of the call, links to the same matter in earlier visits, progress and open-wants graphs, an editable session summary, and separate patient and therapist portals with a calendar, reminders and sharing.
 
-It uses standard open-source tools (Next.js, FastAPI, PostgreSQL, and a small open embedding model), and OpenAI or Claude can optionally name what a feeling was about.
+It uses standard open-source tools (Next.js, FastAPI, PostgreSQL, and a small open embedding model), and OpenAI can optionally name what a feeling was about.
 
 ## Working prototype
 
@@ -39,10 +39,10 @@ Install steps, free, for Windows, Mac or Linux. Needs Python 3.12+, Node.js 22+,
 2. cd IRIS-ASL
 3. Copy .env.example to .env and set SIGN_SPEAK_API_KEY
 4. python scripts/sm.py demo --recorded   (python3 on Mac or Linux)
-5. Open the address it prints, press "Enter as a therapist", "Join call", "Join", and allow the microphone.
+5. Open the address it prints, press "Enter as a therapist", "Join call", "Join", and allow the camera and microphone.
 6. When it says "Captions on", ask "How was your week?" A recorded AI signer answers, and Sign-Speak captions both of you live.
 
-The first start takes a few minutes. No key? "python scripts/sm.py demo" shows the same app with captions labelled as simulated.
+The first start takes a few minutes. To try again, press "Start over with a fresh demo" on the front page. No key? "python scripts/sm.py demo" runs with simulated captions and no signer video.
 
 ## How is Sign-Speak's technology integrated?
 
@@ -52,13 +52,13 @@ Our server calls POST /v1/realtime/client_secrets for a short-lived secret, so t
 
 Signing uses iris.5.view with continuous recognition and sign activity detection, at 30 fps with "patient" eagerness. Speech uses asr.1 in a second session.
 
-Tentative, finalizing and final segments update one caption in place. Final lines are saved and feed the feelings, the links to earlier visits and the summary. We use the confidence score to mark weak captions "May be misread". Activity detection is shown only as connection status, never as emotion.
+Tentative, finalizing and final segments update one caption in place. Final lines are saved and feed the feelings, the links to earlier visits and the summary. We use the confidence score to mark weak captions "May be misread". Activity detection only starts and stops recognition. It is never read as emotion.
 
-The patient in our demo video is an AI signer made with Sign-Speak. Its captions are recognized live from the video, not scripted.
+Our demo video's patient is an AI signer made with Sign-Speak from sentences we wrote. Its captions are read live from the video.
 
 ## Technical verification
 
-Public repository: https://github.com/toosh-legacy/IRIS-ASL (branch demo-recorded-patient is the one in the video).
+Public repository: https://github.com/toosh-legacy/IRIS-ASL/tree/demo-recorded-patient (this branch is the one in the video).
 
 Where to look:
 - services/api/app/providers/iris.py: client secrets, session settings, events, hang-up
@@ -70,7 +70,7 @@ To check it: "python scripts/sm.py demo --recorded" runs the live app. "python s
 
 ## Code repository link
 
-https://github.com/toosh-legacy/IRIS-ASL
+https://github.com/toosh-legacy/IRIS-ASL/tree/demo-recorded-patient
 
 ## What worked well?
 

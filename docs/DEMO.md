@@ -50,7 +50,7 @@ Open the address it prints. Press **Start over with a fresh demo** before each t
 | 0:25 | The six questions | Let the captions and **Insights** speak. Point at the feeling when it changes. |
 | 1:35 | A part of the clock, then **Came up before** | Not "unhappy at minute one", but about what, in the person's words, and when it came up in earlier visits. |
 | 1:50 | Press the feeling: **History** | Each small clock is a visit. The thread joins the same matter across visits. |
-| 2:10 | **End**, **End for both**. The review | The summary is drafted. The therapist decides what to keep and share. |
+| 2:10 | **End**, **End for both**. The review | The summary is drafted. The therapist edits it, and chooses which notes to share. |
 | 2:35 | **People**, **Jordan Vale** | 22 visits, and every quote opens its visit. |
 | 2:50 | Close | Captions can be wrong, and they support an interpreter, they don't replace one. |
 
