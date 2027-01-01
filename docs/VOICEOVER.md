@@ -1,52 +1,54 @@
 # Voiceover for the demo video
 
-About 2 minutes 20 seconds of speech, so the finished video stays under 3 minutes. Read it as if you are showing a friend.
-Record two files, on a phone or in Windows Sound Recorder, in a quiet room. Leave one second of silence between
-paragraphs. If you stumble, pause and say the sentence again: the mistake is cut out.
+One recording, read from top to bottom, about 2 minutes 10 seconds of speech. Record on a phone or in Windows Sound
+Recorder, in a quiet room, in the tone you would use to show a friend. Leave **two full seconds of silence** at every
+numbered part and after every question, because the recording is cut there. If you stumble, pause and say the whole
+sentence again. The parts in italics are not read.
 
-## File 1: the story
+**1. Hook** *(front page)*
+What if your therapist had to look away every time you spoke?
 
-**1. The problem**
-Signing needs your eyes. So does taking notes. When a therapist looks down to write, they miss what their Deaf patient
-is saying.
+**2. The problem** *(the numbers on the front page)*
+That's therapy for many Deaf people. Signing needs your eyes, and so does taking notes. So when a therapist looks down to
+write, they miss what their patient is saying.
 
-**2. Meet SignMind**
-This is SignMind: a video call that reads American Sign Language live, and takes the notes for you. Here is the
-therapist's day, with the next call ready to join.
+**3. The solution, and why it matters** *(front page: what it is worth)*
+This is SignMind. Other tools stop at captions. SignMind turns live American Sign Language into mood insights, patterns
+across visits, and finished notes. Therapists get time back from paperwork. Clinics can serve more Deaf patients well. And
+patients get care that remembers what they said. We haven't found anything else that does this.
 
-**3. The call starts**
-I don't sign, so this patient is a recorded AI signer, and the past visits are fictional. But the captions are live.
-Sign-Speak's IRIS 5 reads the signing as it happens.
+**4. Into the dashboard** *(sign in, calendar, Join call, Join)*
+Let me show you. I enter as a therapist, and here's my day. Before the call, I can see how Jordan has been doing and what
+still matters to them. I press Join call, check my camera, and I'm in.
 
-*(The call plays here, with file 2.)*
+**5. The live call** *(the call opens)*
+Jordan is a recorded AI signer, and the past visits are fictional. But these captions are live, from Sign-Speak's IRIS 5.
 
-**4. Mood, and why**
-As they talk, SignMind picks out each mood, and what it was about. It uses only the patient's own words, never their
-face, because in ASL facial expression is grammar.
+**6. The questions** *(the live call; the video shows two or three of them)*
 
-**5. The clock**
-This clock is the whole conversation in one picture. Teal is a good moment, gold is a hard one. Press one, and you see
-what was said, what it was about, and when it came up before.
+- Hi Jordan, how was your week?
+- What helped you in that meeting?
+- What was hard at work?
+- What happened because of that?
+- And how are things at home?
+- What would you like to do next?
 
-**6. The graphs**
-Now zoom out. Each small clock is a visit, and the threads show the same problem coming back. Progress shows if things
-are getting better. Feelings shows what keeps returning. And Wants shows what the patient is still waiting for.
+**7. Mood, and the clock** *(the feeling, then the clock)*
+SignMind picks up each mood from the patient's words, never their face, because in ASL, facial expression is grammar. This
+clock is the whole conversation. Teal is a good moment, gold is a hard one. Press one to see what it was about, and when it
+came up before.
 
-**7. The notes**
-When the call ends, the notes are already written. SignMind sums up the whole conversation: each mood, the reason behind
-it, and what the patient wants next. The therapist checks it, edits it, and approves it.
+**8. The graphs** *(Links, Progress, Feelings, Wants)*
+Links connects the same problem across visits. Progress shows if things are improving. Feelings shows what keeps coming
+back. And Wants shows what the patient is still waiting for.
 
-**8. The close**
-Captions can be wrong, so uncertain ones are marked, and SignMind supports interpreters, it doesn't replace them. Built
-on Sign-Speak, SignMind lets therapists keep their eyes on the person, not the notes.
+**9. The notes** *(end the call, the summary, approve, share a note)*
+I end the call, and the notes are already written: each mood, the reason behind it, and what comes next. I check them,
+approve them, and share a note with Jordan.
 
-## File 2: the questions in the call
+**10. The patient's side** *(the patient's page)*
+And this is what Jordan sees: only what I chose to share, in plain words, with their next visit.
 
-Say these as the therapist, with two seconds of silence between them. Make each one sound like a question.
-
-1. Hi Jordan, how was your week?
-2. What helped you in that meeting?
-3. What was hard at work?
-4. What happened because of that?
-5. And how are things at home?
-6. What would you like to do next?
+**11. Close** *(front page)*
+Captions can be wrong, so uncertain ones are marked, and SignMind works alongside interpreters. SignMind. Eyes on the
+person, not the notes.
